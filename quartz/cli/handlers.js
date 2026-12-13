@@ -590,6 +590,7 @@ export async function handleBuild(argv) {
       "**/*.ts",
       "quartz/cli/*.js",
       "quartz/static/**/*",
+      "passthrough/**/*",
       "**/*.tsx",
       "**/*.scss",
       "package.json",
