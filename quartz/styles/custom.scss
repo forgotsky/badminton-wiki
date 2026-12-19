@@ -1,3 +1,25 @@
 @use "./variables.scss" as *;
 
-// put your custom CSS here!
+// 球场森绿 · 百科首页与正文的轻量呼应
+article h1,
+article h2 {
+  color: #14532d;
+}
+
+details {
+  background: #ffffff;
+  border: 1px solid #dce5dc;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 12px 0 20px;
+}
+
+details > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #166534;
+}
+
+#novice {
+  scroll-margin-top: 72px;
+}

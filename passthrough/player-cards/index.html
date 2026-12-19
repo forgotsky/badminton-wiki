@@ -85,6 +85,7 @@ h3.sub{font-size:14px;margin:14px 0 6px}
 .bw-algo-nav a:hover,.bw-algo-nav a:focus-visible{background:rgba(255,255,255,.12);color:#fff;outline:none}
 .bw-algo-nav a[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff;font-weight:600}
 </style>
+<link rel="stylesheet" href="../shared/badminton-theme.css">
 </head>
 <body>
 <nav class="bw-algo-nav" aria-label="羽毛球算法与报告">
@@ -94,6 +95,13 @@ h3.sub{font-size:14px;margin:14px 0 6px}
   <a href="../nanbeidazhan/">南北大战分队演示</a>
   <a href="../ab-tournament/">组内对抗赛</a>
 </nav>
+<div id="bwWhoMount">
+  <div class="bw-who bw-who-panel">
+    <h2 style="margin:0 0 8px;font-size:16px;color:#14532d">绑定我是谁</h2>
+    <div id="bwWhoCards" data-bw-who></div>
+  </div>
+</div>
+
 <header class="top">
   <h1>羽毛球选手实力与成长档案</h1>
   <p>2026-12-12「无与伦比」基线 → 2026-12-19「南北大战」合并重算 · 加权岭回归 λ = 100 · 90% 自助法区间</p>
@@ -336,7 +344,9 @@ document.addEventListener('click', e=>{ const t=e.target.closest('.plink'); if(t
 document.getElementById('mclose').onclick=()=>document.getElementById('modal').classList.remove('on');
 document.getElementById('modal').onclick=e=>{ if(e.target.id==='modal') document.getElementById('modal').classList.remove('on'); };
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.getElementById('modal').classList.remove('on'); });
+window.openPlayer = openPlayer;
 overview(); cards(); recap(); method();
 </script>
+<script src="../shared/badminton-role.js"></script>
 </body>
 </html>
