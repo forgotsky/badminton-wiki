@@ -237,7 +237,8 @@
   function renderStage3() {
     var groups = currentGroups();
     var rr = rrBundle(groups);
-    var editable = !(STATE.source === "real" && STATE.mode === "real");
+    var admin = window.BWRole && window.BWRole.isAdmin();
+    var editable = !!admin && !(STATE.source === "real" && STATE.mode === "real");
     var h = "<p>A 组与 B 组各自单循环。排名先看胜场，再看净胜分，再看得分数。每组前 4 名出线，并按名次记为 A1–A4、B1–B4。</p>";
     if (editable) {
       h += '<div class="row"><button type="button" class="pri" id="btnSim">按实力模拟循环赛</button><span class="small">也可直接改比分，积分榜和出线会立即重算。</span></div>';
@@ -404,5 +405,16 @@
     try { applyUpload(); } catch (err) { setMsg(err.message || String(err), "err"); }
   };
   $("btnReset").onclick = function () { $("lookupBox").innerHTML = ""; loadReal(); };
+  document.addEventListener("bw-role-change", function () {
+    if (!(window.BWRole && window.BWRole.isAdmin())) {
+      if (STATE.source !== "real") loadReal();
+      else {
+        STATE.mode = "real";
+        render();
+      }
+    } else {
+      render();
+    }
+  });
   boot();
 })();
