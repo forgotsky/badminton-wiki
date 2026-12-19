@@ -116,9 +116,9 @@
     return [
       { id: "hub", href: hub ? "./" : prefix + "hub/", label: "总览" },
       { id: "cards", href: prefix + "player-cards/", label: "能力卡片" },
-      { id: "pland", href: prefix + "planD-demo/", label: "无与伦比" },
-      { id: "nanbei", href: prefix + "nanbeidazhan/", label: "南北大战" },
-      { id: "ab", href: prefix + "ab-tournament/", label: "组内对抗赛" },
+      { id: "pland", href: prefix + "planD-demo/", label: "无与伦比", adminOnly: true },
+      { id: "nanbei", href: prefix + "nanbeidazhan/", label: "南北大战", adminOnly: true },
+      { id: "ab", href: prefix + "ab-tournament/", label: "赛果对阵" },
       { id: "novice", href: (hub ? "./" : prefix + "hub/") + "#novice", label: "新手资料" },
       { id: "wiki", href: prefix, label: "知识百科" }
     ];
@@ -131,8 +131,9 @@
     nav.setAttribute("aria-label", "羽毛球站点导航");
     var html = '<span class="bw-brand">羽球俱乐部</span>';
     navItems().forEach(function (it) {
+      if (it.adminOnly && !isAdmin()) return;
       var cur = (it.id === current) || (it.id === "novice" && current === "hub" && location.hash === "#novice");
-      html += '<a href="' + it.href + '"' + (cur && it.id !== "novice" ? ' aria-current="page"' : "") + ">" + it.label + "</a>";
+      html += '<a href="' + it.href + '"' + (cur && it.id !== "novice" ? ' aria-current="page"' : "") + (it.adminOnly ? ' class="bw-admin-nav"' : "") + ">" + it.label + "</a>";
     });
     nav.innerHTML = html;
     var old = qs(".bw-algo-nav") || qs(".bw-topnav");
@@ -218,6 +219,7 @@
       if (target.closest("details.bw-admin-drawer")) return;
       var details = document.createElement("details");
       details.className = "bw-admin-drawer bw-admin-only";
+      details.id = "roster";
       var summary = document.createElement("summary");
       summary.textContent = "管理员工具：上传名单 / 重算 / 导出";
       target.parentNode.insertBefore(details, target);
@@ -231,6 +233,7 @@
     document.body.classList.toggle("bw-player", !isAdmin());
     var entry = $("bwAdminEntry");
     if (entry) entry.style.display = isAdmin() ? "none" : "";
+    if (qs(".bw-topnav")) mountNav();
   }
 
   function pickerHtml(idPrefix) {
@@ -376,6 +379,13 @@
     mountChrome();
     wrapAdminDrawers();
     applyRole();
+    if (location.hash === "#roster") {
+      var drawer = document.getElementById("roster");
+      if (drawer && isAdmin()) {
+        drawer.open = true;
+        drawer.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
     var copyBtn = $("bwCopyNovice");
     if (copyBtn) copyBtn.onclick = copyNoviceLink;
     loadRatings().then(function () {

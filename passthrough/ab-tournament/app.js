@@ -33,7 +33,8 @@
     var h = '<div class="tw"><table><thead><tr>' + cols.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>";
     rows.forEach(function (r) {
       var cls = r._cls ? ' class="' + r._cls + '"' : "";
-      h += "<tr" + cls + ">" + r.map(function (c) {
+      var attrs = r._attrs ? " " + r._attrs : "";
+      h += "<tr" + cls + attrs + ">" + r.map(function (c) {
         if (c && typeof c === "object") return '<td class="' + (c.cls || "") + '">' + (c.h != null ? c.h : esc(c.t)) + "</td>";
         return "<td>" + esc(c) + "</td>";
       }).join("") + "</tr>";
@@ -51,6 +52,11 @@
     return esc(p.name) + (p.gender === "女" ? "♀" : "") + tag;
   }
   function pairName(pair) { return pair.p1.name + "+" + pair.p2.name; }
+  function pairAttrs(pair) {
+    if (!pair) return "";
+    return 'data-pair="' + esc(pairName(pair)) + '" data-p1="' + esc(pair.p1.name) + '" data-p2="' + esc(pair.p2.name) + '"';
+  }
+  function pairKey(pair) { return pair ? pairName(pair) : ""; }
 
   function currentGroups() {
     if (STATE.mode === "real") return AbTournament.realGroups(STATE.pairs);
@@ -144,7 +150,7 @@
 
   function renderStage1() {
     var rows = STATE.pairs.map(function (p, i) {
-      return [
+      var row = [
         String(i + 1),
         esc(pairName(p)),
         H(playerCell(p.p1), "wrapc"),
@@ -154,6 +160,8 @@
         f1(p.r),
         p.realGroup ? p.realSeed : "—",
       ];
+      row._attrs = pairAttrs(p);
+      return row;
     });
     var nNew = 0;
     STATE.pairs.forEach(function (p) { if (p.p1.isNew) nNew++; if (p.p2.isNew) nNew++; });
@@ -164,7 +172,9 @@
 
   function groupTable(title, list) {
     var rows = list.map(function (p, i) {
-      return [String(i + 1), esc(pairName(p)), f1(p.r), f1(p.p1.r), f1(p.p2.r)];
+      var row = [String(i + 1), esc(pairName(p)), f1(p.r), f1(p.p1.r), f1(p.p2.r)];
+      row._attrs = pairAttrs(p);
+      return row;
     });
     return "<h3>" + title + "（" + list.length + " 对，总 r = " + f1(AbTournament.balanceOf(list, []).sumA) + "）</h3>" +
       tbl(["#", "组合", "组合总 r", "选手1 r", "选手2 r"], rows);
@@ -215,8 +225,10 @@
 
   function standingTable(title, rows) {
     var body = rows.map(function (r) {
-      var row = [String(r.rank), esc(pairName(r.pair)), String(r.w), String(r.l), (r.net > 0 ? "+" : "") + r.net, String(r.pf), String(r.pa), r.qualify ? "出线" : "—"];
+      var seed = r.qualify ? ((title.indexOf("A") === 0 ? "A" : "B") + r.rank) : "—";
+      var row = [String(r.rank), esc(pairName(r.pair)), String(r.w), String(r.l), (r.net > 0 ? "+" : "") + r.net, String(r.pf), String(r.pa), r.qualify ? ("出线 " + seed) : "—"];
       if (r.qualify) row._cls = "qual";
+      row._attrs = pairAttrs(r.pair);
       return row;
     });
     return "<h3>" + title + "</h3>" + tbl(["排名", "组合", "胜", "负", "净胜分", "得分", "失分", "出线"], body);
@@ -229,22 +241,26 @@
         score = '<input class="sc" data-mid="' + esc(m.id) + '" data-side="a" value="' + (m.score_a == null ? "" : m.score_a) + '" inputmode="numeric"> : ' +
           '<input class="sc" data-mid="' + esc(m.id) + '" data-side="b" value="' + (m.score_b == null ? "" : m.score_b) + '" inputmode="numeric">';
       }
-      return [esc(m.id), H(esc(pairName(m.a))), H(score), H(esc(pairName(m.b))), m.source || "—"];
+      var row = [esc(m.id), H(esc(pairName(m.a))), H(score), H(esc(pairName(m.b))), m.source || "—"];
+      row._attrs = 'data-pair="' + esc(pairKey(m.a) + "||" + pairKey(m.b)) + '" data-p1="' + esc((m.a && m.a.p1.name) || "") + '" data-p2="' + esc((m.a && m.a.p2.name) || "") + '" data-p3="' + esc((m.b && m.b.p1.name) || "") + '" data-p4="' + esc((m.b && m.b.p2.name) || "") + '"';
+      return row;
     });
     return tbl(["场次", "组合 A", "比分", "组合 B", "来源"], rows);
   }
 
-  function renderStage3() {
+  function renderRoundRobin() {
     var groups = currentGroups();
+    STATE.groups = groups;
     var rr = rrBundle(groups);
     var admin = window.BWRole && window.BWRole.isAdmin();
     var editable = !!admin && !(STATE.source === "real" && STATE.mode === "real");
-    var h = "<p>A 组与 B 组各自单循环。排名先看胜场，再看净胜分，再看得分数。每组前 4 名出线，并按名次记为 A1–A4、B1–B4。</p>";
+    var h = "<p>A 组与 B 组各 11 对，组内单循环。排名先看胜场，再看净胜分，再看得分数。每组前 4 名出线，记为 A1–A4、B1–B4。</p>";
     if (editable) {
       h += '<div class="row"><button type="button" class="pri" id="btnSim">按实力模拟循环赛</button><span class="small">也可直接改比分，积分榜和出线会立即重算。</span></div>';
-    } else {
+    } else if (STATE.source === "real" && STATE.mode === "real") {
       h += "<p>当前使用 12/19 实打的 110 场循环赛比分。</p>";
     }
+    h += '<div class="two">' + groupTable("A 组", groups.A) + groupTable("B 组", groups.B) + "</div>";
     h += '<div class="two">' + standingTable("A 组积分榜", rr.standA) + standingTable("B 组积分榜", rr.standB) + "</div>";
     h += "<h3>A 组循环赛对阵</h3>" + matchTable(rr.matchesA, editable);
     h += "<h3>B 组循环赛对阵</h3>" + matchTable(rr.matchesB, editable);
@@ -257,16 +273,31 @@
     var score = m.score_a == null ? "vs" : (m.score_a + " : " + m.score_b);
     var winL = m.score_a != null && m.score_a > m.score_b;
     var winR = m.score_a != null && m.score_b > m.score_a;
-    return '<div class="ko"><div class="ko-h">' + esc(m.stage + " " + m.id) + " · " + esc(m.aLabel) + " vs " + esc(m.bLabel) +
+    var names = [];
+    if (m.a && m.a.pair) names.push(m.a.pair.p1.name, m.a.pair.p2.name, pairName(m.a.pair));
+    if (m.b && m.b.pair) names.push(m.b.pair.p1.name, m.b.pair.p2.name, pairName(m.b.pair));
+    return '<div class="ko" data-players="' + esc(names.join("|")) + '"><div class="ko-h">' + esc(m.id) + " · " + esc(m.aLabel) + " vs " + esc(m.bLabel) +
       '</div><div class="ko-b' + (winL ? " win" : "") + '">' + esc(left) + '</div><div class="ko-s">' + esc(score) +
       '</div><div class="ko-b' + (winR ? " win" : "") + '">' + esc(right) + "</div></div>";
   }
 
-  function renderStage4() {
+  function koColumn(title, matches) {
+    return '<div class="bracket-col"><h3>' + title + "</h3>" + matches.map(koCard).join("") + "</div>";
+  }
+
+  function renderKnockout() {
     var groups = currentGroups();
     var rr = rrBundle(groups);
     var pack = knockoutBundle(groups, rr);
-    var h = "<p>八强对阵固定为：QF1 A1 vs B4，QF2 A3 vs B2，QF3 B1 vs A4，QF4 A2 vs B3；半决赛 SF1 为 QF1 胜者对 QF2 胜者，SF2 为 QF3 胜者对 QF4 胜者；决赛胜者是冠军，半决赛负者争夺季军。</p>";
+    var qf = [], sf = [], fin = [], third = [];
+    pack.ko.matches.forEach(function (m) {
+      var st = String(m.stage || "");
+      if (m.id === "3P" || st.indexOf("季军") >= 0) third.push(m);
+      else if (m.id === "F" || st === "决赛") fin.push(m);
+      else if (String(m.id).indexOf("SF") === 0 || st.indexOf("半决") >= 0) sf.push(m);
+      else qf.push(m);
+    });
+    var h = "<p>循环赛每组前 4 名进入淘汰赛。对阵固定为：A1 vs B4、A3 vs B2、B1 vs A4、A2 vs B3；半决赛胜者争夺冠军，半决赛负者争夺季军。</p>";
     h += cards([
       ["A1", pack.seeds.A[0] ? esc(pairName(pack.seeds.A[0].pair)) : "—"],
       ["A2", pack.seeds.A[1] ? esc(pairName(pack.seeds.A[1].pair)) : "—"],
@@ -277,7 +308,12 @@
       ["B3", pack.seeds.B[2] ? esc(pairName(pack.seeds.B[2].pair)) : "—"],
       ["B4", pack.seeds.B[3] ? esc(pairName(pack.seeds.B[3].pair)) : "—"],
     ]);
-    h += '<div class="bracket">' + pack.ko.matches.map(koCard).join("") + "</div>";
+    h += '<div class="bracket-cols">' +
+      koColumn("8 进 4（四分之一决赛）", qf) +
+      koColumn("4 进 2（半决赛）", sf) +
+      koColumn("2 进 1（冠亚军决赛）", fin) +
+      koColumn("季军赛", third) +
+      "</div>";
     var p = pack.ko.podium;
     h += cards([
       ["冠军", p.champion ? esc(pairName(p.champion.pair)) : "—"],
@@ -291,16 +327,71 @@
     return h;
   }
 
+  function findStanding(pair, rr) {
+    var key = pairName(pair);
+    var i;
+    for (i = 0; i < rr.standA.length; i++) if (pairName(rr.standA[i].pair) === key) return { group: "A", row: rr.standA[i] };
+    for (i = 0; i < rr.standB.length; i++) if (pairName(rr.standB[i].pair) === key) return { group: "B", row: rr.standB[i] };
+    return null;
+  }
+
+  function applySearch() {
+    var input = $("abSearch");
+    var box = $("abHits");
+    if (!input || !box) return;
+    var q = (input.value || "").trim().toLowerCase();
+    Array.prototype.forEach.call(document.querySelectorAll("tr.hit, .ko.hit"), function (el) { el.classList.remove("hit"); });
+    if (!q) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    var groups = currentGroups();
+    var rr = rrBundle(groups);
+    var hits = STATE.pairs.filter(function (p) {
+      return p.p1.name.toLowerCase().indexOf(q) >= 0 || p.p2.name.toLowerCase().indexOf(q) >= 0 || pairName(p).toLowerCase().indexOf(q) >= 0;
+    });
+    if (!hits.length) {
+      box.hidden = false;
+      box.innerHTML = '<div class="ab-pill">没有找到匹配的选手或组合</div>';
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = hits.map(function (p) {
+      var found = findStanding(p, rr);
+      var group = found ? found.group + " 组" : "未分组";
+      var partner = p.p1.name.toLowerCase().indexOf(q) >= 0 ? p.p2.name : p.p1.name;
+      if (p.p1.name.toLowerCase().indexOf(q) >= 0 && p.p2.name.toLowerCase().indexOf(q) >= 0) partner = p.p1.name + " / " + p.p2.name;
+      var rec = found ? (found.row.w + " 胜 " + found.row.l + " 负，组内第 " + found.row.rank + " 名") : "暂无循环赛成绩";
+      var qual = found && found.row.qualify ? ("已出线，八强席位 " + found.group + found.row.rank) : "未进入八强淘汰赛";
+      return '<div class="ab-pill"><b>' + esc(pairName(p)) + "</b> · " + esc(group) +
+        "<br>搭档：" + esc(partner) + " · 循环赛 " + esc(rec) + "<br>" + esc(qual) + "</div>";
+    }).join("");
+    var keys = hits.map(pairName);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-pair], [data-players], [data-p1]"), function (el) {
+      var blob = [el.getAttribute("data-pair"), el.getAttribute("data-players"), el.getAttribute("data-p1"), el.getAttribute("data-p2"), el.getAttribute("data-p3"), el.getAttribute("data-p4")].join("|").toLowerCase();
+      var hit = keys.some(function (k) { return blob.indexOf(k.toLowerCase()) >= 0; }) || blob.indexOf(q) >= 0;
+      if (hit) el.classList.add("hit");
+    });
+  }
+
   function render() {
     var html = "";
-    if (STATE.stage === 1) html = renderStage1();
-    else if (STATE.stage === 2) html = renderStage2();
-    else if (STATE.stage === 3) html = renderStage3();
-    else html = renderStage4();
+    if (STATE.stage === 1) html = renderRoundRobin();
+    else if (STATE.stage === 2) html = renderKnockout();
+    else if (STATE.stage === 3) html = renderStage2();
+    else html = renderStage1();
     $("content").innerHTML = html;
-    $("ttl").textContent = ["", "阶段 1：参赛组合与实力匹配", "阶段 2：A/B 组抽签或均衡分组", "阶段 3：组内单循环赛与前四出线", "阶段 4：八强淘汰赛对阵图（冠亚季殿军）"][STATE.stage];
+    $("ttl").textContent = [
+      "",
+      "1. A/B 分组与循环赛（每组 11 队）",
+      "2. 淘汰赛（8 进 4 → 4 进 2 → 2 进 1）",
+      "3. 分组算法对比（随机抽签 vs 按 r 均衡）",
+      "4. 参赛组合与历史实力",
+    ][STATE.stage];
     Array.prototype.forEach.call($("seg").children, function (b, i) { b.className = i + 1 === STATE.stage ? "on" : ""; });
     bindStage();
+    applySearch();
   }
 
   function bindStage() {
@@ -377,12 +468,18 @@
     });
   }
 
-  ["阶段1", "阶段2", "阶段3", "阶段4"].forEach(function (label, i) {
+  [
+    "1. A/B 分组与循环赛（每组 11 队）",
+    "2. 淘汰赛（8 进 4 → 4 进 2 → 2 进 1）",
+    "3. 分组算法对比（随机抽签 vs 按 r 均衡）",
+    "4. 参赛组合与历史实力",
+  ].forEach(function (label, i) {
     var b = document.createElement("button");
     b.textContent = label;
     b.onclick = function () { STATE.stage = i + 1; render(); window.scrollTo(0, 0); };
     $("seg").appendChild(b);
   });
+  $("abSearch").addEventListener("input", applySearch);
   $("rosterFile").onchange = function (e) {
     var f = e.target.files && e.target.files[0];
     if (!f) return;

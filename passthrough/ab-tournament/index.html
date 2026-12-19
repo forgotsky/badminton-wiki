@@ -47,6 +47,17 @@ tr.qual td{background:var(--qual);font-weight:600}
 .roster .msg.err{color:var(--warn)}
 .roster .msg.ok{color:var(--ok)}
 input.sc{width:42px;border:1px solid var(--line);border-radius:6px;padding:2px 4px;background:var(--bg);color:var(--fg)}
+.ab-search{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.ab-search label{display:block;font-weight:700;margin-bottom:6px;color:#14532d}
+.ab-search input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+.ab-hits{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ab-pill{background:#fef3c7;border:1px solid #f3d38a;color:#92400e;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.45}
+.ab-pill b{color:#14532d}
+tr.hit td,.ko.hit{background:#fef3c7 !important;outline:2px solid #d97706}
+.bracket-cols{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:10px;margin:12px 0}
+@media (max-width:900px){.bracket-cols{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.bracket-cols{grid-template-columns:1fr}}
+.bracket-col h3{margin:0 0 8px;font-size:14px;color:#14532d}
 .bracket{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
 .ko{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft)}
 .ko-h{font-size:12.5px;color:var(--fg2);margin-bottom:4px}
@@ -85,7 +96,12 @@ input.sc{width:42px;border:1px solid var(--line);border-radius:6px;padding:2px 4
 </div>
 
 <h1>组内对抗赛</h1>
-<p class="sum">从组合实力匹配、A/B 组抽签或按 r 均衡分组，到组内单循环出线，再到八强淘汰赛决出冠亚季殿军。可对照 12/19 真实分组与按 r 重分的差距。</p>
+<p class="sum">先看 A/B 分组与循环赛出线，再看淘汰赛晋级；需要时再对照分组算法，或查阅 22 对组合的历史实力。</p>
+<div class="ab-search">
+  <label for="abSearch">搜索选手或组合</label>
+  <input id="abSearch" type="search" placeholder="输入姓名，例如 赵留阳、Linda、娟子" autocomplete="off">
+  <div class="ab-hits" id="abHits" hidden></div>
+</div>
 <div class="seg" id="seg"></div>
 <h2 id="ttl"></h2>
 <div id="content"></div>

@@ -7,20 +7,15 @@ title: 羽毛球
 
 # 🏸 羽毛球主页
 
-> 前台实战 + 后台百科：先看战绩与分队，再按三步领取新手资料，技术细节回到百科。
+> 前台实战 + 后台百科：先看战绩与赛果，再按三步领取新手资料，完整笔记与搜索回到百科。
 
 ## Part 1｜战绩与实力档案
 
-- <a href="https://forgotsky.github.io/badminton-wiki/hub/">俱乐部总览</a> —— 四段式入口：能力档案、分队工具、新手资料、百科后盾。
+- <a href="https://forgotsky.github.io/badminton-wiki/hub/">俱乐部总览</a> —— 球友入口：能力档案、12/19 赛果对阵、新手入门与百科后盾。
 - <a href="https://forgotsky.github.io/badminton-wiki/player-cards/">个人能力卡片与成长报告</a> —— 81 名选手、2 场赛事，可搜索个人卡片、成长曲线与最新排名。
+- <a href="https://forgotsky.github.io/badminton-wiki/ab-tournament/">12/19 组内对抗赛赛果与对阵</a> —— 只读查看分组、循环赛成绩和淘汰赛对阵，可搜索自己所在组别。
 
-## Part 2｜赛事排兵布阵工具箱
-
-- <a href="https://forgotsky.github.io/badminton-wiki/planD-demo/">无与伦比分队演示</a> —— 蛇形分配后再做两两互换，把组间差距从 5.2 降到 1.56。
-- <a href="https://forgotsky.github.io/badminton-wiki/nanbeidazhan/">南北大战分队演示</a> —— 八步逐步演示南北大战分队过程。
-- <a href="https://forgotsky.github.io/badminton-wiki/ab-tournament/">组内对抗赛</a> —— 12/19 真实循环赛与八强淘汰赛回顾。
-
-## Part 3｜新手入门资料领取专区
+## 新手入门与百科后盾
 
 <section id="novice">
 
@@ -30,15 +25,9 @@ title: 羽毛球
 
 组织者可打开 <a href="https://forgotsky.github.io/badminton-wiki/hub/#novice">总览页新手专区</a>，使用「一键复制新手资料链接」发到微信群。
 
+<p><a href="https://forgotsky.github.io/badminton-wiki/">进入完整羽毛球百科（含 45 集肖杰教学笔记与全文搜索）</a></p>
+
 </section>
-
-## Part 4｜羽毛球百科后盾
-
-前台页面解决上场、查 r 和分组；下面三篇常青笔记是训练与讲解的后盾。
-
-- [[羽毛球技术体系]] —— 入门通读
-- [[羽毛球七维评估]] —— 自测找短板
-- [[羽毛球训练课实操手册]] —— 照表实操与教练排课
 
 <details>
 <summary>展开查看全部 45 集肖杰教学源笔记</summary>

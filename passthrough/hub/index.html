@@ -10,9 +10,7 @@
 <nav class="bw-algo-nav" aria-label="羽毛球算法与报告">
   <a href="./" aria-current="page">总览</a>
   <a href="../player-cards/">能力卡片</a>
-  <a href="../planD-demo/">无与伦比</a>
-  <a href="../nanbeidazhan/">南北大战</a>
-  <a href="../ab-tournament/">组内对抗赛</a>
+  <a href="../ab-tournament/">赛果对阵</a>
   <a href="./#novice">新手资料</a>
   <a href="../">知识百科</a>
 </nav>
@@ -20,7 +18,7 @@
 <main class="bw-hub">
   <span class="bw-kicker">前台实战 + 后台百科</span>
   <h1>羽毛球俱乐部总览</h1>
-  <p class="bw-lead">先看自己的战绩与实力，再用分队工具排兵布阵；新手从资料专区起步，技术细节回到百科查阅。</p>
+  <p class="bw-lead">先看自己的战绩与实力，再查 12/19 赛果对阵；新手按三步领取资料，完整笔记回到百科查阅。</p>
 
   <section class="bw-section" id="records">
     <h2>Part 1｜战绩与实力档案</h2>
@@ -34,6 +32,7 @@
           <div class="bw-stat"><b>即时</b><span>搜索筛选</span></div>
         </div>
         <a class="bw-go" href="../player-cards/">打开能力卡片 →</a>
+        <div style="margin-top:10px"><a href="../ab-tournament/">查看 12/19 组内对抗赛赛果与对阵 →</a></div>
       </article>
       <aside class="bw-side-card">
         <h3 style="margin:0 0 8px">我是谁</h3>
@@ -42,26 +41,27 @@
     </div>
   </section>
 
-  <section class="bw-section" id="tools">
-    <h2>Part 2｜赛事排兵布阵工具箱</h2>
+  <section class="bw-section bw-admin-only" id="tools">
+    <h2>赛事排兵布阵工具箱</h2>
+    <p class="bw-lead">管理员可在这里打开分组演示，并进入各页的名单上传、重算与导出工具。</p>
     <div class="bw-grid3">
-      <a class="bw-tool" href="../planD-demo/">
+      <a class="bw-tool" href="../planD-demo/#roster">
         <h3>无与伦比分队演示</h3>
-        <p>蛇形分配后再做两两互换，把组间差距从 5.2 降到 1.56。逐步回放默认 50 人演示。</p>
+        <p>蛇形分配后再做两两互换。管理员可上传名单、当场重算并导出分组 CSV。</p>
       </a>
-      <a class="bw-tool" href="../nanbeidazhan/">
+      <a class="bw-tool" href="../nanbeidazhan/#roster">
         <h3>南北大战分队演示</h3>
-        <p>从固定搭档、实力分桶到场地分配的八步演示，适合对照南北大战当天的分队过程。</p>
+        <p>八步分队演示。管理员可粘贴或上传新名单，对照历史评分后重算。</p>
       </a>
-      <a class="bw-tool" href="../ab-tournament/">
-        <h3>组内对抗赛</h3>
-        <p>12/19 真实 22 对循环赛与八强淘汰赛。球友视图直接看分组、积分榜和对阵。</p>
+      <a class="bw-tool" href="../ab-tournament/#roster">
+        <h3>组内对抗赛分组与模拟</h3>
+        <p>查看 12/19 赛果，或上传新组合后做随机抽签 / 按 r 均衡分组与模拟。</p>
       </a>
     </div>
   </section>
 
   <section class="bw-section bw-novice" id="novice">
-    <h2>Part 3｜新手入门资料领取专区</h2>
+    <h2>新手入门与百科后盾</h2>
     <p class="bw-lead">给新加入的球友一份三步起步包。组织者可一键复制本区链接，发到微信群。</p>
     <div class="bw-steps">
       <article class="bw-step">
@@ -90,38 +90,63 @@
     <div class="bw-pack">
       <b>外部资料包</b> · 网盘链接位已预留。组织者稍后把班级共享盘地址配到这里即可，当前不影响上面三步阅读。
     </div>
-  </section>
-
-  <section class="bw-section" id="wiki">
-    <h2>Part 4｜羽毛球百科后盾</h2>
-    <div class="bw-wiki">
-      <p class="bw-lead">Quartz 百科负责把技术讲清楚。前台页面解决上场和分组，后台笔记解决怎么练。</p>
-      <div class="bw-wiki-links">
-        <a href="../羽毛球技术体系.html"><b>羽毛球技术体系</b> — 入门通读与视频索引</a>
-        <a href="../羽毛球七维评估.html"><b>羽毛球七维评估</b> — 自测找短板</a>
-        <a href="../羽毛球训练课实操手册.html"><b>羽毛球训练课实操手册</b> — 照表实操</a>
-        <a href="../"><b>返回百科首页</b> — 四段式知识入口</a>
-      </div>
-    </div>
+    <a class="bw-wiki-banner" href="../">进入完整羽毛球百科（含 45 集肖杰教学笔记与全文搜索） →</a>
   </section>
 
   <section class="bw-section bw-admin-only" id="adminHub">
-    <h2>管理员数据与状态</h2>
-    <div class="bw-admin-status" id="bwAdminStatus">正在读取 ratings.json…</div>
-    <div class="bw-wiki bw-raw-data" style="margin-top:12px">
-      <p class="bw-lead">原始比赛记录与评分数据</p>
-      <p>
-        <a href="../badminton-data/matches_2026-12-12.csv">matches_2026-12-12.csv</a> ·
-        <a href="../badminton-data/matches_2026-12-19.csv">matches_2026-12-19.csv</a> ·
-        <a href="../badminton-data/players.csv">players.csv</a> ·
-        <a href="../badminton-data/latest_ranking.csv">latest_ranking.csv</a> ·
-        <a href="../badminton-data/growth_history.csv">growth_history.csv</a> ·
-        <a href="../badminton-data/ratings.json">ratings.json</a> ·
-        <a href="../badminton-data/team_split.py">team_split.py</a>
-      </p>
-    </div>
+    <article class="bw-admin-desk" id="adminDesk">
+      <h2>管理员工作台：赛后录入与资料维护</h2>
+      <p class="bw-lead">赛后把新比分整理成标准 CSV，补全未知性别，再跳到各分队页上传名单。本页只在浏览器里校验和导出，不会直接改仓库文件。</p>
+
+      <div class="bw-admin-jumps">
+        <a class="bw-btn" href="../planD-demo/#roster">无与伦比 · 打开名单上传</a>
+        <a class="bw-btn" href="../nanbeidazhan/#roster">南北大战 · 打开名单上传</a>
+        <a class="bw-btn" href="../ab-tournament/#roster">组内对抗赛 · 打开名单上传</a>
+      </div>
+
+      <details class="bw-admin-drawer" open>
+        <summary>1. 赛后录入新比赛比分</summary>
+        <div class="bw-admin-inner">
+          <p>每行一场：<code>date,stage,group,a1,a2,b1,b2,score_a,score_b</code>。也可直接粘贴现有 <code>matches_YYYY-MM-DD.csv</code>。输入后立即校验行数、选手姓名和比分。</p>
+          <textarea id="bwMatchPaste" placeholder="date,stage,group,a1,a2,b1,b2,score_a,score_b&#10;2026-12-26,循环赛,A,张三,李四,王五,赵六,21,18"></textarea>
+          <div class="bw-novice-actions">
+            <button type="button" class="bw-btn" id="bwMatchTemplate">下载标准比分模板 CSV</button>
+            <button type="button" class="bw-btn pri" id="bwMatchExport" disabled>导出标准 matches_YYYY-MM-DD.csv</button>
+            <a class="bw-btn" href="https://github.com/forgotsky/badminton-wiki/tree/v5/passthrough/badminton-data" target="_blank" rel="noopener">打开 GitHub 数据目录上传 / 交给助手重算评分</a>
+          </div>
+          <div class="bw-admin-msg" id="bwMatchMsg">等待粘贴或录入比分…</div>
+        </div>
+      </details>
+
+      <details class="bw-admin-drawer" open>
+        <summary>2. 待补全选手性别快捷编辑</summary>
+        <div class="bw-admin-inner">
+          <p id="bwGenderLead">正在读取仍为「未知」的选手…</p>
+          <div id="bwGenderList"></div>
+          <div class="bw-novice-actions">
+            <button type="button" class="bw-btn pri" id="bwGenderExport">导出更新后的 players.csv</button>
+            <button type="button" class="bw-btn" id="bwGenderCopy">复制补全清单</button>
+          </div>
+          <div class="bw-admin-msg" id="bwGenderMsg"></div>
+        </div>
+      </details>
+
+      <div class="bw-wiki bw-raw-data" style="margin-top:12px">
+        <p class="bw-lead">原始比赛记录与评分数据</p>
+        <p>
+          <a href="../badminton-data/matches_2026-12-12.csv">matches_2026-12-12.csv</a> ·
+          <a href="../badminton-data/matches_2026-12-19.csv">matches_2026-12-19.csv</a> ·
+          <a href="../badminton-data/players.csv">players.csv</a> ·
+          <a href="../badminton-data/latest_ranking.csv">latest_ranking.csv</a> ·
+          <a href="../badminton-data/growth_history.csv">growth_history.csv</a> ·
+          <a href="../badminton-data/ratings.json">ratings.json</a> ·
+          <a href="../badminton-data/team_split.py">team_split.py</a>
+        </p>
+      </div>
+    </article>
   </section>
 </main>
 <script src="../shared/badminton-role.js"></script>
+<script src="../shared/hub-admin.js"></script>
 </body>
 </html>

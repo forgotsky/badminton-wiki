@@ -244,7 +244,10 @@ body.bw-player .bw-raw-data {
 body.bw-admin .bw-admin-only { display: revert; }
 body.bw-admin #rosterPanel.bw-admin-only,
 body.bw-admin details.bw-admin-drawer { display: block !important; }
-body.bw-admin #adminHub { display: block !important; }
+body.bw-admin #adminHub,
+body.bw-admin #tools { display: block !important; }
+body.bw-player #tools,
+body.bw-player #adminHub { display: none !important; }
 body.bw-player .bw-player-only { display: revert; }
 
 .bw-admin-drawer {
@@ -381,6 +384,21 @@ nav.tabs button.on { color: var(--bw-green-800) !important; }
   background: #f8fbf8;
 }
 .bw-pack b { color: var(--bw-ink); }
+.bw-wiki-banner {
+  display: block;
+  margin-top: 16px;
+  background: #fff;
+  border: 1px solid var(--bw-line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  text-decoration: none;
+  color: var(--bw-green-800);
+  font-weight: 700;
+}
+.bw-wiki-banner:hover, .bw-wiki-banner:focus-visible {
+  box-shadow: 0 8px 20px rgba(20, 50, 20, .10);
+  outline: none;
+}
 .bw-wiki-links { display: grid; gap: 8px; }
 .bw-wiki-links a {
   display: block;
@@ -456,6 +474,43 @@ nav.tabs button.on { color: var(--bw-green-800) !important; }
 }
 .bw-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 .bw-admin-status ul { margin: 8px 0 0; padding-left: 18px; }
+.bw-admin-desk {
+  background: #fff;
+  border: 1px solid var(--bw-line);
+  border-radius: 16px;
+  padding: 16px;
+}
+.bw-admin-desk h2 { margin: 0 0 8px; }
+.bw-admin-jumps { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+.bw-admin-desk textarea {
+  width: 100%;
+  min-height: 140px;
+  border: 1px solid var(--bw-line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  resize: vertical;
+}
+.bw-admin-inner { padding: 12px 14px 14px; }
+.bw-admin-msg { margin-top: 8px; font-size: 13.5px; color: var(--bw-muted); }
+.bw-admin-msg.ok { color: var(--bw-ok); }
+.bw-admin-msg.err { color: var(--bw-warn); }
+.bw-gender-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bw-line);
+}
+.bw-gender-row b { min-width: 88px; }
+.bw-gender-row select {
+  border: 1px solid var(--bw-line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  background: #fff;
+}
 .bw-who-panel { margin: 0 0 16px; }
 
 /* Player cards pin */
