@@ -14,6 +14,7 @@ import { GlobalConfiguration } from "../cfg"
 import { i18n } from "../i18n"
 import { styleText } from "util"
 import { resolveFrame } from "./frames"
+import ClubNavConstructor from "./ClubNav"
 import type { TreeTransform } from "../plugins/types"
 import type { BuildCtx } from "../util/ctx"
 
@@ -333,6 +334,7 @@ export function renderPage(
     frame: frameName,
   } = components
   const Body = BodyConstructor()
+  const ClubNav = ClubNavConstructor()
   const frame = resolveFrame(frameName)
 
   const lang = componentData.fileData.frontmatter?.lang ?? cfg.locale?.split("-")[0] ?? "en"
@@ -347,6 +349,8 @@ export function renderPage(
     <html lang={lang} dir={direction}>
       <Head {...componentData} />
       <body data-slug={slug} data-basepath={basePath}>
+        {ClubNav.css && <style dangerouslySetInnerHTML={{ __html: ClubNav.css }} />}
+        <ClubNav {...componentData} />
         {frame.css && <style dangerouslySetInnerHTML={{ __html: frame.css }} />}
         <div id="quartz-root" class="page" data-frame={frame.name}>
           <Body {...componentData}>

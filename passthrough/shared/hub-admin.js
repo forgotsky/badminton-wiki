@@ -191,8 +191,163 @@
     });
   }
 
+  var DATA_FILES = [
+    {
+      n: 1,
+      title: "最新综合实力排名",
+      desc: "latest_ranking.csv — 81 名选手最新 r 值与排名",
+      files: [{ name: "latest_ranking.csv", kind: "csv", href: "../badminton-data/latest_ranking.csv" }]
+    },
+    {
+      n: 2,
+      title: "选手名单与性别档案",
+      desc: "players.csv — 81 名选手性别与参战期数",
+      files: [{ name: "players.csv", kind: "csv", href: "../badminton-data/players.csv" }]
+    },
+    {
+      n: 3,
+      title: "跨期成长历史记录",
+      desc: "growth_history.csv — 每期 r 值、名次与涨跌",
+      files: [{ name: "growth_history.csv", kind: "csv", href: "../badminton-data/growth_history.csv" }]
+    },
+    {
+      n: 4,
+      title: "2026-12-19 比赛原始比分",
+      desc: "matches_2026-12-19.csv — 118 场：循环 A/B 组 + 八强淘汰赛",
+      files: [{ name: "matches_2026-12-19.csv", kind: "csv", href: "../badminton-data/matches_2026-12-19.csv" }]
+    },
+    {
+      n: 5,
+      title: "2026-12-12 比赛原始比分",
+      desc: "matches_2026-12-12.csv — 44 场无与伦比赛事",
+      files: [{ name: "matches_2026-12-12.csv", kind: "csv", href: "../badminton-data/matches_2026-12-12.csv" }]
+    },
+    {
+      n: 6,
+      title: "完整结构化评分数据 & 分队脚本",
+      desc: "ratings.json 与 team_split.py",
+      files: [
+        { name: "ratings.json", kind: "json", href: "../badminton-data/ratings.json" },
+        { name: "team_split.py", kind: "text", href: "../badminton-data/team_split.py" }
+      ]
+    }
+  ];
+  var PREVIEW_ROWS = [];
+  var PREVIEW_KIND = "";
+
+  function parseCsvTable(text) {
+    var raw = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    var lines = raw.split("\n").filter(function (l) { return l.trim(); });
+    if (!lines.length) return { header: [], rows: [] };
+    var header = splitCsvLine(lines[0]);
+    var rows = lines.slice(1).map(splitCsvLine);
+    return { header: header, rows: rows };
+  }
+
+  function ratingsPreviewTable(json) {
+    var header = ["最新排名", "选手", "性别", "身份", "最新 r", "Δr", "场地"];
+    var rows = (json.players || []).slice().sort(function (a, b) {
+      return (a.rank_latest || 999) - (b.rank_latest || 999);
+    }).map(function (p) {
+      return [
+        p.rank_latest, p.name, p.gender, p.status, p.r_latest,
+        p.delta_r == null ? "" : p.delta_r, p.court
+      ];
+    });
+    return { header: header, rows: rows };
+  }
+
+  function renderPreviewTable(header, rows, q) {
+    var needle = String(q || "").trim().toLowerCase();
+    var filtered = !needle ? rows : rows.filter(function (row) {
+      return row.join(" ").toLowerCase().indexOf(needle) >= 0;
+    });
+    var html = "<table><thead><tr>" + header.map(function (h) {
+      return "<th>" + String(h).replace(/[&<>]/g, "") + "</th>";
+    }).join("") + "</tr></thead><tbody>";
+    html += filtered.map(function (row) {
+      return "<tr>" + header.map(function (_, i) {
+        return "<td>" + String(row[i] == null ? "" : row[i]).replace(/[&<>]/g, "") + "</td>";
+      }).join("") + "</tr>";
+    }).join("") || '<tr><td colspan="' + header.length + '">没有匹配的记录</td></tr>';
+    html += "</tbody></table>";
+    html += '<p class="bw-lead" style="padding:8px 12px;margin:0">显示 ' + filtered.length + " / " + rows.length + " 行</p>";
+    $("bwDataPreviewBody").innerHTML = html;
+  }
+
+  function openPreview(file) {
+    var box = $("bwDataPreview");
+    box.hidden = false;
+    $("bwDataPreviewTitle").textContent = "在线预览 · " + file.name;
+    $("bwDataPreviewQ").value = "";
+    $("bwDataPreviewBody").innerHTML = "<p class='bw-lead' style='padding:12px'>正在载入 " + file.name + "…</p>";
+    fetch(file.href).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return file.kind === "json" ? r.json() : r.text();
+    }).then(function (payload) {
+      PREVIEW_KIND = file.kind;
+      if (file.kind === "csv") {
+        var table = parseCsvTable(payload);
+        PREVIEW_ROWS = table;
+        renderPreviewTable(table.header, table.rows, "");
+      } else if (file.kind === "json") {
+        var jt = ratingsPreviewTable(payload);
+        PREVIEW_ROWS = jt;
+        renderPreviewTable(jt.header, jt.rows, "");
+      } else {
+        PREVIEW_ROWS = { header: [], rows: [], text: payload };
+        $("bwDataPreviewBody").innerHTML = "<pre></pre>";
+        $("bwDataPreviewBody").querySelector("pre").textContent = payload;
+      }
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    }).catch(function (err) {
+      $("bwDataPreviewBody").innerHTML = "<p class='bw-lead' style='padding:12px'>无法预览：" + err.message + "</p>";
+    });
+  }
+
+  function bootDataCatalog() {
+    var list = $("bwDataList");
+    if (!list) return;
+    list.innerHTML = DATA_FILES.map(function (item) {
+      var actions = item.files.map(function (f) {
+        return '<button type="button" class="bw-btn pri" data-preview="' + f.name + '">在线预览 ' + f.name + "</button>" +
+          '<a class="bw-btn" download="' + f.name + '" href="' + f.href + '">下载 ' + f.name + "</a>";
+      }).join("");
+      return '<li class="bw-data-item"><h4>' + item.n + ". " + item.title + "</h4><p>" + item.desc +
+        '</p><div class="bw-data-actions">' + actions + "</div></li>";
+    }).join("");
+    list.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-preview]");
+      if (!btn) return;
+      var name = btn.getAttribute("data-preview");
+      var file = null;
+      DATA_FILES.forEach(function (item) {
+        item.files.forEach(function (f) { if (f.name === name) file = f; });
+      });
+      if (file) openPreview(file);
+    });
+    $("bwDataPreviewClose").onclick = function () { $("bwDataPreview").hidden = true; };
+    $("bwDataPreviewQ").addEventListener("input", function () {
+      if (PREVIEW_KIND === "text") {
+        var q = $("bwDataPreviewQ").value.trim().toLowerCase();
+        var text = PREVIEW_ROWS.text || "";
+        if (!q) {
+          $("bwDataPreviewBody").innerHTML = "<pre></pre>";
+          $("bwDataPreviewBody").querySelector("pre").textContent = text;
+          return;
+        }
+        var lines = text.split("\n").filter(function (line) { return line.toLowerCase().indexOf(q) >= 0; });
+        $("bwDataPreviewBody").innerHTML = "<pre></pre>";
+        $("bwDataPreviewBody").querySelector("pre").textContent = lines.join("\n") || "没有匹配的行";
+        return;
+      }
+      if (PREVIEW_ROWS.header) renderPreviewTable(PREVIEW_ROWS.header, PREVIEW_ROWS.rows, $("bwDataPreviewQ").value);
+    });
+  }
+
   function boot() {
     if (!$("adminDesk")) return;
+    bootDataCatalog();
     $("bwMatchPaste").addEventListener("input", validateLive);
     $("bwMatchTemplate").onclick = function () {
       download("matches_template.csv", MATCH_HEADER.join(",") + "\n2026-12-26,循环赛,A,张三,李四,王五,赵六,21,18\n");
