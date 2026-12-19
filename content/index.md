@@ -7,16 +7,23 @@ title: 羽翼渐丰羽毛球俱乐部
 
 # 🏸 羽翼渐丰羽毛球俱乐部
 
-> 前台实战 + 后台百科：先看战绩与赛果，再按三步领取新手资料，完整笔记与搜索回到百科。
+> 手机上用底部四个入口切换：历史档案、玩法、新手资料。管理员解锁后才会看到第四项。
 
-## Part 1｜战绩与实力档案
+## 历史档案
 
-- <a href="https://forgotsky.github.io/badminton-wiki/hub/">俱乐部总览</a> —— 球友入口：能力档案、历次赛果对阵、新手入门与百科后盾。
-- <a href="https://forgotsky.github.io/badminton-wiki/player-cards/">选手能力卡片与成长报告</a> —— 81 名选手、2 场赛事，可搜索个人卡片、成长曲线与最新排名。
-- <a href="https://forgotsky.github.io/badminton-wiki/ab-tournament/">2026-12-19 组内对抗赛赛果与对阵</a> —— 只读查看分组、循环赛成绩和淘汰赛对阵，可搜索自己所在组别。
-- <a href="https://forgotsky.github.io/badminton-wiki/player-cards/#event-2026-12-12">2026-12-12 无与伦比赛事回顾</a> —— 50 人、44 场历史评分与对阵。
+- <a href="https://forgotsky.github.io/badminton-wiki/hub/#tab=archive">俱乐部总览 · 历史档案</a> —— 黑金战绩卡、选手能力卡片、2026-12-19 与 2026-12-12 赛事记录。
+- <a href="https://forgotsky.github.io/badminton-wiki/player-cards/">选手能力卡片</a> —— 全员实力榜、成长走势、赛事回顾。
+- <a href="https://forgotsky.github.io/badminton-wiki/player-cards/#event-2026-12-19">2026-12-19 组内对抗赛回顾</a>
+- <a href="https://forgotsky.github.io/badminton-wiki/player-cards/#event-2026-12-12">2026-12-12 无与伦比赛事回顾</a>
 
-<h2 id="novice">Part 3｜新手入门与百科后盾</h2>
+## 玩法
+
+- <a href="https://forgotsky.github.io/badminton-wiki/hub/#tab=modes">玩法入口</a>
+- <a href="https://forgotsky.github.io/badminton-wiki/planD-demo/">无与伦比分队演示</a>
+- <a href="https://forgotsky.github.io/badminton-wiki/nanbeidazhan/">南北大战分队演示</a>
+- <a href="https://forgotsky.github.io/badminton-wiki/ab-tournament/">组内对抗赛</a>
+
+<h2 id="novice">新手资料</h2>
 
 <section class="novice-pack">
 
@@ -24,7 +31,7 @@ title: 羽翼渐丰羽毛球俱乐部
 2. **第二步 · 自测找短板**：[[羽毛球七维评估]] —— 发接发 / 技术 / 步法 / 战术 / 体能 / 心理 / 实战，7 维打分找短板。
 3. **第三步 · 照表实操 + 45 集视频索引**：[[羽毛球训练课实操手册]] —— 每个技术「要领 → 错误 → 练法 → 过关标准」。视频分P 见 [[羽毛球技术体系#十七、对应视频索引（每个技术 → 精确到分钟）|技术体系·视频索引]]。
 
-组织者可打开 <a href="https://forgotsky.github.io/badminton-wiki/hub/#novice">总览页新手专区</a>，使用「一键复制新手资料链接」发到微信群。
+组织者可打开 <a href="https://forgotsky.github.io/badminton-wiki/hub/#tab=novice">总览页新手专区</a>，使用「一键复制新手资料链接」发到微信群。
 
 <p><a href="https://forgotsky.github.io/badminton-wiki/#novice">进入完整羽毛球百科（含 45 集肖杰教学笔记与全文搜索）</a></p>
 

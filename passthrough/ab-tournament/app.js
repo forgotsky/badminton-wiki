@@ -223,10 +223,16 @@
     return h;
   }
 
+  function rankBadge(rank) {
+    if (window.BWRecap && BWRecap.rankBadge) return BWRecap.rankBadge(rank);
+    return String(rank);
+  }
+
   function standingTable(title, rows) {
     var body = rows.map(function (r) {
       var seed = r.qualify ? ((title.indexOf("A") === 0 ? "A" : "B") + r.rank) : "—";
-      var row = [String(r.rank), esc(pairName(r.pair)), String(r.w), String(r.l), (r.net > 0 ? "+" : "") + r.net, String(r.pf), String(r.pa), r.qualify ? ("出线 " + seed) : "—"];
+      var rankHtml = rankBadge(r.rank) + " " + r.rank + (r.qualify ? ' <span class="bw-qual-tag">晋级八强</span>' : "");
+      var row = [H(rankHtml), esc(pairName(r.pair)), String(r.w), String(r.l), (r.net > 0 ? "+" : "") + r.net, String(r.pf), String(r.pa), r.qualify ? ("晋级八强 " + seed) : "—"];
       if (r.qualify) row._cls = "qual";
       row._attrs = pairAttrs(r.pair);
       return row;
@@ -261,7 +267,10 @@
       h += "<p>当前使用 12/19 实打的 110 场循环赛比分。</p>";
     }
     h += '<div class="two">' + groupTable("A 组", groups.A) + groupTable("B 组", groups.B) + "</div>";
-    h += '<div class="two">' + standingTable("A 组积分榜", rr.standA) + standingTable("B 组积分榜", rr.standB) + "</div>";
+    var group = STATE.groupView || "A";
+    h += '<div class="bw-group-toggle" id="abGroupToggle"><button type="button" data-g="A"' + (group !== "B" ? ' class="on"' : "") + '>A 组</button><button type="button" data-g="B"' + (group === "B" ? ' class="on"' : "") + ">B 组</button></div>";
+    h += '<div class="ab-stand-a bw-stand-panel' + (group === "B" ? " is-off" : "") + '">' + standingTable("A 组积分榜（11 队）", rr.standA) + "</div>";
+    h += '<div class="ab-stand-b bw-stand-panel' + (group === "B" ? "" : " is-off") + '">' + standingTable("B 组积分榜（11 队）", rr.standB) + "</div>";
     h += "<h3>A 组循环赛对阵</h3>" + matchTable(rr.matchesA, editable);
     h += "<h3>B 组循环赛对阵</h3>" + matchTable(rr.matchesB, editable);
     return h;
@@ -330,12 +339,12 @@
         halfBlock("冠亚军决赛", "SF1 胜 vs SF2 胜", [fin]) +
         halfBlock("三四名季军赛", "SF1 负 vs SF2 负", [third]) +
       "</div>" +
-      '<div class="bracket-col" data-round="podium"><h3>4. 最终名次</h3>' +
-        '<div class="podium-final">' +
-          '<div class="ko champ"><div class="ko-h">冠军</div><div class="ko-b win">' + (p.champion ? esc(pairName(p.champion.pair)) : "—") + "</div></div>" +
-          '<div class="ko"><div class="ko-h">亚军</div><div class="ko-b">' + (p.runner ? esc(pairName(p.runner.pair)) : "—") + "</div></div>" +
-          '<div class="ko"><div class="ko-h">季军</div><div class="ko-b">' + (p.third ? esc(pairName(p.third.pair)) : "—") + "</div></div>" +
-          '<div class="ko"><div class="ko-h">第四名</div><div class="ko-b">' + (p.fourth ? esc(pairName(p.fourth.pair)) : "—") + "</div></div>" +
+      '<div class="bracket-col" data-round="podium"><h3>阶段 4 · 最终结果</h3>' +
+        '<div class="bw-medal-grid">' +
+          '<article class="bw-medal gold"><div class="kicker">🥇 冠军</div><div class="who">' + (p.champion ? esc(pairName(p.champion.pair)) : "—") + "</div></article>" +
+          '<article class="bw-medal silver"><div class="kicker">🥈 亚军</div><div class="who">' + (p.runner ? esc(pairName(p.runner.pair)) : "—") + "</div></article>" +
+          '<article class="bw-medal bronze"><div class="kicker">🥉 季军</div><div class="who">' + (p.third ? esc(pairName(p.third.pair)) : "—") + "</div></article>" +
+          '<article class="bw-medal teal"><div class="kicker">深青「4」第四名</div><div class="who">' + (p.fourth ? esc(pairName(p.fourth.pair)) : "—") + "</div></article>" +
         "</div>" +
       "</div>" +
       "</div>";
@@ -400,6 +409,11 @@
     else if (STATE.stage === 3) html = renderStage2();
     else html = renderStage1();
     $("content").innerHTML = html;
+    var gal = $("abGallery");
+    if (gal && window.BWRecap) {
+      gal.innerHTML = BWRecap.galleryHtml("2026-12-19");
+      BWRecap.bindGallery(gal);
+    }
     $("ttl").textContent = [
       "",
       "1. A/B 分组与循环赛（每组 11 队）",
@@ -410,6 +424,12 @@
     Array.prototype.forEach.call($("seg").children, function (b, i) { b.className = i + 1 === STATE.stage ? "on" : ""; });
     bindStage();
     applySearch();
+    Array.prototype.forEach.call(document.querySelectorAll("#abGroupToggle button"), function (btn) {
+      btn.onclick = function () {
+        STATE.groupView = btn.getAttribute("data-g");
+        render();
+      };
+    });
   }
 
   function bindStage() {
@@ -481,6 +501,7 @@
       REAL_MATCHES = AbTournament.parseMatchesCsv(xs[1]);
       REAL_PAIRS = AbTournament.pairsFromMatches(REAL_MATCHES);
       loadReal();
+      if (window.BWRole && BWRole.autoloadSharedRoster) BWRole.autoloadSharedRoster();
     }).catch(function (err) {
       setMsg("无法载入默认赛事数据：" + err.message + "。请通过网站打开本页。", "err");
     });

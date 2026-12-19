@@ -9,35 +9,22 @@
 <body>
 <nav class="bw-algo-nav" aria-label="羽翼渐丰站点导航">
   <a href="./" aria-current="page">首页</a>
-  <a href="../player-cards/">选手能力卡片</a>
-  <a href="../ab-tournament/">组内对抗赛</a>
-  <a href="../">新手与百科</a>
 </nav>
 
 <main class="bw-hub">
-  <span class="bw-kicker">前台实战 + 后台百科</span>
-  <h1>羽翼渐丰羽毛球俱乐部</h1>
-  <p class="bw-lead">先看自己的战绩与实力，再查历次赛果；新手按三步领取资料，完整笔记回到百科查阅。</p>
-
-  <section class="bw-section" id="records">
-    <h2>Part 1｜战绩与实力档案</h2>
+  <section class="bw-part on" data-part="archive" id="part-archive">
+    <span class="bw-kicker">历史档案</span>
+    <h1>羽翼渐丰羽毛球俱乐部</h1>
+    <p class="bw-lead">先看自己的黑金战绩卡，再打开选手能力卡片和历次赛事记录。</p>
+    <div id="bwWhoHub" data-bw-who></div>
     <div class="bw-hero">
       <article class="bw-hero-card">
-        <h2>个人能力卡片与成长报告</h2>
+        <h2>选手能力卡片</h2>
         <p class="bw-lead" style="margin-bottom:0">81 名选手覆盖 12/12 与 12/19 两场赛事。可搜索个人卡片、成长曲线和最新排名。</p>
         <div class="bw-stats">
-          <a class="bw-stat" href="../player-cards/">
-            <b>81 名选手</b>
-            <span>打开完整排名与卡片</span>
-          </a>
-          <a class="bw-stat" href="#event-history">
-            <b>2 场赛事</b>
-            <span>查看历次赛事记录</span>
-          </a>
-          <a class="bw-stat" href="../player-cards/?focus=search">
-            <b>即时搜索筛选</b>
-            <span>直达能力卡片搜索框</span>
-          </a>
+          <a class="bw-stat" href="../player-cards/"><b>81 名选手</b><span>打开完整排名与卡片</span></a>
+          <a class="bw-stat" href="../player-cards/#tab=recap"><b>2 场赛事</b><span>查看赛事回顾</span></a>
+          <a class="bw-stat" href="../player-cards/?focus=search"><b>即时搜索筛选</b><span>直达能力卡片搜索框</span></a>
         </div>
         <div class="bw-quick-search" id="bwHubSearch">
           <label for="bwHubSearchQ">搜选手名字直达能力卡片，如：赵留阳 / Linda / 打铁匠</label>
@@ -47,53 +34,51 @@
           </div>
         </div>
         <a class="bw-go" href="../player-cards/">打开能力卡片 →</a>
-        <div class="bw-event-history" id="event-history">
-          <h3>历次赛事记录</h3>
-          <ol class="bw-timeline">
-            <li>
-              <a class="bw-timeline-main" href="../ab-tournament/">
-                <b>2026-12-19 · 组内对抗赛（22 对 · 118 场）</b>
-                <span>A/B 组各 11 队循环赛 + 八强淘汰赛赛果，冠军 · + 范欣慰</span>
-              </a>
-            </li>
-            <li>
-              <a class="bw-timeline-main" href="../player-cards/#event-2026-12-12">
-                <b>2026-12-12 · 无与伦比赛事（50 人 · 44 场）</b>
-                <span>打开 12/12 历史评分与能力卡片</span>
-              </a>
-              <a class="bw-timeline-sub" href="../planD-demo/">查看 12/12 分组演示 →</a>
-            </li>
-          </ol>
-        </div>
       </article>
       <aside class="bw-side-card">
-        <h3 style="margin:0 0 8px">我是谁</h3>
-        <div id="bwWhoHub" data-bw-who></div>
+        <h3 style="margin:0 0 8px">历次赛事记录</h3>
+        <ol class="bw-timeline" id="event-history">
+          <li>
+            <a class="bw-timeline-main" href="../player-cards/#event-2026-12-19">
+              <b>2026-12-19 · 组内对抗赛</b>
+              <span>A/B 组循环赛 + 八强淘汰赛，冠军 · + 范欣慰</span>
+            </a>
+            <a class="bw-timeline-sub" href="../ab-tournament/">打开组内对抗赛页 →</a>
+          </li>
+          <li>
+            <a class="bw-timeline-main" href="../player-cards/#event-2026-12-12">
+              <b>2026-12-12 · 无与伦比</b>
+              <span>50 人、44 场历史评分与对阵</span>
+            </a>
+          </li>
+        </ol>
       </aside>
     </div>
   </section>
 
-  <section class="bw-section bw-admin-only" id="tools">
-    <h2>Part 2｜赛事排兵布阵工具箱</h2>
-    <p class="bw-lead">管理员可在这里打开分组演示，并进入各页的名单上传、重算与导出工具。</p>
+  <section class="bw-part" data-part="modes" id="part-modes">
+    <span class="bw-kicker">玩法</span>
+    <h1>三种分队玩法</h1>
+    <p class="bw-lead">手机上一次只看一种玩法。点进去后可用步骤切换，不再和历史档案、新手资料堆在同一条长页里。</p>
     <div class="bw-grid3">
-      <a class="bw-tool" href="../planD-demo/#roster">
+      <a class="bw-tool" href="../planD-demo/">
         <h3>无与伦比分队演示</h3>
-        <p>蛇形分配后再做两两互换。管理员可上传名单、当场重算并导出分组 CSV。</p>
+        <p>蛇形分配后再做两两互换。适合 12/12 那种多人轮转赛制。</p>
       </a>
-      <a class="bw-tool" href="../nanbeidazhan/#roster">
+      <a class="bw-tool" href="../nanbeidazhan/">
         <h3>南北大战分队演示</h3>
-        <p>八步分队演示。管理员可粘贴或上传新名单，对照历史评分后重算。</p>
+        <p>八步分队演示，对照历史评分把南北两队实力拉近。</p>
       </a>
-      <a class="bw-tool" href="../ab-tournament/#roster">
-        <h3>组内对抗赛分组与模拟</h3>
-        <p>查看 12/19 赛果，或上传新组合后做随机抽签 / 按 r 均衡分组与模拟。</p>
+      <a class="bw-tool" href="../ab-tournament/">
+        <h3>组内对抗赛</h3>
+        <p>A/B 组循环赛 + 八强淘汰赛。可查看 12/19 实打赛果与对阵。</p>
       </a>
     </div>
   </section>
 
-  <section class="bw-section bw-novice" id="novice">
-    <h2>Part 3｜新手入门与百科后盾</h2>
+  <section class="bw-part bw-novice" data-part="novice" id="novice">
+    <span class="bw-kicker">新手资料</span>
+    <h1>新手入门与百科后盾</h1>
     <p class="bw-lead">给新加入的球友一份三步起步包。组织者可一键复制本区链接，发到微信群。</p>
     <div class="bw-steps">
       <article class="bw-step">
@@ -125,19 +110,61 @@
     <a class="bw-wiki-banner" href="../#novice">进入完整羽毛球百科（含 45 集肖杰教学笔记与全文搜索） →</a>
   </section>
 
-  <section class="bw-section bw-admin-only" id="adminHub">
+  <section class="bw-part bw-admin-only" data-part="admin" id="adminHub">
     <article class="bw-admin-desk" id="adminDesk">
-      <h2>Part 4｜管理员工作台：赛后录入与资料维护</h2>
-      <p class="bw-lead">赛后把新比分整理成标准 CSV，补全未知性别，再跳到各分队页上传名单。本页只在浏览器里校验和导出，不会直接改仓库文件。</p>
+      <span class="bw-kicker">管理员</span>
+      <h1>管理员工作台</h1>
+      <p class="bw-lead">选玩法、共享报名名单、上传赛事相册、预览原始评分、补录性别、赛后录比分。本页只在浏览器里处理，不会直接改仓库文件。</p>
 
-      <div class="bw-admin-jumps">
-        <a class="bw-btn" href="../planD-demo/#roster">无与伦比 · 打开名单上传</a>
-        <a class="bw-btn" href="../nanbeidazhan/#roster">南北大战 · 打开名单上传</a>
-        <a class="bw-btn" href="../ab-tournament/#roster">组内对抗赛 · 打开名单上传</a>
+      <h2>1. 选玩法 &amp; 传各玩法所需文件</h2>
+      <div class="bw-mode-switch" id="bwModeSwitch">
+        <a class="bw-btn" href="../planD-demo/#roster">无与伦比</a>
+        <a class="bw-btn" href="../nanbeidazhan/#roster">南北大战</a>
+        <a class="bw-btn" href="../ab-tournament/#roster">组内对抗赛</a>
+      </div>
+      <div class="bw-admin-inner">
+        <p>上传一次赛前报名 CSV，会保存到本机 <code>yyjf_shared_roster_csv</code>，三个玩法页都会自动载入。各页仍可单独再传一份覆盖。</p>
+        <textarea id="bwSharedRoster" placeholder="姓名,性别,固定搭档&#10;张三,男,&#10;李四,女,王五"></textarea>
+        <div class="bw-novice-actions">
+          <label class="bw-btn">上传共享名单 CSV<input id="bwSharedRosterFile" type="file" accept=".csv,.txt,text/csv,text/plain" hidden></label>
+          <button type="button" class="bw-btn pri" id="bwSharedRosterSave">保存为三赛制共享名单</button>
+          <button type="button" class="bw-btn" id="bwSharedRosterClear">清除共享名单</button>
+        </div>
+        <div class="bw-admin-msg" id="bwSharedRosterMsg">尚未保存共享名单。</div>
       </div>
 
+      <h2>2. 赛事相册集上传（即刻在赛事回顾页生效）</h2>
+      <div class="bw-recap-switch" id="bwAlbumDate">
+        <button type="button" data-d="2026-12-19" class="on">2026-12-19</button>
+        <button type="button" data-d="2026-12-12">2026-12-12</button>
+      </div>
+      <div class="bw-album-admin">
+        <article class="bw-album-card">
+          <h3>赛前大合影</h3>
+          <input type="file" id="bwAlbumPre" accept="image/*">
+          <div id="bwAlbumPrePrev"></div>
+          <button type="button" class="bw-btn" data-album-del="pre">删除 / 更换</button>
+        </article>
+        <article class="bw-album-card">
+          <h3>冠亚季殿合影</h3>
+          <input type="file" id="bwAlbumPodium" accept="image/*">
+          <div id="bwAlbumPodiumPrev"></div>
+          <button type="button" class="bw-btn" data-album-del="podium">删除 / 更换</button>
+        </article>
+        <article class="bw-album-card">
+          <h3>更多精彩瞬间（可选）</h3>
+          <input type="file" id="bwAlbumExtra" accept="image/*">
+          <div id="bwAlbumExtraPrev"></div>
+        </article>
+      </div>
+      <div class="bw-novice-actions">
+        <button type="button" class="bw-btn" id="bwAlbumExport">导出相册数据包 JSON</button>
+      </div>
+      <div class="bw-admin-msg" id="bwAlbumMsg">选择日期后上传照片。图片会压缩后写入本机相册，赛事回顾页立即显示。</div>
+
+      <h2>3. 原始评分记录 · 补录性别 · 赛后录比分</h2>
       <details class="bw-admin-drawer" open>
-        <summary>1. 赛后录入新比赛比分</summary>
+        <summary>赛后录入新比赛比分</summary>
         <div class="bw-admin-inner">
           <p>每行一场：<code>date,stage,group,a1,a2,b1,b2,score_a,score_b</code>。也可直接粘贴现有 <code>matches_YYYY-MM-DD.csv</code>。输入后立即校验行数、选手姓名和比分。</p>
           <textarea id="bwMatchPaste" placeholder="date,stage,group,a1,a2,b1,b2,score_a,score_b&#10;2026-12-26,循环赛,A,张三,李四,王五,赵六,21,18"></textarea>
@@ -151,7 +178,7 @@
       </details>
 
       <details class="bw-admin-drawer" open>
-        <summary>2. 待补全选手性别快捷编辑</summary>
+        <summary>待补全选手性别快捷编辑</summary>
         <div class="bw-admin-inner">
           <p id="bwGenderLead">正在读取仍为「未知」的选手…</p>
           <div id="bwGenderList"></div>
@@ -164,7 +191,7 @@
       </details>
 
       <div class="bw-wiki bw-raw-data" id="bwRawData" style="margin-top:12px">
-        <h3 style="margin:0 0 8px">原始记录与评分数据</h3>
+        <h3 style="margin:0 0 8px">原始评分记录（1–6 编号在线表格预览）</h3>
         <p class="bw-lead">按编号查看每份资料的用途与规模。点「在线预览」可在本页打开可搜索、可滚动的表格；点「下载」保存原文件。</p>
         <ol class="bw-data-list" id="bwDataList"></ol>
         <div class="bw-data-preview" id="bwDataPreview" hidden>
@@ -178,8 +205,8 @@
       </div>
 
       <section class="bw-progress" id="bwProgressLog">
-        <h3>迭代进度与更新日志（Progress &amp; Changelog）</h3>
-        <p class="bw-lead">管理员可在这里查看已交付内容和下一阶段规划。Phase 1 为基础版修复与收口，Phase 2 为泡泡羽球风格体验升级。</p>
+        <h3>4. 迭代进度与更新日志（Progress &amp; Changelog）</h3>
+        <p class="bw-lead">管理员可在这里查看已交付内容和下一阶段规划。</p>
         <div class="bw-phase-grid">
           <article class="bw-phase done">
             <div class="bw-phase-kicker">Phase 1</div>
@@ -189,9 +216,9 @@
           </article>
           <article class="bw-phase next">
             <div class="bw-phase-kicker">Phase 2</div>
-            <h4>泡泡羽球风格体验升级</h4>
-            <div class="bw-phase-bar" aria-hidden="true"><span style="width:8%"></span></div>
-            <p>下一步：黑金战绩卡与微信海报、三赛制共享报名导入、移动端底部 TabBar。</p>
+            <h4>移动端分页与赛事回顾升级</h4>
+            <div class="bw-phase-bar" aria-hidden="true"><span style="width:72%"></span></div>
+            <p>本阶段交付：四菜单分页、底部 TabBar、紧凑弹窗、黑金战绩卡、赛事回顾积分榜与相册、三赛制共享名单。</p>
           </article>
         </div>
         <h4>版本更新日志（Changelog）</h4>
@@ -209,16 +236,14 @@
             <span>全站升级球场绿视觉主题、球友视图 / 管理员视图角色隔离、管理员工作台与新手入门模块。</span>
           </li>
           <li>
-            <b>2026-12-20 · 本次修复</b>
-            <span>全站更名「羽翼渐丰羽毛球俱乐部」、补齐 12/12 历史赛事、修复即时搜索与顶部导航去重/锚点跳转、明确 Part 1–4 编号、八强淘汰赛按上下半区晋级顺序重排、原始数据 1–6 编号与在线表格预览、管理员进度与更新日志上线。</span>
+            <b>2026-12-20 · PR #17</b>
+            <span>全站更名「羽翼渐丰羽毛球俱乐部」、补齐 12/12 历史赛事、修复即时搜索与顶部导航、原始数据 1–6 编号与在线表格预览、管理员进度与更新日志上线。</span>
+          </li>
+          <li>
+            <b>2026-12-20 · 移动端分页改版</b>
+            <span>总览改为历史档案 / 玩法 / 新手资料 / 管理员四菜单单页切换；全站底部 TabBar；紧凑居中弹窗与右上角关闭；选手能力卡片精简为实力榜 / 成长走势 / 赛事回顾；积分榜 1–11 名与奖牌徽章、淘汰赛四阶段时间线、四张奖牌结果卡；管理员可上传赛事相册并共享报名名单。</span>
           </li>
         </ol>
-        <h4>下一步规划（Phase 2 Roadmap）</h4>
-        <ul class="bw-roadmap">
-          <li>选手能力卡片首屏黑金战绩卡 + 一键生成微信战绩海报</li>
-          <li>赛前报名名单一次导入三赛制共享</li>
-          <li>移动端底部 TabBar 体验升级</li>
-        </ul>
       </section>
     </article>
   </section>
