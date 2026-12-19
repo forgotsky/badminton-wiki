@@ -39,9 +39,21 @@ svg text{font-family:inherit}
 label.tg{display:flex;gap:8px;align-items:center;margin:10px 0;cursor:pointer}
 .small{color:var(--fg2);font-size:13px}
 details{margin:10px 0}
+
+.bw-algo-nav{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 14px;background:#1f2433;color:#fff;font-size:13px;line-height:1.4;position:sticky;top:0;z-index:40;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+.bw-algo-nav a{color:#dbe4ff;text-decoration:none;padding:4px 8px;border-radius:6px}
+.bw-algo-nav a:hover,.bw-algo-nav a:focus-visible{background:rgba(255,255,255,.12);color:#fff;outline:none}
+.bw-algo-nav a[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff;font-weight:600}
 </style>
 </head>
 <body>
+<nav class="bw-algo-nav" aria-label="羽毛球算法与报告">
+  <a href="../hub/">算法与报告中心</a>
+  <a href="../player-cards/">个人能力卡片与成长报告</a>
+  <a href="../planD-demo/" aria-current="page">无与伦比方案 D</a>
+  <a href="../nanbeidazhan/">南北大战分队演示</a>
+</nav>
+
 <div class="wrap">
 <h1>方案 D 分组＋互换：逐步演示</h1>
 <p class="sum">用真实数据一步步复原方案 D：蛇形分配得到方案 C，再做 4 次两两互换，把各组平均实力的差距从 5.2 降到 1.56。</p>

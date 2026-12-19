@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>南北大战 分组：逐步演示</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--fg2:#5f6368;--line:#dadce0;--soft:#f4f5f7;--acc:#2f6fe4;--rest:#c5cbd6;--warn:#c5221f;--warnbg:#fdecea;--hi:#fff4d6;--ok:#137333;--okbg:#e6f4ea;--b:#e8f0fe;--swap:#fce8b2}
+@media (prefers-color-scheme:dark){:root{--bg:#16181c;--fg:#eceff4;--fg2:#a3aab8;--line:#33373f;--soft:#20232a;--acc:#6ea0ff;--rest:#4a505c;--warn:#ff8a80;--warnbg:#3a2222;--hi:#3b3320;--ok:#81c995;--okbg:#1e3326;--b:#1f2a3d;--swap:#4a3d1c}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;line-height:1.65;font-size:15px;padding-bottom:84px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 14px}
+h1{font-size:21px;margin:6px 0 4px}
+.sum{color:var(--fg2);margin:0 0 12px}
+h2{font-size:18px;margin:14px 0 10px}
+h3{font-size:15.5px;margin:14px 0 6px}
+p{margin:8px 0}
+.seg{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch}
+.seg button{flex:0 0 auto;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:6px 12px;font-size:14px;cursor:pointer}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tw{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-size:13.5px;min-width:100%}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;white-space:nowrap}
+td.wrapc{white-space:normal;min-width:200px}
+th{background:var(--soft);font-weight:600}
+td.warn,.warn{color:var(--warn);background:var(--warnbg);font-weight:600}
+td.ok,.ok{color:var(--ok);font-weight:600}
+tr.swap td{background:var(--swap)}
+tr.grp td{background:var(--soft);font-weight:600}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 5px;font-size:12px;color:var(--fg2);margin-left:3px}
+.tag.fx{border-color:var(--acc);color:var(--acc)}
+.tag.nw{border-color:var(--warn);color:var(--warn)}
+.tag.ff{border-color:var(--warn);color:#fff;background:var(--warn)}
+.call{border-left:3px solid var(--acc);background:var(--soft);padding:8px 12px;margin:12px 0;border-radius:4px}
+.call b{display:block;margin-bottom:2px}
+.call.warnc{border-left-color:var(--warn);background:var(--warnbg)}
+dl.pr{margin:10px 0;display:grid;grid-template-columns:max-content 1fr;gap:4px 14px}
+dl.pr dt{color:var(--fg2)} dl.pr dd{margin:0}
+@media (max-width:560px){dl.pr{grid-template-columns:1fr} dl.pr dt{margin-top:6px}}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+.card .k{color:var(--fg2);font-size:12.5px}
+.card .v{font-size:20px;font-weight:600}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:inherit}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;align-items:center;z-index:5}
+.bar button{font-size:16px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;min-width:84px}
+.bar button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.bar button:disabled{opacity:.4;cursor:default}
+.bar .st{color:var(--fg2);font-size:13px;min-width:48px;text-align:center}
+.small{color:var(--fg2);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+
+.bw-algo-nav{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 14px;background:#1f2433;color:#fff;font-size:13px;line-height:1.4;position:sticky;top:0;z-index:40;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+.bw-algo-nav a{color:#dbe4ff;text-decoration:none;padding:4px 8px;border-radius:6px}
+.bw-algo-nav a:hover,.bw-algo-nav a:focus-visible{background:rgba(255,255,255,.12);color:#fff;outline:none}
+.bw-algo-nav a[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff;font-weight:600}
+
+.roster{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;background:var(--soft)}
+.roster h2{margin:0 0 6px;font-size:16px}
+.roster p{margin:6px 0;color:var(--fg2);font-size:13.5px}
+.roster textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:var(--bg);color:var(--fg);resize:vertical}
+.roster .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.roster button,.roster label.file{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer}
+.roster button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.roster input[type=file]{display:none}
+.roster .msg{margin-top:8px;font-size:13.5px}
+.roster .msg.err{color:var(--warn)}
+.roster .msg.ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<nav class="bw-algo-nav" aria-label="羽毛球算法与报告">
+  <a href="../hub/">算法与报告中心</a>
+  <a href="../player-cards/">个人能力卡片与成长报告</a>
+  <a href="../planD-demo/">无与伦比方案 D</a>
+  <a href="../nanbeidazhan/" aria-current="page">南北大战分队演示</a>
+</nav>
+
+
+<div class="wrap" id="rosterPanel">
+<div class="roster">
+<h2>上传或粘贴新名单，自动查历史 r</h2>
+<p>只需提供 <b>姓名</b>、<b>性别</b>（男/女 或 M/F）和可选的 <b>固定搭档</b>。页面会对照最新 λ=100 评分库自动判断回归选手（显示历史 r、名次，并核对性别）或新选手（默认 r=0），然后按八步算法当场重算。打开页面时仍先显示原来的演示数据。</p>
+<textarea id="rosterText" placeholder="姓名,性别,固定搭档&#10;Han han,M,Vernon Shu&#10;T-Mac,男,&#10;新星小周,F,"></textarea>
+<div class="row">
+<label class="file">上传 CSV / 文本<input id="rosterFile" type="file" accept=".csv,.txt,text/csv,text/plain"></label>
+<button type="button" id="btnLookup">解析并查历史</button>
+<button type="button" class="pri" id="btnSplit">运行八步分队</button>
+<button type="button" id="btnReset">恢复默认演示</button>
+</div>
+<div class="msg" id="rosterMsg">正在载入历史评分库…</div>
+<div id="lookupBox"></div>
+</div>
+</div>
+
+<div class="wrap">
+<h1>南北大战 分组：逐步演示</h1>
+<p class="sum" id="sum"></p>
+<div class="seg" id="seg"></div>
+<h2 id="ttl"></h2>
+<div id="content"></div>
+<p class="small" id="src"></p>
+</div>
+<div class="bar">
+<button id="bPrev">上一步</button>
+<button id="bPlay" class="pri">自动播放</button>
+<button id="bNext">下一步</button>
+<span class="st" id="st"></span>
+</div>
+<script src="team-split.js"></script>
+<script>
+var DEFAULT_DATA = {"threshold": 2.0, "players": [{"name": "Han han", "gender": "男", "r": 18.8, "rank": 2, "new": false, "court": "高手场"}, {"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, {"name": "luffy", "gender": "女", "r": 15.6, "rank": 4, "new": false, "court": "高手场"}, {"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, {"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, {"name": "Vernon Shu", "gender": "男", "r": 6.0, "rank": 10, "new": false, "court": "高手场"}, {"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}, {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}, {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}, {"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}, {"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}, {"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}, {"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}, {"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}, {"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}, {"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, {"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, {"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, {"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}, {"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}, {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}, {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}, {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}, {"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}, {"name": "端德富", "gender": "男", "r": -12.7, "rank": 47, "new": false, "court": "新手场"}, {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}], "n_players": 40, "n_units": 20, "n_fixed": 2, "n_new": 3, "n_women": 16, "median": 0.5, "trace": {"step1": {"fixed": [{"id": 1, "label": "F1", "fixed": true, "bucket": null, "kind": "男男", "r": 24.8, "avg": 12.4, "women": 0, "court": "高手场", "members": [{"name": "Han han", "gender": "男", "r": 18.8, "rank": 2, "new": false, "court": "高手场"}, {"name": "Vernon Shu", "gender": "男", "r": 6.0, "rank": 10, "new": false, "court": "高手场"}]}, {"id": 2, "label": "F2", "fixed": true, "bucket": null, "kind": "男女", "r": 2.9, "avg": 1.45, "women": 1, "court": "高手场", "members": [{"name": "luffy", "gender": "女", "r": 15.6, "rank": 4, "new": false, "court": "高手场"}, {"name": "端德富", "gender": "男", "r": -12.7, "rank": 47, "new": false, "court": "新手场"}]}], "free": [{"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, {"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, {"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, {"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}, {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}, {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}, {"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}, {"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}, {"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}, {"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}, {"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}, {"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}, {"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, {"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, {"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, {"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}, {"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}, {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}, {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}, {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}, {"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}, {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}], "total_units": 20}, "step2": {"median": 0.5, "n": 40, "high_players": [{"name": "Han han", "gender": "男", "r": 18.8, "rank": 2, "new": false, "court": "高手场"}, {"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, {"name": "luffy", "gender": "女", "r": 15.6, "rank": 4, "new": false, "court": "高手场"}, {"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, {"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, {"name": "Vernon Shu", "gender": "男", "r": 6.0, "rank": 10, "new": false, "court": "高手场"}, {"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}, {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}, {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}, {"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}, {"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}, {"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}, {"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}], "low_players": [{"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}, {"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}, {"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, {"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, {"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, {"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}, {"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}, {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}, {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}, {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}, {"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}, {"name": "端德富", "gender": "男", "r": -12.7, "rank": 47, "new": false, "court": "新手场"}, {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}], "fixed_high": [{"id": 1, "label": "F1", "fixed": true, "bucket": "高", "kind": "男男", "r": 24.8, "avg": 12.4, "women": 0, "court": "高手场", "members": [{"name": "Han han", "gender": "男", "r": 18.8, "rank": 2, "new": false, "court": "高手场"}, {"name": "Vernon Shu", "gender": "男", "r": 6.0, "rank": 10, "new": false, "court": "高手场"}]}, {"id": 2, "label": "F2", "fixed": true, "bucket": "高", "kind": "男女", "r": 2.9, "avg": 1.45, "women": 1, "court": "高手场", "members": [{"name": "luffy", "gender": "女", "r": 15.6, "rank": 4, "new": false, "court": "高手场"}, {"name": "端德富", "gender": "男", "r": -12.7, "rank": 47, "new": false, "court": "新手场"}]}], "fixed_low": [], "total_units": 20, "target_high": 10, "target_low": 10, "need_high": 8, "need_low": 10, "note": null}, "step3": {"high_group": [{"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, {"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, {"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}, {"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}, {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}, {"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}, {"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}, {"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}], "low_group": [{"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}, {"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}, {"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}, {"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, {"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, {"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, {"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}, {"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}, {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}, {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}, {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}, {"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}, {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}], "log": {"高": [{"type": "男女", "a": {"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, "b": {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}, "diff": 11.6, "unit": 3}, {"type": "男女", "a": {"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, "b": {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}, "diff": 5.1, "unit": 4}, {"type": "男女", "a": {"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, "b": {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}, "diff": 5.0, "unit": 5}, {"type": "男女", "a": {"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, "b": {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}, "diff": 6.3, "unit": 6}, {"type": "男男", "a": {"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, "b": {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}, "diff": 1.0, "unit": 7}, {"type": "男男", "a": {"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, "b": {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}, "diff": 1.2, "unit": 8}, {"type": "男男", "a": {"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, "b": {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}, "diff": 0.0, "unit": 9}, {"type": "男男", "a": {"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, "b": {"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, "diff": 1.4, "unit": 10}], "低": [{"type": "男女", "a": {"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, "b": {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, "diff": 0.0, "unit": 11}, {"type": "男女", "a": {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, "b": {"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}, "diff": 0.2, "unit": 12}, {"type": "男女", "a": {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}, "b": {"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}, "diff": 1.3, "unit": 13}, {"type": "男女", "a": {"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, "b": {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}, "diff": 0.6, "unit": 14}, {"type": "男女", "a": {"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, "b": {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}, "diff": 2.1, "unit": 15}, {"type": "男女", "a": {"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, "b": {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}, "diff": 2.1, "unit": 16}, {"type": "男女", "a": {"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, "b": {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}, "diff": 2.7, "unit": 17}, {"type": "男女", "a": {"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, "b": {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}, "diff": 3.0, "unit": 18}, {"type": "男女", "a": {"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, "b": {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}, "diff": 2.8, "unit": 19}, {"type": "女女", "a": {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}, "b": {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}, "diff": 3.9, "unit": 20}]}, "units": [{"id": 3, "label": "P1", "fixed": false, "bucket": "高", "kind": "男女", "r": 21.6, "avg": 10.8, "women": 1, "court": "高手场", "members": [{"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}]}, {"id": 4, "label": "P3", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.9, "avg": 5.45, "women": 1, "court": "高手场", "members": [{"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}]}, {"id": 5, "label": "P4", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.4, "avg": 5.2, "women": 1, "court": "高手场", "members": [{"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}]}, {"id": 6, "label": "P6", "fixed": false, "bucket": "高", "kind": "男女", "r": 9.1, "avg": 4.55, "women": 1, "court": "高手场", "members": [{"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}]}, {"id": 7, "label": "P2", "fixed": false, "bucket": "高", "kind": "男男", "r": 12.4, "avg": 6.2, "women": 0, "court": "高手场", "members": [{"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}]}, {"id": 8, "label": "P5", "fixed": false, "bucket": "高", "kind": "男男", "r": 10.2, "avg": 5.1, "women": 0, "court": "高手场", "members": [{"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}]}, {"id": 9, "label": "P7", "fixed": false, "bucket": "高", "kind": "男男", "r": 9.0, "avg": 4.5, "women": 0, "court": "高手场", "members": [{"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}]}, {"id": 10, "label": "P8", "fixed": false, "bucket": "高", "kind": "男男", "r": 6.0, "avg": 3.0, "women": 0, "court": "高手场", "members": [{"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}]}, {"id": 11, "label": "P11", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.0, "avg": 0.0, "women": 1, "court": "新手场", "members": [{"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}, {"id": 12, "label": "P10", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.2, "avg": 0.1, "women": 1, "court": "高手场", "members": [{"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}, {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}, {"id": 13, "label": "P9", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.3, "avg": 0.15, "women": 1, "court": "高手场", "members": [{"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}, {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}]}, {"id": 14, "label": "P12", "fixed": false, "bucket": "低", "kind": "男女", "r": -7.6, "avg": -3.8, "women": 1, "court": "新手场", "members": [{"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}]}, {"id": 15, "label": "P13", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.5, "avg": -4.75, "women": 1, "court": "新手场", "members": [{"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}]}, {"id": 16, "label": "P14", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}]}, {"id": 17, "label": "P15", "fixed": false, "bucket": "低", "kind": "男女", "r": -10.7, "avg": -5.35, "women": 1, "court": "新手场", "members": [{"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}]}, {"id": 18, "label": "P16", "fixed": false, "bucket": "低", "kind": "男女", "r": -13.4, "avg": -6.7, "women": 1, "court": "新手场", "members": [{"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}]}, {"id": 19, "label": "P17", "fixed": false, "bucket": "低", "kind": "男女", "r": -21.4, "avg": -10.7, "women": 1, "court": "新手场", "members": [{"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}]}, {"id": 20, "label": "P18", "fixed": false, "bucket": "低", "kind": "女女", "r": -31.1, "avg": -15.55, "women": 2, "court": "新手场", "members": [{"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}]}], "ff": 1}, "step4": {"swaps": [{"woman": {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}, "man": {"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, "before": [{"id": 20, "label": "P18", "fixed": false, "bucket": "低", "kind": "女女", "r": -31.1, "avg": -15.55, "women": 2, "court": "新手场", "members": [{"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}]}, {"id": 10, "label": "P8", "fixed": false, "bucket": "高", "kind": "男男", "r": 6.0, "avg": 3.0, "women": 0, "court": "高手场", "members": [{"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}]}], "after": [{"id": 20, "label": "P18", "fixed": false, "bucket": "低", "kind": "男女", "r": -15.2, "avg": -7.6, "women": 1, "court": "新手场", "members": [{"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}]}, {"id": 10, "label": "P8", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}]}], "ff_after": 0}], "units": [{"id": 1, "label": "U1", "fixed": true, "bucket": "高", "kind": "男男", "r": 24.8, "avg": 12.4, "women": 0, "court": "高手场", "members": [{"name": "Han han", "gender": "男", "r": 18.8, "rank": 2, "new": false, "court": "高手场"}, {"name": "Vernon Shu", "gender": "男", "r": 6.0, "rank": 10, "new": false, "court": "高手场"}]}, {"id": 3, "label": "U2", "fixed": false, "bucket": "高", "kind": "男女", "r": 21.6, "avg": 10.8, "women": 1, "court": "高手场", "members": [{"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}]}, {"id": 7, "label": "U3", "fixed": false, "bucket": "高", "kind": "男男", "r": 12.4, "avg": 6.2, "women": 0, "court": "高手场", "members": [{"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}]}, {"id": 4, "label": "U4", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.9, "avg": 5.45, "women": 1, "court": "高手场", "members": [{"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}]}, {"id": 5, "label": "U5", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.4, "avg": 5.2, "women": 1, "court": "高手场", "members": [{"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}]}, {"id": 8, "label": "U6", "fixed": false, "bucket": "高", "kind": "男男", "r": 10.2, "avg": 5.1, "women": 0, "court": "高手场", "members": [{"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}]}, {"id": 6, "label": "U7", "fixed": false, "bucket": "高", "kind": "男女", "r": 9.1, "avg": 4.55, "women": 1, "court": "高手场", "members": [{"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}]}, {"id": 9, "label": "U8", "fixed": false, "bucket": "高", "kind": "男男", "r": 9.0, "avg": 4.5, "women": 0, "court": "高手场", "members": [{"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}]}, {"id": 2, "label": "U9", "fixed": true, "bucket": "高", "kind": "男女", "r": 2.9, "avg": 1.45, "women": 1, "court": "高手场", "members": [{"name": "luffy", "gender": "女", "r": 15.6, "rank": 4, "new": false, "court": "高手场"}, {"name": "端德富", "gender": "男", "r": -12.7, "rank": 47, "new": false, "court": "新手场"}]}, {"id": 13, "label": "U10", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.3, "avg": 0.15, "women": 1, "court": "高手场", "members": [{"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}, {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}]}, {"id": 12, "label": "U11", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.2, "avg": 0.1, "women": 1, "court": "高手场", "members": [{"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}, {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}, {"id": 11, "label": "U12", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.0, "avg": 0.0, "women": 1, "court": "新手场", "members": [{"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}, {"id": 14, "label": "U13", "fixed": false, "bucket": "低", "kind": "男女", "r": -7.6, "avg": -3.8, "women": 1, "court": "新手场", "members": [{"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}]}, {"id": 15, "label": "U14", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.5, "avg": -4.75, "women": 1, "court": "新手场", "members": [{"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}]}, {"id": 10, "label": "U15", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}]}, {"id": 16, "label": "U16", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}]}, {"id": 17, "label": "U17", "fixed": false, "bucket": "低", "kind": "男女", "r": -10.7, "avg": -5.35, "women": 1, "court": "新手场", "members": [{"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}]}, {"id": 18, "label": "U18", "fixed": false, "bucket": "低", "kind": "男女", "r": -13.4, "avg": -6.7, "women": 1, "court": "新手场", "members": [{"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}]}, {"id": 20, "label": "U19", "fixed": false, "bucket": "低", "kind": "男女", "r": -15.2, "avg": -7.6, "women": 1, "court": "新手场", "members": [{"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}]}, {"id": 19, "label": "U20", "fixed": false, "bucket": "低", "kind": "男女", "r": -21.4, "avg": -10.7, "women": 1, "court": "新手场", "members": [{"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}]}], "ff": 0, "fixed_ff": 0}, "step5": {"order": [{"pos": 1, "group": "A", "unit": {"id": 1, "label": "U1", "fixed": true, "bucket": "高", "kind": "男男", "r": 24.8, "avg": 12.4, "women": 0, "court": "高手场", "members": [{"name": "Han han", "gender": "男", "r": 18.8, "rank": 2, "new": false, "court": "高手场"}, {"name": "Vernon Shu", "gender": "男", "r": 6.0, "rank": 10, "new": false, "court": "高手场"}]}}, {"pos": 2, "group": "B", "unit": {"id": 3, "label": "U2", "fixed": false, "bucket": "高", "kind": "男女", "r": 21.6, "avg": 10.8, "women": 1, "court": "高手场", "members": [{"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}]}}, {"pos": 3, "group": "B", "unit": {"id": 7, "label": "U3", "fixed": false, "bucket": "高", "kind": "男男", "r": 12.4, "avg": 6.2, "women": 0, "court": "高手场", "members": [{"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}]}}, {"pos": 4, "group": "A", "unit": {"id": 4, "label": "U4", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.9, "avg": 5.45, "women": 1, "court": "高手场", "members": [{"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}]}}, {"pos": 5, "group": "A", "unit": {"id": 5, "label": "U5", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.4, "avg": 5.2, "women": 1, "court": "高手场", "members": [{"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}]}}, {"pos": 6, "group": "B", "unit": {"id": 8, "label": "U6", "fixed": false, "bucket": "高", "kind": "男男", "r": 10.2, "avg": 5.1, "women": 0, "court": "高手场", "members": [{"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}]}}, {"pos": 7, "group": "B", "unit": {"id": 6, "label": "U7", "fixed": false, "bucket": "高", "kind": "男女", "r": 9.1, "avg": 4.55, "women": 1, "court": "高手场", "members": [{"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}]}}, {"pos": 8, "group": "A", "unit": {"id": 9, "label": "U8", "fixed": false, "bucket": "高", "kind": "男男", "r": 9.0, "avg": 4.5, "women": 0, "court": "高手场", "members": [{"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}]}}, {"pos": 9, "group": "A", "unit": {"id": 2, "label": "U9", "fixed": true, "bucket": "高", "kind": "男女", "r": 2.9, "avg": 1.45, "women": 1, "court": "高手场", "members": [{"name": "luffy", "gender": "女", "r": 15.6, "rank": 4, "new": false, "court": "高手场"}, {"name": "端德富", "gender": "男", "r": -12.7, "rank": 47, "new": false, "court": "新手场"}]}}, {"pos": 10, "group": "B", "unit": {"id": 13, "label": "U10", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.3, "avg": 0.15, "women": 1, "court": "高手场", "members": [{"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}, {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}]}}, {"pos": 11, "group": "B", "unit": {"id": 12, "label": "U11", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.2, "avg": 0.1, "women": 1, "court": "高手场", "members": [{"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}, {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}}, {"pos": 12, "group": "A", "unit": {"id": 11, "label": "U12", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.0, "avg": 0.0, "women": 1, "court": "新手场", "members": [{"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}}, {"pos": 13, "group": "A", "unit": {"id": 14, "label": "U13", "fixed": false, "bucket": "低", "kind": "男女", "r": -7.6, "avg": -3.8, "women": 1, "court": "新手场", "members": [{"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}]}}, {"pos": 14, "group": "B", "unit": {"id": 15, "label": "U14", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.5, "avg": -4.75, "women": 1, "court": "新手场", "members": [{"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}]}}, {"pos": 15, "group": "B", "unit": {"id": 10, "label": "U15", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}]}}, {"pos": 16, "group": "A", "unit": {"id": 16, "label": "U16", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}]}}, {"pos": 17, "group": "A", "unit": {"id": 17, "label": "U17", "fixed": false, "bucket": "低", "kind": "男女", "r": -10.7, "avg": -5.35, "women": 1, "court": "新手场", "members": [{"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}]}}, {"pos": 18, "group": "B", "unit": {"id": 18, "label": "U18", "fixed": false, "bucket": "低", "kind": "男女", "r": -13.4, "avg": -6.7, "women": 1, "court": "新手场", "members": [{"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}]}}, {"pos": 19, "group": "B", "unit": {"id": 20, "label": "U19", "fixed": false, "bucket": "低", "kind": "男女", "r": -15.2, "avg": -7.6, "women": 1, "court": "新手场", "members": [{"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}]}}, {"pos": 20, "group": "A", "unit": {"id": 19, "label": "U20", "fixed": false, "bucket": "低", "kind": "男女", "r": -21.4, "avg": -10.7, "women": 1, "court": "新手场", "members": [{"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}]}}], "snake": "snake", "state": {"k": 0, "A": 8.4, "B": 5.8, "diff": 2.6, "ff": 0, "swap": null, "unitsA": [1, 4, 5, 9, 2, 11, 14, 16, 17, 19], "unitsB": [3, 7, 8, 6, 13, 12, 15, 10, 18, 20]}}}, "convergence": [{"k": 0, "A": 8.4, "B": 5.8, "diff": 2.6, "ff": 0, "swap": null, "unitsA": [1, 4, 5, 9, 2, 11, 14, 16, 17, 19], "unitsB": [3, 7, 8, 6, 13, 12, 15, 10, 18, 20]}, {"k": 1, "A": 7.1, "B": 7.1, "diff": 0.0, "ff": 0, "swap": {"a": {"id": 5, "label": "U5", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.4, "avg": 5.2, "women": 1, "court": "高手场", "members": [{"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}]}, "b": {"id": 6, "label": "U7", "fixed": false, "bucket": "高", "kind": "男女", "r": 9.1, "avg": 4.55, "women": 1, "court": "高手场", "members": [{"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}]}, "from": "A", "method": "贪心"}, "unitsA": [1, 4, 6, 9, 2, 11, 14, 16, 17, 19], "unitsB": [3, 7, 8, 5, 13, 12, 15, 10, 18, 20]}], "swaps": [{"a": {"id": 5, "label": "U5", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.4, "avg": 5.2, "women": 1, "court": "高手场", "members": [{"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}]}, "b": {"id": 6, "label": "U7", "fixed": false, "bucket": "高", "kind": "男女", "r": 9.1, "avg": 4.55, "women": 1, "court": "高手场", "members": [{"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}]}, "from": "A", "method": "贪心"}], "converged": true, "final": {"A": [{"id": 1, "label": "U1", "fixed": true, "bucket": "高", "kind": "男男", "r": 24.8, "avg": 12.4, "women": 0, "court": "高手场", "members": [{"name": "Han han", "gender": "男", "r": 18.8, "rank": 2, "new": false, "court": "高手场"}, {"name": "Vernon Shu", "gender": "男", "r": 6.0, "rank": 10, "new": false, "court": "高手场"}]}, {"id": 4, "label": "U4", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.9, "avg": 5.45, "women": 1, "court": "高手场", "members": [{"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}]}, {"id": 6, "label": "U7", "fixed": false, "bucket": "高", "kind": "男女", "r": 9.1, "avg": 4.55, "women": 1, "court": "高手场", "members": [{"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}]}, {"id": 9, "label": "U8", "fixed": false, "bucket": "高", "kind": "男男", "r": 9.0, "avg": 4.5, "women": 0, "court": "高手场", "members": [{"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}]}, {"id": 2, "label": "U9", "fixed": true, "bucket": "高", "kind": "男女", "r": 2.9, "avg": 1.45, "women": 1, "court": "高手场", "members": [{"name": "luffy", "gender": "女", "r": 15.6, "rank": 4, "new": false, "court": "高手场"}, {"name": "端德富", "gender": "男", "r": -12.7, "rank": 47, "new": false, "court": "新手场"}]}, {"id": 11, "label": "U12", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.0, "avg": 0.0, "women": 1, "court": "新手场", "members": [{"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}, {"id": 14, "label": "U13", "fixed": false, "bucket": "低", "kind": "男女", "r": -7.6, "avg": -3.8, "women": 1, "court": "新手场", "members": [{"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}]}, {"id": 16, "label": "U16", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}]}, {"id": 17, "label": "U17", "fixed": false, "bucket": "低", "kind": "男女", "r": -10.7, "avg": -5.35, "women": 1, "court": "新手场", "members": [{"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}]}, {"id": 19, "label": "U20", "fixed": false, "bucket": "低", "kind": "男女", "r": -21.4, "avg": -10.7, "women": 1, "court": "新手场", "members": [{"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}]}], "B": [{"id": 3, "label": "U2", "fixed": false, "bucket": "高", "kind": "男女", "r": 21.6, "avg": 10.8, "women": 1, "court": "高手场", "members": [{"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}]}, {"id": 7, "label": "U3", "fixed": false, "bucket": "高", "kind": "男男", "r": 12.4, "avg": 6.2, "women": 0, "court": "高手场", "members": [{"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}]}, {"id": 5, "label": "U5", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.4, "avg": 5.2, "women": 1, "court": "高手场", "members": [{"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}]}, {"id": 8, "label": "U6", "fixed": false, "bucket": "高", "kind": "男男", "r": 10.2, "avg": 5.1, "women": 0, "court": "高手场", "members": [{"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}]}, {"id": 13, "label": "U10", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.3, "avg": 0.15, "women": 1, "court": "高手场", "members": [{"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}, {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}]}, {"id": 12, "label": "U11", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.2, "avg": 0.1, "women": 1, "court": "高手场", "members": [{"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}, {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}, {"id": 15, "label": "U14", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.5, "avg": -4.75, "women": 1, "court": "新手场", "members": [{"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}]}, {"id": 10, "label": "U15", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}]}, {"id": 18, "label": "U18", "fixed": false, "bucket": "低", "kind": "男女", "r": -13.4, "avg": -6.7, "women": 1, "court": "新手场", "members": [{"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}]}, {"id": 20, "label": "U19", "fixed": false, "bucket": "低", "kind": "男女", "r": -15.2, "avg": -7.6, "women": 1, "court": "新手场", "members": [{"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}]}], "sumA": 7.1, "sumB": 7.1, "diff": 0.0, "ff": 0, "ff_units": []}, "courts": {"A": {"高手场": [{"id": 1, "label": "U1", "fixed": true, "bucket": "高", "kind": "男男", "r": 24.8, "avg": 12.4, "women": 0, "court": "高手场", "members": [{"name": "Han han", "gender": "男", "r": 18.8, "rank": 2, "new": false, "court": "高手场"}, {"name": "Vernon Shu", "gender": "男", "r": 6.0, "rank": 10, "new": false, "court": "高手场"}]}, {"id": 4, "label": "U4", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.9, "avg": 5.45, "women": 1, "court": "高手场", "members": [{"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}]}, {"id": 6, "label": "U7", "fixed": false, "bucket": "高", "kind": "男女", "r": 9.1, "avg": 4.55, "women": 1, "court": "高手场", "members": [{"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}]}, {"id": 9, "label": "U8", "fixed": false, "bucket": "高", "kind": "男男", "r": 9.0, "avg": 4.5, "women": 0, "court": "高手场", "members": [{"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}]}, {"id": 2, "label": "U9", "fixed": true, "bucket": "高", "kind": "男女", "r": 2.9, "avg": 1.45, "women": 1, "court": "高手场", "members": [{"name": "luffy", "gender": "女", "r": 15.6, "rank": 4, "new": false, "court": "高手场"}, {"name": "端德富", "gender": "男", "r": -12.7, "rank": 47, "new": false, "court": "新手场"}]}], "新手场": [{"id": 11, "label": "U12", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.0, "avg": 0.0, "women": 1, "court": "新手场", "members": [{"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}, {"id": 14, "label": "U13", "fixed": false, "bucket": "低", "kind": "男女", "r": -7.6, "avg": -3.8, "women": 1, "court": "新手场", "members": [{"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}]}, {"id": 16, "label": "U16", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}]}, {"id": 17, "label": "U17", "fixed": false, "bucket": "低", "kind": "男女", "r": -10.7, "avg": -5.35, "women": 1, "court": "新手场", "members": [{"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}]}, {"id": 19, "label": "U20", "fixed": false, "bucket": "低", "kind": "男女", "r": -21.4, "avg": -10.7, "women": 1, "court": "新手场", "members": [{"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}]}]}, "B": {"高手场": [{"id": 3, "label": "U2", "fixed": false, "bucket": "高", "kind": "男女", "r": 21.6, "avg": 10.8, "women": 1, "court": "高手场", "members": [{"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}]}, {"id": 7, "label": "U3", "fixed": false, "bucket": "高", "kind": "男男", "r": 12.4, "avg": 6.2, "women": 0, "court": "高手场", "members": [{"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}]}, {"id": 5, "label": "U5", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.4, "avg": 5.2, "women": 1, "court": "高手场", "members": [{"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}]}, {"id": 8, "label": "U6", "fixed": false, "bucket": "高", "kind": "男男", "r": 10.2, "avg": 5.1, "women": 0, "court": "高手场", "members": [{"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}]}, {"id": 13, "label": "U10", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.3, "avg": 0.15, "women": 1, "court": "高手场", "members": [{"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}, {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}]}, {"id": 12, "label": "U11", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.2, "avg": 0.1, "women": 1, "court": "高手场", "members": [{"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}, {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}], "新手场": [{"id": 15, "label": "U14", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.5, "avg": -4.75, "women": 1, "court": "新手场", "members": [{"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}]}, {"id": 10, "label": "U15", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}]}, {"id": 18, "label": "U18", "fixed": false, "bucket": "低", "kind": "男女", "r": -13.4, "avg": -6.7, "women": 1, "court": "新手场", "members": [{"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}]}, {"id": 20, "label": "U19", "fixed": false, "bucket": "低", "kind": "男女", "r": -15.2, "avg": -7.6, "women": 1, "court": "新手场", "members": [{"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}]}]}}, "individual_courts": {"高手场": [{"name": "Han han", "gender": "男", "r": 18.8, "rank": 2, "new": false, "court": "高手场"}, {"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, {"name": "luffy", "gender": "女", "r": 15.6, "rank": 4, "new": false, "court": "高手场"}, {"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, {"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, {"name": "Vernon Shu", "gender": "男", "r": 6.0, "rank": 10, "new": false, "court": "高手场"}, {"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}, {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}, {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}, {"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}, {"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}, {"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}, {"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}, {"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}], "新手场": [{"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}, {"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, {"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, {"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, {"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}, {"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}, {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}, {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}, {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}, {"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}, {"name": "端德富", "gender": "男", "r": -12.7, "rank": 47, "new": false, "court": "新手场"}, {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}]}, "units": {"1": {"id": 1, "label": "U1", "fixed": true, "bucket": "高", "kind": "男男", "r": 24.8, "avg": 12.4, "women": 0, "court": "高手场", "members": [{"name": "Han han", "gender": "男", "r": 18.8, "rank": 2, "new": false, "court": "高手场"}, {"name": "Vernon Shu", "gender": "男", "r": 6.0, "rank": 10, "new": false, "court": "高手场"}]}, "2": {"id": 2, "label": "U9", "fixed": true, "bucket": "高", "kind": "男女", "r": 2.9, "avg": 1.45, "women": 1, "court": "高手场", "members": [{"name": "luffy", "gender": "女", "r": 15.6, "rank": 4, "new": false, "court": "高手场"}, {"name": "端德富", "gender": "男", "r": -12.7, "rank": 47, "new": false, "court": "新手场"}]}, "3": {"id": 3, "label": "U2", "fixed": false, "bucket": "高", "kind": "男女", "r": 21.6, "avg": 10.8, "women": 1, "court": "高手场", "members": [{"name": "T-Mac", "gender": "男", "r": 16.6, "rank": 3, "new": false, "court": "高手场"}, {"name": "zzz", "gender": "女", "r": 5.0, "rank": 13, "new": false, "court": "高手场"}]}, "4": {"id": 4, "label": "U4", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.9, "avg": 5.45, "women": 1, "court": "高手场", "members": [{"name": "jc", "gender": "男", "r": 8.0, "rank": 6, "new": false, "court": "高手场"}, {"name": "Linda", "gender": "女", "r": 2.9, "rank": 18, "new": false, "court": "高手场"}]}, "5": {"id": 5, "label": "U5", "fixed": false, "bucket": "高", "kind": "男女", "r": 10.4, "avg": 5.2, "women": 1, "court": "高手场", "members": [{"name": ".", "gender": "男", "r": 7.7, "rank": 7, "new": false, "court": "高手场"}, {"name": "🌼吴小蝶~", "gender": "女", "r": 2.7, "rank": 19, "new": false, "court": "高手场"}]}, "6": {"id": 6, "label": "U7", "fixed": false, "bucket": "高", "kind": "男女", "r": 9.1, "avg": 4.55, "women": 1, "court": "高手场", "members": [{"name": "大鹏", "gender": "男", "r": 7.7, "rank": 8, "new": false, "court": "高手场"}, {"name": "奶油香菜", "gender": "女", "r": 1.4, "rank": 21, "new": false, "court": "高手场"}]}, "7": {"id": 7, "label": "U3", "fixed": false, "bucket": "高", "kind": "男男", "r": 12.4, "avg": 6.2, "women": 0, "court": "高手场", "members": [{"name": "🌞代", "gender": "男", "r": 6.7, "rank": 9, "new": false, "court": "高手场"}, {"name": "Xcj", "gender": "男", "r": 5.7, "rank": 12, "new": false, "court": "高手场"}]}, "8": {"id": 8, "label": "U6", "fixed": false, "bucket": "高", "kind": "男男", "r": 10.2, "avg": 5.1, "women": 0, "court": "高手场", "members": [{"name": "范欣慰", "gender": "男", "r": 5.7, "rank": 11, "new": false, "court": "高手场"}, {"name": "嘉礼", "gender": "男", "r": 4.5, "rank": 16, "new": false, "court": "高手场"}]}, "9": {"id": 9, "label": "U8", "fixed": false, "bucket": "高", "kind": "男男", "r": 9.0, "avg": 4.5, "women": 0, "court": "高手场", "members": [{"name": "鲨鱼辣椒", "gender": "男", "r": 4.5, "rank": 15, "new": false, "court": "高手场"}, {"name": "🌞", "gender": "男", "r": 4.5, "rank": 14, "new": false, "court": "高手场"}]}, "10": {"id": 10, "label": "U15", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "埃", "gender": "男", "r": 3.7, "rank": 17, "new": false, "court": "高手场"}, {"name": "shadow", "gender": "女", "r": -13.6, "rank": 49, "new": false, "court": "新手场"}]}, "11": {"id": 11, "label": "U12", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.0, "avg": 0.0, "women": 1, "court": "新手场", "members": [{"name": "新星小周", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}, {"name": "新星小雨", "gender": "女", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}, "12": {"id": 12, "label": "U11", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.2, "avg": 0.1, "women": 1, "court": "高手场", "members": [{"name": "Xxyyy", "gender": "女", "r": 0.2, "rank": 25, "new": false, "court": "高手场"}, {"name": "新星阿伟", "gender": "男", "r": 0.0, "rank": null, "new": true, "court": "新手场"}]}, "13": {"id": 13, "label": "U10", "fixed": false, "bucket": "低", "kind": "男女", "r": 0.3, "avg": 0.15, "women": 1, "court": "高手场", "members": [{"name": "珠珠", "gender": "女", "r": 0.8, "rank": 23, "new": false, "court": "高手场"}, {"name": "乔斌", "gender": "男", "r": -0.5, "rank": 27, "new": false, "court": "新手场"}]}, "14": {"id": 14, "label": "U13", "fixed": false, "bucket": "低", "kind": "男女", "r": -7.6, "avg": -3.8, "women": 1, "court": "新手场", "members": [{"name": "肥肠炒饭", "gender": "男", "r": -3.5, "rank": 32, "new": false, "court": "新手场"}, {"name": "张无忌", "gender": "女", "r": -4.1, "rank": 36, "new": false, "court": "新手场"}]}, "15": {"id": 15, "label": "U14", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.5, "avg": -4.75, "women": 1, "court": "新手场", "members": [{"name": "james", "gender": "男", "r": -3.7, "rank": 33, "new": false, "court": "新手场"}, {"name": "扬扬", "gender": "女", "r": -5.8, "rank": 38, "new": false, "court": "新手场"}]}, "16": {"id": 16, "label": "U16", "fixed": false, "bucket": "低", "kind": "男女", "r": -9.9, "avg": -4.95, "women": 1, "court": "新手场", "members": [{"name": "赵留阳", "gender": "男", "r": -3.9, "rank": 34, "new": false, "court": "新手场"}, {"name": "淑花", "gender": "女", "r": -6.0, "rank": 39, "new": false, "court": "新手场"}]}, "17": {"id": 17, "label": "U17", "fixed": false, "bucket": "低", "kind": "男女", "r": -10.7, "avg": -5.35, "women": 1, "court": "新手场", "members": [{"name": "一鸣", "gender": "男", "r": -4.0, "rank": 35, "new": false, "court": "新手场"}, {"name": "马兰", "gender": "女", "r": -6.7, "rank": 40, "new": false, "court": "新手场"}]}, "18": {"id": 18, "label": "U18", "fixed": false, "bucket": "低", "kind": "男女", "r": -13.4, "avg": -6.7, "women": 1, "court": "新手场", "members": [{"name": "肥龙卷有点疯", "gender": "男", "r": -5.2, "rank": 37, "new": false, "court": "新手场"}, {"name": "维维她", "gender": "女", "r": -8.2, "rank": 42, "new": false, "court": "新手场"}]}, "19": {"id": 19, "label": "U20", "fixed": false, "bucket": "低", "kind": "男女", "r": -21.4, "avg": -10.7, "women": 1, "court": "新手场", "members": [{"name": "飘尘", "gender": "男", "r": -9.3, "rank": 43, "new": false, "court": "新手场"}, {"name": "Ellie", "gender": "女", "r": -12.1, "rank": 46, "new": false, "court": "新手场"}]}, "20": {"id": 20, "label": "U19", "fixed": false, "bucket": "低", "kind": "男女", "r": -15.2, "avg": -7.6, "women": 1, "court": "新手场", "members": [{"name": "爱上愚蠢", "gender": "男", "r": 2.3, "rank": 20, "new": false, "court": "高手场"}, {"name": "大大大橘子", "gender": "女", "r": -17.5, "rank": 50, "new": false, "court": "新手场"}]}}, "notes": [], "inputs": {"roster": "sample_roster.csv", "history": "history_r.csv"}, "title": "南北大战"};
+var DATA = DEFAULT_DATA;
+(function(){
+"use strict";
+var T, TH, U, CONV, FIN;
+function bindData(data){DATA=data;T=DATA.trace;TH=DATA.threshold;U=DATA.units;CONV=DATA.convergence;FIN=DATA.final;}
+bindData(DATA);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function f1(v){return (v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1);}
+function f2(v){return (v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2);}
+function a1(v){return Math.abs(v).toFixed(1);}
+function tbl(cols,rows){
+  var h='<div class="tw"><table><thead><tr>'+cols.map(function(c){return "<th>"+esc(c)+"</th>";}).join("")+"</tr></thead><tbody>";
+  rows.forEach(function(r){var cls=r._cls?' class="'+r._cls+'"':"";h+="<tr"+cls+">"+r.map(function(c){
+    if(c&&typeof c==="object")return '<td class="'+(c.cls||"")+'">'+c.h+"</td>";
+    return "<td>"+esc(c)+"</td>";}).join("")+"</tr>";});
+  return h+"</tbody></table></div>";
+}
+function H(s,cls){return {h:s,cls:cls||""};}
+function call(lead,txt,warn){return '<div class="call'+(warn?" warnc":"")+'"><b>'+esc(lead)+"</b>"+txt+"</div>";}
+function props(items){return '<dl class="pr">'+items.map(function(i){return "<dt>"+esc(i[0])+"</dt><dd>"+i[1]+"</dd>";}).join("")+"</dl>";}
+function cards(items){return '<div class="cards">'+items.map(function(i){return '<div class="card"><div class="k">'+esc(i[0])+'</div><div class="v'+(i[2]?" "+i[2]:"")+'">'+i[1]+"</div></div>";}).join("")+"</div>";}
+function who(p){
+  var s=esc((p.rank?"#"+p.rank+" ":"#– ")+p.name)+(p.gender==="女"?"♀":"");
+  if(p.new)s+='<span class="tag nw">新人 r=0</span>';
+  return s+"（"+f1(p.r)+"）";
+}
+function members(u){
+  var s=u.members.map(who).join("；");
+  if(u.fixed)s+=' <span class="tag fx">固定搭档</span>';
+  if(u.kind==="女女")s+=' <span class="tag ff">女女</span>';
+  else if(u.kind==="男男"&&!u.fixed)s+=' <span class="tag">男男</span>';
+  return s;
+}
+function ulabel(u){return esc(u.label)+(u.fixed?"（固定）":"");}
+// 单元表：组号/单元、成员、单元总 r、平均实力 r、女生人数、场地
+function unitTable(list,opts){
+  opts=opts||{};
+  var cols=[opts.first||"单元","成员（名次 选手；♀ = 女生）","单元总 r","平均实力 r","女生人数","类型"];
+  if(opts.bucket)cols.push("桶");
+  if(opts.court)cols.push("场地");
+  var rows=list.map(function(x){
+    var u=x.u||x, pre=x.pre;
+    var r=[pre!=null?pre:ulabel(u),H(members(u),"wrapc"),f1(u.r),f2(u.avg),u.kind==="女女"?H(String(u.women),"warn"):String(u.women),u.fixed?"固定":u.kind];
+    if(opts.bucket)r.push(u.bucket?u.bucket+"桶":"—");
+    if(opts.court)r.push(u.court);
+    if(x.swap)r._cls="swap";
+    return r;});
+  return tbl(cols,rows);
+}
+function groupTables(idsA,idsB,hi,opts){
+  opts=opts||{};
+  var h="", gs=[["A 组",idsA],["B 组",idsB]];
+  h+='<div class="two">';
+  gs.forEach(function(g){
+    h+="<div>";
+    var us=g[1].map(function(id){return U[id];}).sort(function(a,b){return b.r-a.r;});
+    var sum=us.reduce(function(s,u){return s+u.r;},0);
+    h+="<h3>"+g[0]+"："+us.length+" 队，总 r = "+f1(sum)+"</h3>";
+    h+=unitTable(us.map(function(u){return {u:u,pre:g[0].slice(0,1)+" · "+u.label,swap:hi&&hi.indexOf(u.id)>=0};}),{first:"组 · 单元",court:opts.court});
+    h+="</div>";
+  });
+  h+="</div>";
+  return h;
+}
+function stateCards(c){
+  return cards([["A 组总 r",f1(c.A)],["B 组总 r",f1(c.B)],["|Δr| = |A − B|",a1(c.diff),c.diff<TH-1e-9?"ok":"warn"],
+    ["目标","< "+TH],["女女队",c.ff+" 支",c.ff===0?"ok":"warn"]]);
+}
+// ---------- 收敛折线 ----------
+function lineChart(upto){
+  var labels=CONV.map(function(c,i){return i===0?"蛇形后":"换 "+i;});
+  var vals=CONV.map(function(c){return c.diff;});
+  var W=760,H=300,pl=48,pr=20,pt=26,pb=38;
+  var top=Math.max(TH*1.5,Math.max.apply(null,vals)*1.2,1);
+  var n=vals.length;
+  function x(i){return n===1?(pl+(W-pl-pr)/2):pl+i*(W-pl-pr)/(n-1);}
+  function y(v){return pt+(top-v)/top*(H-pt-pb);}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="A、B 两组总 r 差距收敛折线">',t;
+  var ticks=4;
+  for(t=0;t<=ticks;t++){var v=top*t/ticks;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(pl-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="13" fill="var(--fg2)">'+v.toFixed(1)+'</text>';}
+  s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(TH)+'" y2="'+y(TH)+'" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="6 5"/>';
+  s+='<text x="'+(W-pr)+'" y="'+(y(TH)-6)+'" text-anchor="end" font-size="13" fill="var(--warn)">阈值 '+TH+'</text>';
+  s+='<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="'+vals.map(function(v,i){return x(i)+","+y(v);}).join(" ")+'"/>';
+  vals.forEach(function(v,i){
+    var cur=(upto==null)||i===upto;
+    s+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(cur?6:4.5)+'" fill="'+(i<=(upto==null?n:upto)?"var(--acc)":"var(--rest)")+'"/>';
+    s+='<text x="'+x(i)+'" y="'+(y(v)-11)+'" text-anchor="middle" font-size="13" fill="var(--fg)">'+v.toFixed(1)+'</text>';
+    s+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle" font-size="13" fill="var(--fg2)">'+labels[i]+'</text>';
+  });
+  return '<div class="tw"><div style="min-width:560px">'+s+"</svg></div></div>";
+}
+// ---------- 帧 ----------
+function frame0(){
+  var P=DATA.players,h="";
+  h+="<p>「"+esc(DATA.title)+"」把本次参赛的 "+DATA.n_players+" 人分成双打搭档（单元），再把所有单元分成 A、B 两组，使两组总实力尽量接近，同时不出现女女搭档（固定搭档除外）。</p>";
+  h+=props([
+   ["参赛人数",DATA.n_players+" 人（女生 "+DATA.n_women+" 人，新人 "+DATA.n_new+" 人），共 "+DATA.n_units+" 个单元，其中固定搭档 "+DATA.n_fixed+" 对"],
+   ["实力 r","查历史 r 值库；没打过的新人默认 r = 0"],
+   ["单元实力","单元总 r = 两人 r 之和；平均实力 r = 单元总 r ÷ 2"],
+   ["中位数分界线","全体参赛者 r 的中位数 m = "+DATA.median],
+   ["第 1 步","锁定固定搭档整包成单元，性别不限，不拆不换"],
+   ["第 2 步","按中位数分高桶、低桶；每桶目标队数 = 总单元数 ÷ 2，减去桶内固定队数 = 还缺的自由队数"],
+   ["第 3 步","自由球员按 r 分高分组、低分组；组内男生按 r 排序，依次配 r 最接近的未配对女生，剩下的同性相邻配对"],
+   ["第 4 步","性别微调：只拆自由女女队，与自由男男队互换一人，直到没有女女队；男男队可保留"],
+   ["第 5 步",T.step5.snake==="alternate"?"全部单元按单元总 r 从高到低，1→A、2→B、3→A、4→B … 交替放入 A、B 两组":"全部单元按单元总 r 从高到低，蛇形放入 A、B 两组：1→A、2→B、3→B、4→A、5→A、6→B …"],
+   ["第 6 步","跨组整队互换（不拆队），每次选让 |Δr| 下降最多的互换，互换后复查女女队"],
+   ["第 7 步","收敛：没有女女队，且 |A 总 r − B 总 r| < "+TH],
+   ["第 8 步","按 r 正负切场地：单元平均 r > 0 → 高手场，≤ 0 → 新手场"]]);
+  if(DATA.notes&&DATA.notes.length)h+=call("名单提示",DATA.notes.map(esc).join("<br>"));
+  var half=Math.ceil(P.length/2),rows=[],i;
+  for(i=0;i<half;i++){
+    var a=P[i],b=P[i+half];
+    var row=[a.rank?"#"+a.rank:"新人",H(esc(a.name)+(a.gender==="女"?" ♀":"")+(a.new?' <span class="tag nw">新人</span>':"")),a.gender,f1(a.r),a.r>DATA.median?"高":"低"];
+    if(b)row=row.concat([b.rank?"#"+b.rank:"新人",H(esc(b.name)+(b.gender==="女"?" ♀":"")+(b.new?' <span class="tag nw">新人</span>':"")),b.gender,f1(b.r),b.r>DATA.median?"高":"低"]);
+    else row=row.concat(["","","","",""]);
+    rows.push(row);
+  }
+  h+="<h3>起点：本次参赛 "+P.length+" 人按 r 排名</h3>";
+  h+=tbl(["历史名次","选手","性别","r","高/低"],rows.map(function(r){return r;}));
+  return h;
+}
+function frame12(){
+  var s1=T.step1,s2=T.step2,h="";
+  h+="<h3>第 1 步：锁定固定搭档</h3>";
+  if(s1.fixed.length)h+=unitTable(s1.fixed,{bucket:false});
+  else h+="<p>本次没有固定搭档。</p>";
+  h+="<p>固定搭档 "+s1.fixed.length+" 对；自由球员 "+s1.free.length+" 人，之后两两组成 "+(s1.free.length/2)+" 支自由队。总单元数 "+s1.total_units+"。</p>";
+  h+="<h3>第 2 步：中位数分桶（m = "+s2.median+"）</h3>";
+  h+=cards([["全体中位数 m",String(s2.median)],["高桶目标队数",String(s2.target_high)],["低桶目标队数",String(s2.target_low)],
+            ["高桶还缺自由队",String(s2.need_high)],["低桶还缺自由队",String(s2.need_low)]]);
+  h+="<p>个人 r > m 为高，否则为低。固定队按单元平均 r 与 m 比较：平均 r > m 进高桶，否则进低桶。高桶固定队 "+s2.fixed_high.length+" 支，低桶固定队 "+s2.fixed_low.length+" 支。</p>";
+  if(s2.note)h+=call("注意",esc(s2.note),true);
+  var all=s2.fixed_high.concat(s2.fixed_low);
+  if(all.length)h+=unitTable(all,{bucket:true});
+  h+=tbl(["","人数","选手（按 r 从高到低）"],[
+    ["高于中位数",String(s2.high_players.length),H(s2.high_players.map(who).join("；"),"wrapc")],
+    ["不高于中位数",String(s2.low_players.length),H(s2.low_players.map(who).join("；"),"wrapc")]]);
+  return h;
+}
+function frame3(){
+  var s3=T.step3,s2=T.step2,h="";
+  h+="<p>自由球员按 r 从高到低排列：前 "+(2*s2.need_high)+" 人（= 2 × 高桶空位 "+s2.need_high+"）进高分组，其余 "+(2*s2.need_low)+" 人进低分组。每组内先把男生按 r 从高到低排，依次给每个男生配 r 最接近的未配对女生；男生或女生有剩余时，剩余同性按 r 从高到低相邻两两配对（暂时允许男男、女女）。</p>";
+  ["高","低"].forEach(function(b){
+    var g=b==="高"?s3.high_group:s3.low_group;
+    h+="<h3>"+b+"分组（"+g.length+" 人）</h3>";
+    h+="<p>"+(g.map(who).join("；")||"无")+"</p>";
+    var rows=s3.log[b].map(function(l,i){return [String(i+1),l.type==="女女"?H(l.type,"warn"):l.type,H(who(l.a)),H(who(l.b)),l.type==="男女"?a1(l.diff):"—"];});
+    if(rows.length)h+=tbl(["顺序","组合","第一人","第二人","两人 r 差"],rows);
+  });
+  h+="<h3>第 3 步得到的自由队</h3>";
+  h+=unitTable(s3.units.slice().sort(function(a,b){return b.r-a.r;}),{bucket:true});
+  h+=call(s3.ff?"配对后有 "+s3.ff+" 支女女队":"配对后没有女女队",s3.ff?"下一步性别微调会拆开自由女女队。":"不需要性别微调。",s3.ff>0);
+  return h;
+}
+function frame4(){
+  var s4=T.step4,h="";
+  h+="<p>只拆自由女女队：从女女队中取一名女生，与某支自由男男队中的一名男生互换，得到两支男女队。队数和人头不变；固定队不拆不换。优先在同一桶内互换，其次选两人 r 最接近的组合，让各队实力变化最小。</p>";
+  if(!s4.swaps.length)h+="<p>第 3 步没有出现自由女女队，本步无需调整。</p>";
+  s4.swaps.forEach(function(s,i){
+    h+="<h3>微调 "+(i+1)+"：女生 "+esc(s.woman.name)+"♀（"+f1(s.woman.r)+"） ↔ 男生 "+esc(s.man.name)+"（"+f1(s.man.r)+"）</h3>";
+    var rows=[];
+    s.before.forEach(function(b,j){var a=s.after[j];rows.push([esc(b.label||""),H(members(b),"wrapc"),b.kind==="女女"?H(b.kind,"warn"):b.kind,H(members(a),"wrapc"),a.kind,f1(b.r)+" → "+f1(a.r)]);});
+    h+=tbl(["自由队","调整前成员","调整前","调整后成员","调整后","单元总 r"],rows);
+    h+="<p>调整后女女队："+s.ff_after+" 支。</p>";
+  });
+  if(s4.ff>0)h+=call("仍有 "+s4.ff+" 支女女队",s4.fixed_ff?"其中固定女女队 "+s4.fixed_ff+" 支按第 1 步规则不拆不换，无法消除。":"没有可用的自由男男队，无法继续调整。",true);
+  h+="<h3>第 4 步之后的全部单元（按单元总 r 编号 U1、U2 …）</h3>";
+  h+=unitTable(s4.units,{bucket:true});
+  return h;
+}
+function frame5(){
+  var s5=T.step5,h="",c=s5.state;
+  h+="<p>"+(s5.snake==="alternate"?"全部单元（固定队 + 自由队）按单元总 r 从高到低排序，依次 1→A、2→B、3→A、4→B … 交替放入。":"全部单元（固定队 + 自由队）按单元总 r 从高到低排序，蛇形放入：第 1 队→A，第 2、3 队→B，第 4、5 队→A，第 6、7 队→B …… 每轮方向相反。")+"组内队数自然形成。</p>";
+  var rows=s5.order.map(function(p){var r=[String(p.pos),H(p.group+" 组"),ulabel(p.unit),H(members(p.unit),"wrapc"),f1(p.unit.r),f2(p.unit.avg)];return r;});
+  h+=tbl(["顺序","放入","单元","成员（名次 选手；♀ = 女生）","单元总 r","平均实力 r"],rows);
+  h+=stateCards(c);
+  h+=groupTables(c.unitsA,c.unitsB,[]);
+  h+=lineChart(0);
+  var done=c.diff<TH-1e-9&&c.ff===0;
+  h+=call(done?"蛇形分队后已经满足收敛条件":"蛇形分队后 |Δr| = "+a1(c.diff)+(c.diff<TH-1e-9?"":"，不小于 "+TH),done?"无需跨组互换。":"进入第 6 步跨组整队互换。",!done);
+  return h;
+}
+function frameSwap(i){
+  var c=CONV[i+1],prev=CONV[i],s=c.swap,h="";
+  var a=s.a,b=s.b;
+  h+=stateCards(c);
+  h+="<p>第 "+(i+1)+" 次跨组整队互换：A 组的 <b>"+esc(a.label)+"</b> 与 B 组的 <b>"+esc(b.label)+"</b> 整队互换（队内人员不动）。|Δr| 从 "+a1(prev.diff)+" 变为 "+a1(c.diff)+"。"+
+     (s.method!=="贪心"?"（贪心单次互换无法继续下降，改用最少互换搜索。）":"")+"</p>";
+  var rows=[
+   ["换出",H(esc(a.label)+"："+members(a),"wrapc"),H(esc(b.label)+"："+members(b),"wrapc")],
+   ["换入",H(esc(b.label)+"："+members(b),"wrapc"),H(esc(a.label)+"："+members(a),"wrapc")],
+   ["换出单元总 r",f1(a.r),f1(b.r)],
+   ["组总 r（换前 → 换后）",f1(prev.A)+" → "+f1(c.A),f1(prev.B)+" → "+f1(c.B)]];
+  h+=tbl(["","A 组","B 组"],rows);
+  h+=props([["|Δr|（换前 → 换后）",a1(prev.diff)+" → "+a1(c.diff)+"（目标 < "+TH+"）"],["女女队复查",prev.ff+" → "+c.ff+" 支"+(c.ff===0?"，达标":"，不达标")]]);
+  h+=groupTables(c.unitsA,c.unitsB,[a.id,b.id]);
+  h+='<p class="small">黄色行是本次互换的两支队伍。</p>';
+  h+=lineChart(i+1);
+  return h;
+}
+function frameConv(){
+  var h=lineChart(null);
+  var rows=CONV.map(function(c,i){
+    var sw=c.swap?("A 组 "+c.swap.a.label+" ↔ B 组 "+c.swap.b.label):"—";
+    var ok=c.diff<TH-1e-9&&c.ff===0;
+    return [i===0?"蛇形分队后":"互换 "+i,sw,f1(c.A),f1(c.B),c.diff<TH-1e-9?H(a1(c.diff),"ok"):H(a1(c.diff),"warn"),c.ff===0?H("0","ok"):H(String(c.ff),"warn"),ok?"收敛":"未收敛"];});
+  h+=tbl(["阶段","互换","A 组总 r","B 组总 r","|Δr|","女女队","是否收敛"],rows);
+  h+="<p>收敛条件：没有女女队，且 |A 组总 r − B 组总 r| < "+TH+"。共做了 "+DATA.swaps.length+" 次跨组整队互换，|Δr| 从 "+a1(CONV[0].diff)+" 变为 "+a1(FIN.diff)+"。</p>";
+  h+=call(DATA.converged?"已收敛":"未收敛",DATA.converged?"女女队 "+FIN.ff+" 支，|Δr| = "+a1(FIN.diff)+" < "+TH+"。":"女女队 "+FIN.ff+" 支，|Δr| = "+a1(FIN.diff)+"。整队互换无法再降低差距，或存在无法拆开的女女队。",!DATA.converged);
+  return h;
+}
+function frameFinal(){
+  var h="",rows=[];
+  [["A",FIN.A],["B",FIN.B]].forEach(function(g){
+    g[1].forEach(function(u){rows.push([g[0]+" 组 · "+u.label,H(members(u),"wrapc"),f1(u.r),f2(u.avg),u.kind==="女女"?H(String(u.women),"warn"):String(u.women),u.court]);});
+    var sum=g[0]==="A"?FIN.sumA:FIN.sumB;
+    var rr=[g[0]+" 组合计",g[1].length+" 队",f1(sum),"","",""];rr._cls="grp";rows.push(rr);
+  });
+  h+="<h2>最终 A、B 两组名单</h2>";
+  h+=tbl(["组号","成员（名次 选手；♀ = 女生）","单元总 r","平均实力 r","女生人数","场地"],rows);
+  h+=cards([["A 组总 r",f1(FIN.sumA)],["B 组总 r",f1(FIN.sumB)],["|Δr|",a1(FIN.diff),FIN.diff<TH-1e-9?"ok":"warn"],["女女队",FIN.ff+" 支",FIN.ff===0?"ok":"warn"],["结果",DATA.converged?"已收敛":"未收敛",DATA.converged?"ok":"warn"]]);
+  h+="<h2>第 8 步：高手场 / 新手场</h2>";
+  h+="<p>按单元平均 r 的正负切场地：平均 r > 0 为高手场，平均 r ≤ 0 为新手场。每名选手后面括号里是个人 r，个人 r > 0 属于高手场水平，≤ 0 属于新手场水平。</p>";
+  var cr=[];
+  ["A","B"].forEach(function(g){["高手场","新手场"].forEach(function(c){
+    var us=DATA.courts[g][c];
+    cr.push([g+" 组",c,String(us.length),H(us.map(function(u){return esc(u.label)+"："+members(u);}).join("<br>")||"无","wrapc")]);});});
+  h+=tbl(["组别","场地","队数","单元与成员"],cr);
+  var ic=DATA.individual_courts;
+  h+=tbl(["个人场地","人数","选手（按 r 从高到低）"],[
+    ["高手场（个人 r > 0）",String(ic["高手场"].length),H(ic["高手场"].map(who).join("；")||"无","wrapc")],
+    ["新手场（个人 r ≤ 0）",String(ic["新手场"].length),H(ic["新手场"].map(who).join("；")||"无","wrapc")]]);
+  return h;
+}
+// ---------- 控制 ----------
+var FR=[],TITLES=[],SHORT=[];
+var LAST=0,step=0,timer=null,NSW=0;
+var $=function(id){return document.getElementById(id);};
+function rebuildFrames(){
+  FR=[];TITLES=[];SHORT=[];
+  FR.push(frame0);TITLES.push("起点：参赛排名与八步规则");SHORT.push("起点");
+  FR.push(frame12);TITLES.push("第 1–2 步：锁定固定搭档与中位数分桶");SHORT.push("锁定分桶");
+  FR.push(frame3);TITLES.push("第 3 步：自由球员分组配对");SHORT.push("自由配对");
+  FR.push(frame4);TITLES.push("第 4 步：性别微调（拆女女队）");SHORT.push("性别微调");
+  FR.push(frame5);TITLES.push("第 5 步：蛇形分进 A、B 两组");SHORT.push("蛇形分队");
+  NSW=CONV.length-1;
+  for(var i=0;i<NSW;i++){(function(k){FR.push(function(){return frameSwap(k);});})(i);TITLES.push("第 6 步：跨组整队互换 "+(i+1)+" / "+NSW);SHORT.push("换"+(i+1));}
+  FR.push(frameConv);TITLES.push("第 7 步：收敛（|Δr| "+a1(CONV[0].diff)+" → "+a1(FIN.diff)+"）");SHORT.push("收敛");
+  FR.push(frameFinal);TITLES.push("最终结果与第 8 步场地分配");SHORT.push("结果");
+  LAST=FR.length-1;
+  $("seg").innerHTML="";
+  SHORT.forEach(function(s,k){var b=document.createElement("button");b.textContent=s;b.onclick=function(){go(k);};$("seg").appendChild(b);});
+  $("sum").textContent=DATA.n_players+" 人、"+DATA.n_units+" 个单元（固定搭档 "+DATA.n_fixed+" 对）：蛇形分队后 |Δr| = "+a1(CONV[0].diff)+"，经 "+NSW+" 次跨组整队互换降到 "+a1(FIN.diff)+"（阈值 < "+TH+"），女女队 "+FIN.ff+" 支。";
+  var srcRoster=(DATA.inputs&&DATA.inputs.roster)||"本次名单";
+  var srcHist=(DATA.inputs&&DATA.inputs.history)||"历史 r 值库";
+  $("src").textContent="输入："+srcRoster+"（本次名单）、"+srcHist+"（历史 r 值库）、阈值 "+TH+"。可用键盘 ← → 翻页。";
+}
+function render(){
+  $("ttl").textContent="第 "+(step+1)+" / "+FR.length+" 帧："+TITLES[step];
+  $("content").innerHTML=FR[step]();
+  var btns=$("seg").children,k;for(k=0;k<btns.length;k++)btns[k].className=(k===step?"on":"");
+  $("bPrev").disabled=step===0;$("bNext").disabled=step===LAST;
+  $("bPlay").textContent=timer?"暂停":"自动播放";
+  $("st").textContent=(step+1)+"/"+FR.length;
+}
+function stop(){if(timer){clearTimeout(timer);timer=null;}}
+function tick(){timer=setTimeout(function(){timer=null;if(step<LAST){step++;render();if(step<LAST)tick();}},2600);}
+function go(n){stop();step=Math.max(0,Math.min(LAST,n));render();window.scrollTo(0,0);}
+$("bPrev").onclick=function(){go(step-1);};
+$("bNext").onclick=function(){go(step+1);};
+$("bPlay").onclick=function(){if(timer){stop();render();return;}if(step>=LAST)step=0;tick();render();};
+document.addEventListener("keydown",function(e){
+  var tag=(e.target&&e.target.tagName)||"";
+  if(tag==="TEXTAREA"||tag==="INPUT")return;
+  if(e.key==="ArrowLeft")go(step-1);else if(e.key==="ArrowRight")go(step+1);
+});
+function applyResult(data){
+  bindData(data);
+  rebuildFrames();
+  step=0;
+  render();
+  window.__NB_FRAMES__=FR.length;
+}
+rebuildFrames();
+var hh=parseInt((location.hash||"").slice(1),10);if(hh>=1&&hh<=FR.length)step=hh-1;
+render();
+window.__NB_FRAMES__=FR.length;
+window.__NB_APPLY__=applyResult;
+
+var RATINGS=null;
+function setMsg(text, cls){var el=$("rosterMsg");el.textContent=text;el.className="msg"+(cls?" "+cls:"");}
+function renderLookup(preview){
+  if(!preview||!preview.length){$("lookupBox").innerHTML="";return;}
+  var rows=preview.map(function(p){
+    var gender=H(esc(p.gender)+(p.genderMismatch?' <span class="tag nw">与历史不符</span>':""));
+    var status=p.isNew?H('<span class="tag nw">新选手，默认 r=0</span>'):"回归选手";
+    return [esc(p.name), gender, p.rank?("#"+p.rank):"—", p.isNew?"0.0":f1(p.r), status, esc(p.partner||"—")];
+  });
+  $("lookupBox").innerHTML="<h3>历史对照</h3>"+tbl(["姓名","性别","历史名次","历史 r","身份","固定搭档"], rows);
+}
+function loadRatings(){
+  return fetch("../badminton-data/ratings.json").then(function(r){
+    if(!r.ok) throw new Error("ratings.json HTTP "+r.status);
+    return r.json();
+  }).then(function(j){RATINGS=j; setMsg("已载入 "+j.players.length+" 名选手的最新评分，可粘贴或上传名单。","ok"); return j;})
+  .catch(function(err){
+    return fetch("../badminton-data/ratings-lookup.json").then(function(r){return r.json();}).then(function(j){
+      RATINGS=j; setMsg("已载入精简评分库，可粘贴或上传名单。","ok"); return j;
+    }).catch(function(){ setMsg("无法读取历史评分库："+err.message+"。请通过网站打开本页。","err"); });
+  });
+}
+function currentLookup(){
+  if(!RATINGS) throw new Error("历史评分库尚未载入");
+  var raw=NanbeiTeamSplit.parseRosterText($("rosterText").value);
+  var hist=NanbeiTeamSplit.historyFromRatings(RATINGS);
+  return NanbeiTeamSplit.lookupRoster(raw, hist);
+}
+$("rosterFile").onchange=function(e){
+  var f=e.target.files&&e.target.files[0];
+  if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(){$("rosterText").value=String(reader.result||""); setMsg("已读入文件 "+f.name+"，请解析或直接运行分队。");};
+  reader.readAsText(f, "utf-8");
+};
+$("btnLookup").onclick=function(){
+  try{
+    var looked=currentLookup();
+    renderLookup(looked.preview);
+    var nNew=looked.preview.filter(function(p){return p.isNew;}).length;
+    var nMis=looked.preview.filter(function(p){return p.genderMismatch;}).length;
+    setMsg("已对照 "+looked.preview.length+" 人：回归 "+(looked.preview.length-nNew)+" 人，新选手 "+nNew+" 人"+(nMis?"，性别不一致 "+nMis+" 人":"")+"。","ok");
+  }catch(err){ setMsg(err.message||String(err),"err"); }
+};
+$("btnSplit").onclick=function(){
+  try{
+    var looked=currentLookup();
+    renderLookup(looked.preview);
+    var res=NanbeiTeamSplit.run(looked.players, 2.0, "snake");
+    res.notes=looked.notes;
+    res.inputs={roster:"浏览器名单", history:"ratings.json（最新 λ=100）"};
+    res.title="南北大战";
+    applyResult(res);
+    setMsg("已按新名单重算："+res.n_players+" 人，|Δr| = "+a1(res.final.diff)+(res.converged?"，已收敛。":"。"), res.converged?"ok":"err");
+    window.scrollTo(0, $("rosterPanel").offsetHeight);
+  }catch(err){ setMsg(err.message||String(err),"err"); }
+};
+$("btnReset").onclick=function(){
+  applyResult(DEFAULT_DATA);
+  $("lookupBox").innerHTML="";
+  setMsg("已恢复默认演示数据。","ok");
+};
+loadRatings();
+})();
+</script>
+</body>
+</html>
