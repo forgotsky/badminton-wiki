@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>羽毛球选手实力与成长档案 · 12/12 无与伦比 → 12/19 南北大战</title>
+<title>羽翼渐丰 · 选手能力卡片</title>
 <style>
 :root{--bg:#f5f6fa;--card:#fff;--ink:#1f2433;--mut:#6b7280;--line:#e5e7ef;--pri:#3b4cca;--pri2:#eef0ff;--up:#15803d;--upbg:#e8f7ee;--dn:#c0262d;--dnbg:#fdecec;--gold:#d9a400;--pink:#e5487f;--blue:#0b8fd3;--hi:#b45309;--hibg:#fff4e0;--lo:#0f766e;--lobg:#e3f6f3}
 *{box-sizing:border-box}
@@ -84,31 +84,36 @@ h3.sub{font-size:14px;margin:14px 0 6px}
 .bw-algo-nav a{color:#dbe4ff;text-decoration:none;padding:4px 8px;border-radius:6px}
 .bw-algo-nav a:hover,.bw-algo-nav a:focus-visible{background:rgba(255,255,255,.12);color:#fff;outline:none}
 .bw-algo-nav a[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff;font-weight:600}
+.bw-recap-switch{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.bw-recap-switch button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit}
+.bw-recap-switch button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+.card.hl{outline:3px solid #d97706;box-shadow:0 10px 24px rgba(217,119,6,.18)}
+#event-2026-12-12,#event-2026-12-19{scroll-margin-top:72px}
 </style>
 <link rel="stylesheet" href="../shared/badminton-theme.css">
 </head>
 <body>
-<nav class="bw-algo-nav" aria-label="羽毛球算法与报告">
-  <a href="../hub/">算法与报告中心</a>
-  <a href="../player-cards/" aria-current="page">个人能力卡片与成长报告</a>
-  <a href="../planD-demo/">无与伦比分队演示</a>
-  <a href="../nanbeidazhan/">南北大战分队演示</a>
+<nav class="bw-algo-nav" aria-label="羽翼渐丰站点导航">
+  <a href="../hub/">首页</a>
+  <a href="../player-cards/" aria-current="page">选手能力卡片</a>
   <a href="../ab-tournament/">组内对抗赛</a>
+  <a href="../">新手与百科</a>
 </nav>
 <div id="bwWhoMount">
   <div class="bw-who bw-who-panel">
-    <h2 style="margin:0 0 8px;font-size:16px;color:#14532d">绑定我是谁</h2>
+    <h2 style="margin:0 0 8px;font-size:20px;color:#14532d">我的当前排名</h2>
+    <p class="note" style="margin:0 0 10px">先绑定「我是谁」，立刻看到自己的当前排名、实力分 r、涨跌 Δr 和场地分级，再往下看全部选手。</p>
     <div id="bwWhoCards" data-bw-who></div>
   </div>
 </div>
 
 <header class="top">
-  <h1>羽毛球选手实力与成长档案</h1>
-  <p>2026-12-12「无与伦比」基线 → 2026-12-19「南北大战」合并重算 · 加权岭回归 λ = 100 · 90% 自助法区间</p>
+  <h1>选手能力卡片</h1>
+  <p>羽翼渐丰羽毛球俱乐部 · 2026-12-12「无与伦比」基线 → 2026-12-19 合并重算 · 加权岭回归 λ = 100 · 90% 自助法区间</p>
   <nav class="tabs">
     <button data-p="overview" class="on">总览与成长榜单</button>
     <button data-p="cards">个人能力卡片墙</button>
-    <button data-p="recap">12/19 赛事回顾</button>
+    <button data-p="recap">赛事回顾</button>
     <button data-p="method">算法与口径</button>
   </nav>
 </header>
@@ -291,9 +296,14 @@ function openPlayer(n){
 }
 
 /* ---------- recap ---------- */
-function recap(){
+let recapDate = D1;
+function showTab(id){
+  document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('on', x.dataset.p===id));
+  document.querySelectorAll('section.page').forEach(x=>x.classList.toggle('on', x.id===id));
+}
+function recap1219(){
   const ms = DATA.matches.filter(m=>m.event_date===D1);
-  let s='';
+  let s='<div class="panel" id="event-2026-12-19"><h2>2026-12-19 · 组内对抗赛（118 场）</h2><p class="note">A/B 组各 11 队循环赛 + 八强淘汰赛。冠军 · + 范欣慰。</p></div>';
   ['循环A组','循环B组'].forEach(stage=>{
     const g = ms.filter(m=>m.stage===stage);
     const teams = {};
@@ -307,7 +317,6 @@ function recap(){
       s += '<tr><td>'+t+'</td><td class="name">'+esc(T.pl.join(' + '))+'</td>'+ids.map(u=>{ if(u===t) return '<td style="background:#eee"></td>'; const m=g.find(m=>(m.team_a===t&&m.team_b===u)||(m.team_b===t&&m.team_a===u)); const me=m.team_a===t; const pf=me?m.pa:m.pb, pa=me?m.pb:m.pa; return '<td class="'+(pf>pa?'win':'loss')+'">'+pf+':'+pa+'</td>'; }).join('')+'<td>'+T.w+'-'+T.l+'</td><td>'+f1(T.net)+'</td><td>'+rk[t]+(rk[t]<=4?' <span class="badge b-hi">出线</span>':'')+'</td><td>'+f1(T.pl.reduce((a,n)=>a+byName[n].r_latest,0))+'</td></tr>'; });
     s += '</tbody></table></div><p class="note">行/列为比赛表中的行号。排名按胜场、净胜分排。</p></div>';
   });
-  // bracket
   const K = id => ms.find(m=>m.match_id===id);
   const box = (m,label,champ) => { if(!m) return ''; const aw=m.pa>m.pb;
     return '<div class="bm'+(champ?' champ':'')+'"><div class="lab">'+label+'</div><div class="side '+(aw?'w':'')+'"><span><span class="seed">'+esc(m.team_a)+'</span>'+esc(m.a.join(' + '))+'</span><span class="sc">'+m.pa+'</span></div><div class="side '+(!aw?'w':'')+'"><span><span class="seed">'+esc(m.team_b)+'</span>'+esc(m.b.join(' + '))+'</span><span class="sc">'+m.pb+'</span></div></div>'; };
@@ -318,7 +327,41 @@ function recap(){
   s += '<div class="bkcol"><h3>半决赛</h3>'+box(K('SF2'),'半决赛 SF2')+'</div>';
   s += '<div class="bkcol"><h3>八进四（下半区）</h3>'+box(K('QF3'),'1/4 决赛 QF3')+box(K('QF4'),'1/4 决赛 QF4')+'</div>';
   s += '</div><p class="note">淘汰赛标签 A1–A4 / B1–B4 为小组出线名次（种子），与循环赛表中的行号不同，例如淘汰赛 A1 = · + 范欣慰（A 组第 1），循环赛表第 1 行是 大大大橘子 + Cc冰淇淋。</p></div>';
+  return s;
+}
+function recap1212(){
+  const segs = DATA.matches.filter(m=>m.event_date===D0);
+  const groups = {};
+  segs.forEach(m=>{ (groups[m.match_id]=groups[m.match_id]||[]).push(m); });
+  const ids = Object.keys(groups);
+  let s='<div class="panel" id="event-2026-12-12"><h2>2026-12-12 · 无与伦比对抗赛（'+ids.length+' 场）</h2><p class="note">50 人参赛。下列比分按整场 5 段合计，数据来自 ratings.json 中的 12/12 分段记录。</p></div>';
+  s += '<div class="panel"><h2>12/12 全部场次</h2><div class="scroll"><table><thead><tr><th class="nos">场次</th><th class="nos name">队伍</th><th class="nos">比分</th><th class="nos">胜方</th><th class="nos">分段</th></tr></thead><tbody>';
+  ids.forEach(mid=>{
+    const arr = groups[mid];
+    let pa=0, pb=0;
+    arr.forEach(m=>{ pa += Number(m.pa)||0; pb += Number(m.pb)||0; });
+    const teamA = arr[0].team_a, teamB = arr[0].team_b;
+    const winner = pa>pb ? teamA : pb>pa ? teamB : '平';
+    s += '<tr><td>'+esc(mid)+'</td><td class="name">'+esc(teamA)+' vs '+esc(teamB)+'</td><td>'+pa+' : '+pb+'</td><td>'+esc(winner)+'</td><td>'+arr.length+' 段</td></tr>';
+  });
+  s += '</tbody></table></div></div>';
+  s += '<div class="panel"><h2>12/12 分段明细</h2><div class="scroll"><table><thead><tr><th class="nos">场次</th><th class="nos">分段</th><th class="nos name">本方</th><th class="nos">比分</th><th class="nos name">对方</th></tr></thead><tbody>';
+  segs.forEach(m=>{
+    s += '<tr><td>'+esc(m.match_id)+'</td><td>第'+esc(m.segment_no)+'段</td><td class="name">'+esc((m.a||[]).join(' + '))+'</td><td>'+m.pa+' : '+m.pb+'</td><td class="name">'+esc((m.b||[]).join(' + '))+'</td></tr>';
+  });
+  s += '</tbody></table></div><p class="note">12/12 每场分 5 段，此处比分为该段内得分。完整原始表见 matches_2026-12-12.csv。</p></div>';
+  return s;
+}
+function recap(){
+  const dates = [D1, D0];
+  let s = '<div class="bw-recap-switch" id="recapSwitch">';
+  dates.forEach(d=>{
+    const label = d===D1 ? '2026-12-19 · 组内对抗赛（118 场）' : '2026-12-12 · 无与伦比对抗赛（44 场）';
+    s += '<button type="button" data-d="'+d+'" class="'+(d===recapDate?'on':'')+'">'+label+'</button>';
+  });
+  s += '</div><div id="recapBody">'+(recapDate===D0 ? recap1212() : recap1219())+'</div>';
   document.getElementById('recap').innerHTML = s;
+  document.querySelectorAll('#recapSwitch button').forEach(b=>b.onclick=()=>{ recapDate=b.dataset.d; recap(); });
 }
 
 /* ---------- method ---------- */
@@ -339,13 +382,63 @@ function method(){
 }
 
 /* ---------- wiring ---------- */
-document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b)); document.querySelectorAll('section.page').forEach(x=>x.classList.toggle('on',x.id===b.dataset.p)); });
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{ showTab(b.dataset.p); });
 document.addEventListener('click', e=>{ const t=e.target.closest('.plink'); if(t) openPlayer(t.dataset.n); });
 document.getElementById('mclose').onclick=()=>document.getElementById('modal').classList.remove('on');
 document.getElementById('modal').onclick=e=>{ if(e.target.id==='modal') document.getElementById('modal').classList.remove('on'); };
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.getElementById('modal').classList.remove('on'); });
 window.openPlayer = openPlayer;
 overview(); cards(); recap(); method();
+
+function applyDeepLink(){
+  const params = new URLSearchParams(location.search);
+  const hash = decodeURIComponent((location.hash||'').replace(/^#/, ''));
+  const q = (params.get('q') || params.get('who') || '').trim();
+  const tab = (params.get('tab') || '').trim();
+  const focus = (params.get('focus') || '').trim();
+  const pageTabs = {overview:1, cards:1, recap:1, method:1};
+  const cardTabs = {all:1, ret:1, new:1, old:1, m:1, f:1, hi:1, lo:1};
+
+  if(hash === 'event-2026-12-12' || hash === 'event-2026-12-19'){
+    recapDate = hash === 'event-2026-12-12' ? D0 : D1;
+    recap();
+    showTab('recap');
+    const el = document.getElementById(hash);
+    if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  } else if(tab && pageTabs[tab]){
+    showTab(tab);
+  } else if(tab && cardTabs[tab]){
+    cardFilter = tab;
+    cards();
+    showTab('cards');
+  }
+
+  if(q){
+    cardQ = q.toLowerCase();
+    showTab('cards');
+    const cq = document.getElementById('cq');
+    if(cq){ cq.value = q; }
+    drawCards();
+    const hit = [...document.querySelectorAll('#cardgrid .card')].find(el => (el.dataset.n||'') === q)
+      || [...document.querySelectorAll('#cardgrid .card')].find(el => (el.dataset.n||'').toLowerCase().includes(q.toLowerCase()));
+    if(hit){
+      hit.classList.add('hl');
+      hit.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+    if(byName[q]) openPlayer(q);
+  }
+
+  if(focus === 'search'){
+    showTab('cards');
+    const box = document.getElementById('cq') || document.getElementById('lq');
+    if(box){
+      box.focus();
+      box.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+  }
+}
+applyDeepLink();
+window.addEventListener('hashchange', applyDeepLink);
 </script>
 <script src="../shared/badminton-role.js"></script>
 </body>

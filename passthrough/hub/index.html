@@ -3,22 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>羽毛球总览 · 前台实战与后台百科</title>
+<title>羽翼渐丰羽毛球俱乐部 · 总览</title>
 <link rel="stylesheet" href="../shared/badminton-theme.css">
 </head>
 <body>
-<nav class="bw-algo-nav" aria-label="羽毛球算法与报告">
-  <a href="./" aria-current="page">总览</a>
-  <a href="../player-cards/">能力卡片</a>
-  <a href="../ab-tournament/">赛果对阵</a>
-  <a href="./#novice">新手资料</a>
-  <a href="../">知识百科</a>
+<nav class="bw-algo-nav" aria-label="羽翼渐丰站点导航">
+  <a href="./" aria-current="page">首页</a>
+  <a href="../player-cards/">选手能力卡片</a>
+  <a href="../ab-tournament/">组内对抗赛</a>
+  <a href="../">新手与百科</a>
 </nav>
 
 <main class="bw-hub">
   <span class="bw-kicker">前台实战 + 后台百科</span>
-  <h1>羽毛球俱乐部总览</h1>
-  <p class="bw-lead">先看自己的战绩与实力，再查 12/19 赛果对阵；新手按三步领取资料，完整笔记回到百科查阅。</p>
+  <h1>羽翼渐丰羽毛球俱乐部</h1>
+  <p class="bw-lead">先看自己的战绩与实力，再查历次赛果；新手按三步领取资料，完整笔记回到百科查阅。</p>
 
   <section class="bw-section" id="records">
     <h2>Part 1｜战绩与实力档案</h2>
@@ -27,12 +26,45 @@
         <h2>个人能力卡片与成长报告</h2>
         <p class="bw-lead" style="margin-bottom:0">81 名选手覆盖 12/12 与 12/19 两场赛事。可搜索个人卡片、成长曲线和最新排名。</p>
         <div class="bw-stats">
-          <div class="bw-stat"><b>81</b><span>名选手</span></div>
-          <div class="bw-stat"><b>2</b><span>场赛事</span></div>
-          <div class="bw-stat"><b>即时</b><span>搜索筛选</span></div>
+          <a class="bw-stat" href="../player-cards/">
+            <b>81 名选手</b>
+            <span>打开完整排名与卡片</span>
+          </a>
+          <a class="bw-stat" href="#event-history">
+            <b>2 场赛事</b>
+            <span>查看历次赛事记录</span>
+          </a>
+          <a class="bw-stat" href="../player-cards/?focus=search">
+            <b>即时搜索筛选</b>
+            <span>直达能力卡片搜索框</span>
+          </a>
+        </div>
+        <div class="bw-quick-search" id="bwHubSearch">
+          <label for="bwHubSearchQ">搜选手名字直达能力卡片，如：赵留阳 / Linda / 打铁匠</label>
+          <div class="bw-suggest">
+            <input type="search" id="bwHubSearchQ" placeholder="搜选手名字直达能力卡片，如：赵留阳 / Linda / 打铁匠" autocomplete="off">
+            <div class="bw-suggest-list" id="bwHubSearchList" role="listbox"></div>
+          </div>
         </div>
         <a class="bw-go" href="../player-cards/">打开能力卡片 →</a>
-        <div style="margin-top:10px"><a href="../ab-tournament/">查看 12/19 组内对抗赛赛果与对阵 →</a></div>
+        <div class="bw-event-history" id="event-history">
+          <h3>历次赛事记录</h3>
+          <ol class="bw-timeline">
+            <li>
+              <a class="bw-timeline-main" href="../ab-tournament/">
+                <b>2026-12-19 · 组内对抗赛（22 对 · 118 场）</b>
+                <span>A/B 组各 11 队循环赛 + 八强淘汰赛赛果，冠军 · + 范欣慰</span>
+              </a>
+            </li>
+            <li>
+              <a class="bw-timeline-main" href="../player-cards/#event-2026-12-12">
+                <b>2026-12-12 · 无与伦比赛事（50 人 · 44 场）</b>
+                <span>打开 12/12 历史评分与能力卡片</span>
+              </a>
+              <a class="bw-timeline-sub" href="../planD-demo/">查看 12/12 分组演示 →</a>
+            </li>
+          </ol>
+        </div>
       </article>
       <aside class="bw-side-card">
         <h3 style="margin:0 0 8px">我是谁</h3>
@@ -42,7 +74,7 @@
   </section>
 
   <section class="bw-section bw-admin-only" id="tools">
-    <h2>赛事排兵布阵工具箱</h2>
+    <h2>Part 2｜赛事排兵布阵工具箱</h2>
     <p class="bw-lead">管理员可在这里打开分组演示，并进入各页的名单上传、重算与导出工具。</p>
     <div class="bw-grid3">
       <a class="bw-tool" href="../planD-demo/#roster">
@@ -61,7 +93,7 @@
   </section>
 
   <section class="bw-section bw-novice" id="novice">
-    <h2>新手入门与百科后盾</h2>
+    <h2>Part 3｜新手入门与百科后盾</h2>
     <p class="bw-lead">给新加入的球友一份三步起步包。组织者可一键复制本区链接，发到微信群。</p>
     <div class="bw-steps">
       <article class="bw-step">
@@ -81,7 +113,7 @@
         <h3>手册 + 45 集视频索引</h3>
         <p>按「要领 → 错误 → 练法 → 过关标准」练，并对照肖杰 45 集视频。</p>
         <a href="../羽毛球训练课实操手册.html">打开训练课实操手册 →</a>
-        <div style="margin-top:6px"><a href="../羽毛球技术体系.html">查看 45 集视频索引 →</a></div>
+        <div style="margin-top:6px"><a href="../羽毛球技术体系.html#十七对应视频索引每个技术--精确到分钟">查看 45 集视频索引 →</a></div>
       </article>
     </div>
     <div class="bw-novice-actions">
@@ -90,12 +122,12 @@
     <div class="bw-pack">
       <b>外部资料包</b> · 网盘链接位已预留。组织者稍后把班级共享盘地址配到这里即可，当前不影响上面三步阅读。
     </div>
-    <a class="bw-wiki-banner" href="../">进入完整羽毛球百科（含 45 集肖杰教学笔记与全文搜索） →</a>
+    <a class="bw-wiki-banner" href="../#novice">进入完整羽毛球百科（含 45 集肖杰教学笔记与全文搜索） →</a>
   </section>
 
   <section class="bw-section bw-admin-only" id="adminHub">
     <article class="bw-admin-desk" id="adminDesk">
-      <h2>管理员工作台：赛后录入与资料维护</h2>
+      <h2>Part 4｜管理员工作台：赛后录入与资料维护</h2>
       <p class="bw-lead">赛后把新比分整理成标准 CSV，补全未知性别，再跳到各分队页上传名单。本页只在浏览器里校验和导出，不会直接改仓库文件。</p>
 
       <div class="bw-admin-jumps">
@@ -131,22 +163,68 @@
         </div>
       </details>
 
-      <div class="bw-wiki bw-raw-data" style="margin-top:12px">
-        <p class="bw-lead">原始比赛记录与评分数据</p>
-        <p>
-          <a href="../badminton-data/matches_2026-12-12.csv">matches_2026-12-12.csv</a> ·
-          <a href="../badminton-data/matches_2026-12-19.csv">matches_2026-12-19.csv</a> ·
-          <a href="../badminton-data/players.csv">players.csv</a> ·
-          <a href="../badminton-data/latest_ranking.csv">latest_ranking.csv</a> ·
-          <a href="../badminton-data/growth_history.csv">growth_history.csv</a> ·
-          <a href="../badminton-data/ratings.json">ratings.json</a> ·
-          <a href="../badminton-data/team_split.py">team_split.py</a>
-        </p>
+      <div class="bw-wiki bw-raw-data" id="bwRawData" style="margin-top:12px">
+        <h3 style="margin:0 0 8px">原始记录与评分数据</h3>
+        <p class="bw-lead">按编号查看每份资料的用途与规模。点「在线预览」可在本页打开可搜索、可滚动的表格；点「下载」保存原文件。</p>
+        <ol class="bw-data-list" id="bwDataList"></ol>
+        <div class="bw-data-preview" id="bwDataPreview" hidden>
+          <div class="bw-data-preview-bar">
+            <b id="bwDataPreviewTitle">在线预览</b>
+            <input type="search" id="bwDataPreviewQ" placeholder="在预览表中搜索…" autocomplete="off">
+            <button type="button" class="bw-btn" id="bwDataPreviewClose">关闭预览</button>
+          </div>
+          <div class="bw-data-preview-body" id="bwDataPreviewBody"></div>
+        </div>
       </div>
+
+      <section class="bw-progress" id="bwProgressLog">
+        <h3>迭代进度与更新日志（Progress &amp; Changelog）</h3>
+        <p class="bw-lead">管理员可在这里查看已交付内容和下一阶段规划。Phase 1 为基础版修复与收口，Phase 2 为泡泡羽球风格体验升级。</p>
+        <div class="bw-phase-grid">
+          <article class="bw-phase done">
+            <div class="bw-phase-kicker">Phase 1</div>
+            <h4>基础版修复与收口</h4>
+            <div class="bw-phase-bar" aria-hidden="true"><span style="width:100%"></span></div>
+            <p>已完成：历史战绩入库、分队演示、能力卡片、组内对抗赛、角色隔离、导航与搜索修复、数据预览。</p>
+          </article>
+          <article class="bw-phase next">
+            <div class="bw-phase-kicker">Phase 2</div>
+            <h4>泡泡羽球风格体验升级</h4>
+            <div class="bw-phase-bar" aria-hidden="true"><span style="width:8%"></span></div>
+            <p>下一步：黑金战绩卡与微信海报、三赛制共享报名导入、移动端底部 TabBar。</p>
+          </article>
+        </div>
+        <h4>版本更新日志（Changelog）</h4>
+        <ol class="bw-changelog">
+          <li>
+            <b>2026-12-19 · PR #14</b>
+            <span>统一入库 12/12 与 12/19 历史战绩，上线「无与伦比分队演示」「南北大战分队演示」「选手能力卡片」与共享原始数据仓库。</span>
+          </li>
+          <li>
+            <b>2026-12-20 · PR #15</b>
+            <span>新增「组内对抗赛」AB 组循环 + 淘汰赛演示，补全 6 位选手性别，支持无与伦比 CSV 上传在线分队。</span>
+          </li>
+          <li>
+            <b>2026-12-20 · PR #16</b>
+            <span>全站升级球场绿视觉主题、球友视图 / 管理员视图角色隔离、管理员工作台与新手入门模块。</span>
+          </li>
+          <li>
+            <b>2026-12-20 · 本次修复</b>
+            <span>全站更名「羽翼渐丰羽毛球俱乐部」、补齐 12/12 历史赛事、修复即时搜索与顶部导航去重/锚点跳转、明确 Part 1–4 编号、八强淘汰赛按上下半区晋级顺序重排、原始数据 1–6 编号与在线表格预览、管理员进度与更新日志上线。</span>
+          </li>
+        </ol>
+        <h4>下一步规划（Phase 2 Roadmap）</h4>
+        <ul class="bw-roadmap">
+          <li>选手能力卡片首屏黑金战绩卡 + 一键生成微信战绩海报</li>
+          <li>赛前报名名单一次导入三赛制共享</li>
+          <li>移动端底部 TabBar 体验升级</li>
+        </ul>
+      </section>
     </article>
   </section>
 </main>
 <script src="../shared/badminton-role.js"></script>
+<script src="../shared/hub-home.js"></script>
 <script src="../shared/hub-admin.js"></script>
 </body>
 </html>

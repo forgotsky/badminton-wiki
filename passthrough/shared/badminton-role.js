@@ -114,13 +114,12 @@
     var prefix = "../";
     var hub = pageId() === "hub";
     return [
-      { id: "hub", href: hub ? "./" : prefix + "hub/", label: "总览" },
-      { id: "cards", href: prefix + "player-cards/", label: "能力卡片" },
+      { id: "hub", href: hub ? "./" : prefix + "hub/", label: "首页" },
+      { id: "cards", href: prefix + "player-cards/", label: "选手能力卡片" },
       { id: "pland", href: prefix + "planD-demo/", label: "无与伦比", adminOnly: true },
       { id: "nanbei", href: prefix + "nanbeidazhan/", label: "南北大战", adminOnly: true },
-      { id: "ab", href: prefix + "ab-tournament/", label: "赛果对阵" },
-      { id: "novice", href: (hub ? "./" : prefix + "hub/") + "#novice", label: "新手资料" },
-      { id: "wiki", href: prefix, label: "知识百科" }
+      { id: "ab", href: prefix + "ab-tournament/", label: "组内对抗赛" },
+      { id: "wiki", href: prefix, label: "新手与百科" }
     ];
   }
 
@@ -128,12 +127,12 @@
     var current = pageId();
     var nav = document.createElement("nav");
     nav.className = "bw-topnav";
-    nav.setAttribute("aria-label", "羽毛球站点导航");
-    var html = '<span class="bw-brand">羽球俱乐部</span>';
+    nav.setAttribute("aria-label", "羽翼渐丰站点导航");
+    var html = '<span class="bw-brand">羽翼渐丰</span>';
     navItems().forEach(function (it) {
       if (it.adminOnly && !isAdmin()) return;
-      var cur = (it.id === current) || (it.id === "novice" && current === "hub" && location.hash === "#novice");
-      html += '<a href="' + it.href + '"' + (cur && it.id !== "novice" ? ' aria-current="page"' : "") + (it.adminOnly ? ' class="bw-admin-nav"' : "") + ">" + it.label + "</a>";
+      var cur = it.id === current;
+      html += '<a href="' + it.href + '"' + (cur ? ' aria-current="page"' : "") + (it.adminOnly ? ' class="bw-admin-nav"' : "") + ">" + it.label + "</a>";
     });
     nav.innerHTML = html;
     var old = qs(".bw-algo-nav") || qs(".bw-topnav");
@@ -286,13 +285,23 @@
 
   function pinCardHtml(p, opts) {
     opts = opts || {};
-    var jump = opts.jumpHref || ("../player-cards/?who=" + encodeURIComponent(p.name));
-    return '<div class="bw-pin">' +
-      '<div><div class="nm">' + p.name + '</div>' +
-      '<div class="meta">最新排名 #' + p.rank_latest + " · " + (p.court || "—") + " · " + (p.gender || "") + "</div></div>" +
-      '<div class="big">' + fmtR(p.r_latest) + "</div>" +
+    var total = (RATINGS && RATINGS.players && RATINGS.players.length) || 81;
+    var jump = opts.jumpHref || ("../player-cards/?q=" + encodeURIComponent(p.name));
+    var delta = (p.delta_r === null || p.delta_r === undefined || p.delta_r === "")
+      ? "—"
+      : fmtR(p.delta_r);
+    return '<div class="bw-pin bw-pin-spotlight">' +
+      '<div class="bw-pin-kicker">我的当前排名</div>' +
+      '<div class="bw-pin-rank">#' + p.rank_latest + " / " + total + "</div>" +
+      '<div class="nm">' + p.name + "</div>" +
+      '<div class="bw-pin-metrics">' +
+      '<div><span>实力分 r</span><b>' + fmtR(p.r_latest) + "</b></div>" +
+      '<div><span>涨跌 Δr</span><b>' + delta + "</b></div>" +
+      '<div><span>场地</span><b>' + (p.court || "—") + "</b></div>" +
+      "</div>" +
+      '<div class="meta">' + (p.gender || "") + (p.status ? " · " + p.status : "") + "</div>" +
       '<div class="bw-who-row">' +
-      '<a class="bw-go" href="' + jump + '">打开完整能力卡片</a>' +
+      '<a class="bw-go" href="' + jump + '">查看完整个人战绩</a>' +
       '<button type="button" class="bw-btn" data-who-switch>切换/解绑</button>' +
       "</div></div>";
   }
@@ -321,7 +330,7 @@
             });
           }
         } else {
-          mount.innerHTML = "<p class='bw-lead' style='margin:0 0 8px'>绑定后，总览页和能力卡片页会置顶显示你的最新 r、排名与场地。</p>" + pickerHtml(mount.id || "bwWho");
+          mount.innerHTML = "<p class='bw-lead' style='margin:0 0 8px'>先选出你自己，立刻看到当前排名、实力分 r、涨跌 Δr 和场地分级。</p>" + pickerHtml(mount.id || "bwWho");
           bindPicker(mount.id || "bwWho", function (n) { setWhoami(n); toast("已绑定：" + n); });
         }
       });

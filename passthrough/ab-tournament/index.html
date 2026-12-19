@@ -54,10 +54,14 @@ input.sc{width:42px;border:1px solid var(--line);border-radius:6px;padding:2px 4
 .ab-pill{background:#fef3c7;border:1px solid #f3d38a;color:#92400e;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.45}
 .ab-pill b{color:#14532d}
 tr.hit td,.ko.hit{background:#fef3c7 !important;outline:2px solid #d97706}
-.bracket-cols{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:10px;margin:12px 0}
-@media (max-width:900px){.bracket-cols{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.bracket-cols{grid-template-columns:1fr}}
+.bracket-cols{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:10px;margin:12px 0;align-items:start}
+@media (max-width:900px){.bracket-cols{grid-template-columns:1fr}}
 .bracket-col h3{margin:0 0 8px;font-size:14px;color:#14532d}
+.bracket-half{margin:0 0 12px;padding:8px;border:1px dashed var(--line);border-radius:10px;background:#fff}
+.bracket-half h4{margin:0 0 4px;font-size:13px;color:#14532d}
+.bracket-half .small{margin:0 0 8px}
+.podium-final{display:grid;gap:8px}
+.ko.champ{border-color:#f0c94a;background:#fffbeb}
 .bracket{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
 .ko{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft)}
 .ko-h{font-size:12.5px;color:var(--fg2);margin-bottom:4px}
@@ -72,12 +76,11 @@ tr.hit td,.ko.hit{background:#fef3c7 !important;outline:2px solid #d97706}
 <link rel="stylesheet" href="../shared/badminton-theme.css">
 </head>
 <body>
-<nav class="bw-algo-nav" aria-label="羽毛球算法与报告">
-  <a href="../hub/">算法与报告中心</a>
-  <a href="../player-cards/">个人能力卡片与成长报告</a>
-  <a href="../planD-demo/">无与伦比分队演示</a>
-  <a href="../nanbeidazhan/">南北大战分队演示</a>
+<nav class="bw-algo-nav" aria-label="羽翼渐丰站点导航">
+  <a href="../hub/">首页</a>
+  <a href="../player-cards/">选手能力卡片</a>
   <a href="../ab-tournament/" aria-current="page">组内对抗赛</a>
+  <a href="../">新手与百科</a>
 </nav>
 
 <div class="wrap">

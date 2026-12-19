@@ -285,19 +285,27 @@
     return '<div class="bracket-col"><h3>' + title + "</h3>" + matches.map(koCard).join("") + "</div>";
   }
 
+  function matchById(matches, id) {
+    for (var i = 0; i < matches.length; i++) if (matches[i].id === id) return matches[i];
+    return null;
+  }
+
+  function halfBlock(title, note, matches) {
+    return '<div class="bracket-half"><h4>' + title + "</h4>" +
+      (note ? '<p class="small">' + note + "</p>" : "") +
+      matches.filter(Boolean).map(koCard).join("") + "</div>";
+  }
+
   function renderKnockout() {
     var groups = currentGroups();
     var rr = rrBundle(groups);
     var pack = knockoutBundle(groups, rr);
-    var qf = [], sf = [], fin = [], third = [];
-    pack.ko.matches.forEach(function (m) {
-      var st = String(m.stage || "");
-      if (m.id === "3P" || st.indexOf("季军") >= 0) third.push(m);
-      else if (m.id === "F" || st === "决赛") fin.push(m);
-      else if (String(m.id).indexOf("SF") === 0 || st.indexOf("半决") >= 0) sf.push(m);
-      else qf.push(m);
-    });
-    var h = "<p>循环赛每组前 4 名进入淘汰赛。对阵固定为：A1 vs B4、A3 vs B2、B1 vs A4、A2 vs B3；半决赛胜者争夺冠军，半决赛负者争夺季军。</p>";
+    var ko = pack.ko.matches;
+    var qf1 = matchById(ko, "QF1"), qf2 = matchById(ko, "QF2");
+    var qf3 = matchById(ko, "QF3"), qf4 = matchById(ko, "QF4");
+    var sf1 = matchById(ko, "SF1"), sf2 = matchById(ko, "SF2");
+    var fin = matchById(ko, "F"), third = matchById(ko, "3P");
+    var h = "<p>循环赛每组前 4 名进入淘汰赛。对阵按真实赛程从左到右推进：上半区 QF1 / QF2 → SF1，下半区 QF3 / QF4 → SF2；半决赛胜者进入决赛，负者进入季军赛。最终名次放在对阵图最后。</p>";
     h += cards([
       ["A1", pack.seeds.A[0] ? esc(pairName(pack.seeds.A[0].pair)) : "—"],
       ["A2", pack.seeds.A[1] ? esc(pairName(pack.seeds.A[1].pair)) : "—"],
@@ -308,19 +316,29 @@
       ["B3", pack.seeds.B[2] ? esc(pairName(pack.seeds.B[2].pair)) : "—"],
       ["B4", pack.seeds.B[3] ? esc(pairName(pack.seeds.B[3].pair)) : "—"],
     ]);
-    h += '<div class="bracket-cols">' +
-      koColumn("8 进 4（四分之一决赛）", qf) +
-      koColumn("4 进 2（半决赛）", sf) +
-      koColumn("2 进 1（冠亚军决赛）", fin) +
-      koColumn("季军赛", third) +
-      "</div>";
     var p = pack.ko.podium;
-    h += cards([
-      ["冠军", p.champion ? esc(pairName(p.champion.pair)) : "—"],
-      ["亚军", p.runner ? esc(pairName(p.runner.pair)) : "—"],
-      ["季军", p.third ? esc(pairName(p.third.pair)) : "—"],
-      ["第四名", p.fourth ? esc(pairName(p.fourth.pair)) : "—"],
-    ]);
+    h += '<div class="bracket-cols" id="koBracket">' +
+      '<div class="bracket-col" data-round="qf"><h3>1. 八进四</h3>' +
+        halfBlock("上半区", "QF1、QF2", [qf1, qf2]) +
+        halfBlock("下半区", "QF3、QF4", [qf3, qf4]) +
+      "</div>" +
+      '<div class="bracket-col" data-round="sf"><h3>2. 四进二（半决赛）</h3>' +
+        halfBlock("上半区", "SF1 = QF1 胜 vs QF2 胜", [sf1]) +
+        halfBlock("下半区", "SF2 = QF3 胜 vs QF4 胜", [sf2]) +
+      "</div>" +
+      '<div class="bracket-col" data-round="final"><h3>3. 二进一（决赛与季军赛）</h3>' +
+        halfBlock("冠亚军决赛", "SF1 胜 vs SF2 胜", [fin]) +
+        halfBlock("三四名季军赛", "SF1 负 vs SF2 负", [third]) +
+      "</div>" +
+      '<div class="bracket-col" data-round="podium"><h3>4. 最终名次</h3>' +
+        '<div class="podium-final">' +
+          '<div class="ko champ"><div class="ko-h">冠军</div><div class="ko-b win">' + (p.champion ? esc(pairName(p.champion.pair)) : "—") + "</div></div>" +
+          '<div class="ko"><div class="ko-h">亚军</div><div class="ko-b">' + (p.runner ? esc(pairName(p.runner.pair)) : "—") + "</div></div>" +
+          '<div class="ko"><div class="ko-h">季军</div><div class="ko-b">' + (p.third ? esc(pairName(p.third.pair)) : "—") + "</div></div>" +
+          '<div class="ko"><div class="ko-h">第四名</div><div class="ko-b">' + (p.fourth ? esc(pairName(p.fourth.pair)) : "—") + "</div></div>" +
+        "</div>" +
+      "</div>" +
+      "</div>";
     if (STATE.source === "real" && STATE.mode === "real") {
       h += '<div class="call"><b>12/19 实打赛果</b>QF ·+范欣慰 21:17 Lucky+Lucky代，小贺+古古 21:15 季先生+Jj代，娟子+娟子代 21:12 Jacky+混双菜鸟，Linda+匆匆 21:10 大邱+书亚；SF ·+范欣慰 21:12 小贺+古古，Linda+匆匆 21:14 娟子+娟子代；决赛 ·+范欣慰 21:20 Linda+匆匆，冠军 ·+范欣慰；季军赛 小贺+古古 21:20 娟子+娟子代，季军 小贺+古古。</div>';
     }

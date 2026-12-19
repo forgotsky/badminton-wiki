@@ -37,7 +37,7 @@ def sync() -> None:
 
     # 3. 首页 + 45 篇源笔记
     hp = (VAULT / "朝阳" / "常青" / "羽毛球主页.md").read_text(encoding="utf-8")
-    hp = hp.replace("tags: [learning]", "tags: [learning]\naliases: [羽毛球主页]\ntitle: 羽毛球", 1)
+    hp = hp.replace("tags: [learning]", "tags: [learning]\naliases: [羽毛球主页, 羽翼渐丰]\ntitle: 羽翼渐丰羽毛球俱乐部", 1)
     notes = []
     for p in sorted((VAULT / "朝阳" / "3-Resources" / "读书笔记").glob("【上古教学视频】*.md")):
         shutil.copy(p, SUB / p.name)

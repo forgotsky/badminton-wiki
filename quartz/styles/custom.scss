@@ -20,6 +20,20 @@ details > summary {
   color: #166534;
 }
 
-#novice {
-  scroll-margin-top: 72px;
+#novice,
+#event-history,
+#event-2026-12-12,
+#event-2026-12-19 {
+  scroll-margin-top: 88px;
+}
+
+/* Keep enough page below the novice heading so #novice can sit near the top. */
+body[data-slug="index"] article {
+  padding-bottom: 50vh;
+}
+
+body > .bw-topnav {
+  position: sticky;
+  top: 0;
+  z-index: 80;
 }
