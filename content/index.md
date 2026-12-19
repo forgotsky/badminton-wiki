@@ -9,6 +9,14 @@ title: 羽毛球
 
 > 羽毛球学习与教学的知识入口：从零入门到教练排课，一条龙。
 
+## 🏸 算法、能力卡片与成长报告
+
+- <a href="https://forgotsky.github.io/badminton-wiki/hub/">算法与报告中心</a> —— 个人能力卡片、方案 D 分组演示、南北大战分队演示的统一入口。
+- <a href="https://forgotsky.github.io/badminton-wiki/player-cards/">个人能力卡片与成长报告</a> —— 81 名选手跨 12/12 与 12/19 的能力卡片、成长曲线与赛事回顾。
+- <a href="https://forgotsky.github.io/badminton-wiki/planD-demo/">无与伦比分组算法：方案 D 八帧演示</a> —— 蛇形分配后再做两两互换，把组间差距从 5.2 降到 1.56。
+- <a href="https://forgotsky.github.io/badminton-wiki/nanbeidazhan/">南北大战分队算法：八步逐步演示</a> —— 南北大战分队算法的交互式逐步演示，也可粘贴新名单并自动对照历史评分。
+- <a href="https://forgotsky.github.io/badminton-wiki/badminton-data/ratings.json">原始比赛记录与评分数据</a> —— 12/12 与 12/19 对阵、81 人名单、最新排名、成长历史与 team_split.py。
+
 ## 📖 先看懂（入门百科）
 
 - [[羽毛球技术体系]] —— 规则、器材、发力原理、单双打全技术、战术、体能、防伤。新手从这里开始。
