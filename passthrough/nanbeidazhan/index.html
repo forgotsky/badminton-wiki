@@ -467,7 +467,9 @@ $("btnReset").onclick=function(){
   $("lookupBox").innerHTML="";
   setMsg("已恢复默认演示数据。","ok");
 };
-loadRatings();
+loadRatings().then(function(){
+  if(window.BWRole && BWRole.autoloadSharedRoster) BWRole.autoloadSharedRoster();
+});
 })();
 </script>
 <script src="../shared/badminton-role.js"></script>

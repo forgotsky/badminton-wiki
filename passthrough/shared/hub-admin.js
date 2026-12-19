@@ -326,7 +326,10 @@
       });
       if (file) openPreview(file);
     });
-    $("bwDataPreviewClose").onclick = function () { $("bwDataPreview").hidden = true; };
+    $("bwDataPreviewClose").onclick = function () {
+      $("bwDataPreview").hidden = true;
+      if (window.BWRole) BWRole.closeModal($("bwDataPreview"));
+    };
     $("bwDataPreviewQ").addEventListener("input", function () {
       if (PREVIEW_KIND === "text") {
         var q = $("bwDataPreviewQ").value.trim().toLowerCase();
@@ -345,8 +348,146 @@
     });
   }
 
+  var ALBUM_DATE = "2026-12-19";
+
+  function albumPack() {
+    var all = (window.BWRole && BWRole.readAlbums) ? BWRole.readAlbums() : {};
+    all[ALBUM_DATE] = all[ALBUM_DATE] || { extras: [] };
+    all[ALBUM_DATE].extras = all[ALBUM_DATE].extras || [];
+    return all;
+  }
+
+  function renderAlbumAdmin() {
+    var pack = albumPack()[ALBUM_DATE] || {};
+    function prev(id, src) {
+      var el = $(id);
+      if (!el) return;
+      el.innerHTML = src ? '<img src="' + src + '" alt="预览">' : "<p class='bw-lead'>尚未上传</p>";
+    }
+    prev("bwAlbumPrePrev", pack.pre);
+    prev("bwAlbumPodiumPrev", pack.podium);
+    $("bwAlbumExtraPrev").innerHTML = (pack.extras || []).map(function (src, i) {
+      return '<div><img src="' + src + '" alt="精彩瞬间 ' + (i + 1) + '"><button type="button" class="bw-btn" data-extra-del="' + i + '">删除这张</button></div>';
+    }).join("") || "<p class='bw-lead'>还没有额外照片</p>";
+  }
+
+  function saveAlbumField(field, dataUrl) {
+    var all = albumPack();
+    all[ALBUM_DATE][field] = dataUrl;
+    try {
+      BWRole.writeAlbums(all);
+      setMsg("bwAlbumMsg", "已保存「" + (field === "pre" ? "赛前大合影" : "冠亚季殿合影") + "」，赛事回顾页会立即显示。", "ok");
+    } catch (err) {
+      setMsg("bwAlbumMsg", "写入相册失败：" + err.message + "。请换一张更小的图。", "err");
+    }
+    renderAlbumAdmin();
+  }
+
+  function bindAlbumUpload(inputId, field) {
+    var input = $(inputId);
+    if (!input) return;
+    input.onchange = function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      setMsg("bwAlbumMsg", "正在压缩图片…");
+      BWRole.compressImage(file, 1200, 0.78).then(function (dataUrl) {
+        saveAlbumField(field, dataUrl);
+        input.value = "";
+      }).catch(function (err) {
+        setMsg("bwAlbumMsg", err.message || String(err), "err");
+      });
+    };
+  }
+
+  function bootRosterAndAlbum() {
+    var ta = $("bwSharedRoster");
+    if (ta && window.BWRole) ta.value = BWRole.getSharedRoster() || "";
+    if ($("bwSharedRosterFile")) {
+      $("bwSharedRosterFile").onchange = function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          $("bwSharedRoster").value = String(reader.result || "");
+          setMsg("bwSharedRosterMsg", "已读入 " + f.name + "，请点保存。");
+        };
+        reader.readAsText(f, "utf-8");
+      };
+    }
+    if ($("bwSharedRosterSave")) {
+      $("bwSharedRosterSave").onclick = function () {
+        BWRole.setSharedRoster($("bwSharedRoster").value || "");
+        setMsg("bwSharedRosterMsg", "已保存共享名单。打开无与伦比 / 南北大战 / 组内对抗赛会自动载入。", "ok");
+      };
+    }
+    if ($("bwSharedRosterClear")) {
+      $("bwSharedRosterClear").onclick = function () {
+        $("bwSharedRoster").value = "";
+        BWRole.setSharedRoster("");
+        setMsg("bwSharedRosterMsg", "已清除共享名单。", "ok");
+      };
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("#bwAlbumDate button"), function (btn) {
+      btn.onclick = function () {
+        ALBUM_DATE = btn.getAttribute("data-d");
+        Array.prototype.forEach.call(document.querySelectorAll("#bwAlbumDate button"), function (b) {
+          b.classList.toggle("on", b === btn);
+        });
+        renderAlbumAdmin();
+      };
+    });
+    bindAlbumUpload("bwAlbumPre", "pre");
+    bindAlbumUpload("bwAlbumPodium", "podium");
+    if ($("bwAlbumExtra")) {
+      $("bwAlbumExtra").onchange = function () {
+        var file = $("bwAlbumExtra").files && $("bwAlbumExtra").files[0];
+        if (!file) return;
+        BWRole.compressImage(file, 1200, 0.78).then(function (dataUrl) {
+          var all = albumPack();
+          all[ALBUM_DATE].extras.push(dataUrl);
+          try {
+            BWRole.writeAlbums(all);
+            setMsg("bwAlbumMsg", "已加入一张精彩瞬间照片。", "ok");
+          } catch (err) {
+            all[ALBUM_DATE].extras.pop();
+            setMsg("bwAlbumMsg", "写入失败：" + err.message, "err");
+          }
+          $("bwAlbumExtra").value = "";
+          renderAlbumAdmin();
+        });
+      };
+    }
+    document.addEventListener("click", function (e) {
+      var del = e.target.closest("[data-album-del]");
+      if (del) {
+        var all = albumPack();
+        delete all[ALBUM_DATE][del.getAttribute("data-album-del")];
+        BWRole.writeAlbums(all);
+        renderAlbumAdmin();
+        setMsg("bwAlbumMsg", "已删除该照片，可重新上传。", "ok");
+      }
+      var extra = e.target.closest("[data-extra-del]");
+      if (extra) {
+        var pack = albumPack();
+        pack[ALBUM_DATE].extras.splice(Number(extra.getAttribute("data-extra-del")), 1);
+        BWRole.writeAlbums(pack);
+        renderAlbumAdmin();
+      }
+    });
+    if ($("bwAlbumExport")) {
+      $("bwAlbumExport").onclick = function () {
+        download("yyjf_match_albums_v1.json", JSON.stringify(BWRole.readAlbums(), null, 2));
+        setMsg("bwAlbumMsg", "已导出相册数据包 JSON。", "ok");
+      };
+    }
+    renderAlbumAdmin();
+    var shared = window.BWRole && BWRole.getSharedRoster();
+    if (shared) setMsg("bwSharedRosterMsg", "当前已有共享名单，三个玩法页会自动载入。", "ok");
+  }
+
   function boot() {
     if (!$("adminDesk")) return;
+    bootRosterAndAlbum();
     bootDataCatalog();
     $("bwMatchPaste").addEventListener("input", validateLive);
     $("bwMatchTemplate").onclick = function () {

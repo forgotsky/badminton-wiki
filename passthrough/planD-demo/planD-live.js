@@ -292,5 +292,7 @@
     if (e.key === "ArrowLeft") go(step - 1);
     else if (e.key === "ArrowRight") go(step + 1);
   });
-  loadRatings();
+  loadRatings().then(function () {
+    if (window.BWRole && BWRole.autoloadSharedRoster) BWRole.autoloadSharedRoster();
+  });
 })();
