@@ -440,7 +440,7 @@
   },
   {
    "name": "Jenny",
-   "gender": "未知",
+   "gender": "女",
    "gender_source": "无法判定",
    "team_1219": "B1",
    "events": [
@@ -874,7 +874,7 @@
   },
   {
    "name": "Plize",
-   "gender": "未知",
+   "gender": "男",
    "gender_source": "无法判定",
    "team_1219": "A2",
    "events": [
@@ -1588,7 +1588,7 @@
   },
   {
    "name": "xin",
-   "gender": "未知",
+   "gender": "男",
    "gender_source": "无法判定",
    "team_1219": "B1",
    "events": [
@@ -1959,7 +1959,7 @@
   },
   {
    "name": "丹",
-   "gender": "未知",
+   "gender": "女",
    "gender_source": "无法判定",
    "team_1219": "A2",
    "events": [
@@ -2943,7 +2943,7 @@
   },
   {
    "name": "娟子",
-   "gender": "未知",
+   "gender": "女",
    "gender_source": "无法判定",
    "team_1219": "B11",
    "events": [
@@ -3007,7 +3007,7 @@
   },
   {
    "name": "娟子代",
-   "gender": "未知",
+   "gender": "男",
    "gender_source": "无法判定",
    "team_1219": "B11",
    "events": [

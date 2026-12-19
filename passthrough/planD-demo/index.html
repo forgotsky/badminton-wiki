@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>方案 D 分组＋互换：逐步演示</title>
+<title>无与伦比分队演示：逐步演示</title>
 <style>
 :root{--bg:#fff;--fg:#1a1a1a;--fg2:#5f6368;--line:#dadce0;--soft:#f4f5f7;--acc:#2f6fe4;--rest:#c5cbd6;--warn:#c5221f;--warnbg:#fdecea}
 @media (prefers-color-scheme:dark){:root{--bg:#16181c;--fg:#eceff4;--fg2:#a3aab8;--line:#33373f;--soft:#20232a;--acc:#6ea0ff;--rest:#4a505c;--warn:#ff8a80;--warnbg:#3a2222}}
@@ -44,23 +44,56 @@ details{margin:10px 0}
 .bw-algo-nav a{color:#dbe4ff;text-decoration:none;padding:4px 8px;border-radius:6px}
 .bw-algo-nav a:hover,.bw-algo-nav a:focus-visible{background:rgba(255,255,255,.12);color:#fff;outline:none}
 .bw-algo-nav a[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff;font-weight:600}
+
+.roster{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;background:var(--soft)}
+.roster h2{margin:0 0 6px;font-size:16px}
+.roster p{margin:6px 0;color:var(--fg2);font-size:13.5px}
+.roster textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:var(--bg);color:var(--fg);resize:vertical}
+.roster .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.roster button,.roster label.file{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer}
+.roster button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.roster input[type=file]{display:none}
+.roster .msg{margin-top:8px;font-size:13.5px}
+.roster .msg.err{color:var(--warn)}
+.roster .msg.ok{color:#137333}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 5px;font-size:12px;color:var(--fg2);margin-left:3px}
+.tag.nw{border-color:var(--warn);color:var(--warn)}
 </style>
 </head>
 <body>
 <nav class="bw-algo-nav" aria-label="羽毛球算法与报告">
   <a href="../hub/">算法与报告中心</a>
   <a href="../player-cards/">个人能力卡片与成长报告</a>
-  <a href="../planD-demo/" aria-current="page">无与伦比方案 D</a>
+  <a href="../planD-demo/" aria-current="page">无与伦比分队演示</a>
   <a href="../nanbeidazhan/">南北大战分队演示</a>
+  <a href="../ab-tournament/">组内对抗赛</a>
 </nav>
 
+
+<div class="wrap" id="rosterPanel">
+<div class="roster">
+<h2>上传或粘贴新名单，自动查历史 r</h2>
+<p>只需提供 <b>姓名</b>、<b>性别</b>（男/女 或 M/F）和可选的 <b>固定搭档</b>。页面会对照最新 λ=100 评分库自动判断回归选手（显示历史 r、名次，并核对性别）或新选手（默认 r=0），然后按无与伦比分队算法当场重算。打开页面时仍先显示原来的 50 人演示数据。</p>
+<textarea id="rosterText" placeholder="姓名,性别,固定搭档&#10;Han han,M,&#10;T-Mac,男,&#10;新星小周,F,"></textarea>
+<div class="row">
+<label class="file">上传 CSV / 文本<input id="rosterFile" type="file" accept=".csv,.txt,text/csv,text/plain"></label>
+<button type="button" id="btnLookup">解析并查历史</button>
+<button type="button" class="pri" id="btnSplit">运行无与伦比分队</button>
+<button type="button" id="btnExport" disabled>导出最终分组 CSV</button>
+<button type="button" id="btnReset">恢复默认演示</button>
+</div>
+<div class="msg" id="rosterMsg">正在载入历史评分库…</div>
+<div id="lookupBox"></div>
+</div>
+</div>
+
 <div class="wrap">
-<h1>方案 D 分组＋互换：逐步演示</h1>
-<p class="sum">用真实数据一步步复原方案 D：蛇形分配得到方案 C，再做 4 次两两互换，把各组平均实力的差距从 5.2 降到 1.56。</p>
+<h1>无与伦比分队演示</h1>
+<p class="sum">用真实数据一步步复原无与伦比分队：蛇形分配后再做 4 次两两互换，把各组平均实力的差距从 5.2 降到 1.56。也可粘贴或上传新名单，自动对照历史评分后当场重算。</p>
 <div class="seg" id="seg"></div>
 <h2 id="ttl"></h2>
 <div id="content"></div>
-<p class="small">数据来源：ranking.csv（个人实力排名）、women.txt（15 人女生名单）、planD_final.json（方案 D 结果）、grouping_planB.json、opt_tmac1.py（120 种顺序模拟）。本页纯静态，数据都内嵌在页面里。</p>
+<p class="small">默认演示数据内嵌在页面里：个人实力排名、15 人女生名单、最终分组结果，以及 120 种出场顺序模拟。上传新名单后，页面会对照 ratings.json 当场重算。</p>
 </div>
 <div class="bar">
 <button id="bPrev">上一步</button>
@@ -184,7 +217,7 @@ var SWAP_NOTE=[
  "最后的微调：两人都是男生，女生数不变，差距降到 1.56，低于目标 2，停止。达到 1.56 的互换组合不止这一种：pland_beam_top11.json 里还有第 2、第 4 步换别人、差距同为 1.56 的路径，这里用的是 planD_final.json 里选定的那一条。"
 ];
 function frame0(){
-  var h="<p>方案 D 是给下次比赛用的分组方法：先按个人实力排名做蛇形分配，再从这个起点出发做几次两两互换。方案 D 没有新手／老手分层，分层只在方案 B 用过。</p>";
+  var h="<p>无与伦比分队是给下次比赛用的分组方法：先按个人实力排名做蛇形分配，再从这个起点出发做几次两两互换。本方法没有新手／老手分层，分层只在方案 B 用过。</p>";
   h+=props([
    ["组数与每组人数","每次比赛自己定；这次是 10 组、每组 5 人（共 50 人）"],
    ["女生约束","每组 1–2 名；女生为用户确认的 15 人名单（women.txt）"],
@@ -200,9 +233,9 @@ function frame1(){
   var h="<p>50 人按实力从高到低排好，第 1 轮从 1 队排到 10 队，第 2 轮从 10 队倒排回 1 队，如此蛇形，共 5 轮。这就是方案 C。每个人只按名次进组，不看新手／老手，也没有先排女生。</p>";
   h+=teamBars(FR[0],[0,9])+state(FR[0],[],true);
   h+=call("方案 C 本身不满足女生约束","1–2 名的要求在 C 里有 3 组不合规：2 队、3 队各 3 名女生，7 队 0 名。队均实力最高的 1 队（2.92）与最低的 10 队（−2.28）相差 5.2。");
-  h+='<label class="tg"><input type="checkbox" id="tgB"'+(showB?" checked":"")+'> 演示开关：显示方案 B 的新手／熟手分层（默认关；方案 D 不用）</label>';
+  h+='<label class="tg"><input type="checkbox" id="tgB"'+(showB?" checked":"")+'> 演示开关：显示方案 B 的新手／熟手分层（默认关；无与伦比分队不用）</label>';
   if(showB){
-    h+=call("仅演示，不属于方案 D","方案 B 先把 50 人按名次分成前 25 名（熟手）和后 25 名（新手）两档，每档各自分 5 组。下表是方案 B 的真实结果（grouping_planB.json）。");
+    h+=call("仅演示，不属于本次分队","方案 B 先把 50 人按名次分成前 25 名（熟手）和后 25 名（新手）两档，每档各自分 5 组。下表是方案 B 的真实结果（grouping_planB.json）。");
     h+=tbl(["组","队均实力 r","女生数","成员"],DATA.planB.map(function(t){return [t[0],f2(t[1]),String(t[2]),{t:t[3],cls:"wrapc"}];}));
   }
   return h;
@@ -218,7 +251,7 @@ function frameSwap(i){
   h+=call("这一步在干什么",SWAP_NOTE[i]);
   h+="<p>重算诊断（本地重算，原脚本没有输出这一项）：从这一步的起点出发，名次 1–10 不动、两人在不同组的候选互换共 "+d.n+" 种；其中能让差距变小的 "+d.better+" 种；其中做完这一步就让 10 组女生数全部合规的 "+d.ok+" 种。</p>";
   h+=state(af,[x,y],false);
-  if(i===3)h+=call("方案 D 的最终分组","到这里 10 组女生数为 2、2、2、1、2、1、1、1、2、1：5 组各 2 名、5 组各 1 名，全部合规；差距 1.56。");
+  if(i===3)h+=call("无与伦比分队的最终分组","到这里 10 组女生数为 2、2、2、1、2、1、1、1、2、1：5 组各 2 名、5 组各 1 名，全部合规；差距 1.56。");
   return h;
 }
 function frame6(){
@@ -227,17 +260,17 @@ function frame6(){
   h+=tbl(["互换次数","女生全部合规时最好的差距","说明"],[
    ["1","无合规解","一次互换修不好 3 个不合规的组"],["2","4.38","来自 pland_beam_top11.json"],["3","2.08","束搜索，未做穷举证明；高于目标 2"],
    ["4","1.56","最少的、低于目标 2 的互换次数，最终选它"],["5","0.66","更低，但按“尽量少互换”的规则不选"]]);
-  h+="<p>以上差距是各组实力值的点估计。表里同时记录了自助法重抽样的结果：方案 D 的差距中位数 5.17、90 分位 7.2（方案 C 为 7.31、9.66），所以 1.56 反映的是点估计，不代表实力不确定性下的真实差距。</p>";
+  h+="<p>以上差距是各组实力值的点估计。表里同时记录了自助法重抽样的结果：最终分组的差距中位数 5.17、90 分位 7.2（方案 C 为 7.31、9.66），所以 1.56 反映的是点估计，不代表实力不确定性下的真实差距。</p>";
   return h;
 }
 function frame7(){
-  var h="<h2>最终分组（方案 D）</h2>";
+  var h="<h2>最终分组</h2>";
   var af=FR[4],rows=[];
   DATA.finalTeams.forEach(function(ks,t){rows.push([(t+1)+" 组",{t:ks.map(function(k){return k+" "+NAME[k]+(ISW[k]?"♀":"");}).join("；"),cls:"wrapc"},f2(af.means[t]),String(af.w[t])]);});
   h+=tbl(["组","成员（名次 选手；♀ = 女生）","平均实力 r","女生数"],rows);
   h+="<p>10 组、每组 5 人；每组 1–2 名女生；全局差距 1.56（方案 C 为 5.2）。分组的组数和每组人数每次比赛自己定。</p>";
   h+="<h2>组内 1–5 号出场顺序与 120 种排列</h2>";
-  h+=call("先说明这个例子","这里用的是今晚比赛里的 D 队对 F 队，不是方案 D 分出来的某一组。小小赵和小小吴是 D 队里的两个人。模拟用的能力值是脚本里手工写死的，与个人实力排名的拟合值不一致，见下方第二张表。");
+  h+=call("先说明这个例子","这里用的是今晚比赛里的 D 队对 F 队，不是本次分队分出来的某一组。小小赵和小小吴是 D 队里的两个人。模拟用的能力值是脚本里手工写死的，与个人实力排名的拟合值不一致，见下方第二张表。");
   h+="<p>分好组以后，每组 5 人排成 1–5 号，第 k 段由第 k 号和第 k+1 号搭档（第 5 段是 5 号和 1 号），共 5 段，所以每人上场 2 段。5 个人的全排列有 120 种，逐一模拟，比较 D 对 F 的分差。下面是推荐顺序的逐段模拟。</p>";
   var REC=DATA.rec,AB=DATA.abil,P=DATA.perms,seg=[];
   var recp=P.filter(function(p){return p[1].join()===REC.join();})[0];
@@ -266,11 +299,12 @@ function frame7(){
   return h;
 }
 // ---------- 控制 ----------
-var TITLES=["起点：规则与 50 人排名","初始蛇形分配 → 方案 C","互换 1 / 4","互换 2 / 4","互换 3 / 4","互换 4 / 4 → 方案 D","收敛：差距 5.2 → 1.56","最终结果：出场顺序与 120 种排列"];
+var TITLES=["起点：规则与 50 人排名","初始蛇形分配 → 方案 C","互换 1 / 4","互换 2 / 4","互换 3 / 4","互换 4 / 4 → 最终分组","收敛：差距 5.2 → 1.56","最终结果：出场顺序与 120 种排列"];
 var SHORT=["起点","蛇形","换1","换2","换3","换4","收敛","结果"];
 var LAST=7,step=0,timer=null;
 var $=function(id){return document.getElementById(id);};
 function render(){
+  if(window.__PLAND_LIVE_ACTIVE__) return;
   $("ttl").textContent="第 "+(step+1)+" / 8 帧："+TITLES[step];
   var h;
   if(step===0)h=frame0();else if(step===1)h=frame1();else if(step<=5)h=frameSwap(step-2);else if(step===6)h=frame6();else h=frame7();
@@ -283,14 +317,16 @@ function render(){
 }
 function stop(){if(timer){clearTimeout(timer);timer=null;}}
 function tick(){timer=setTimeout(function(){timer=null;if(step<LAST){step++;if(step<LAST)tick();render();}},2600);}
-function go(n){stop();step=Math.max(0,Math.min(LAST,n));render();window.scrollTo(0,0);}
+function go(n){if(window.__PLAND_LIVE_ACTIVE__) return;stop();step=Math.max(0,Math.min(LAST,n));render();window.scrollTo(0,0);}
 SHORT.forEach(function(s,i){var b=document.createElement("button");b.textContent=s;b.onclick=function(){go(i);};$("seg").appendChild(b);});
 $("bPrev").onclick=function(){go(step-1);};
 $("bNext").onclick=function(){go(step+1);};
-$("bPlay").onclick=function(){if(timer){stop();render();return;}if(step>=LAST)step=0;tick();render();};
+$("bPlay").onclick=function(){if(window.__PLAND_LIVE_ACTIVE__) return;if(timer){stop();render();return;}if(step>=LAST)step=0;tick();render();};
 var hh=parseInt((location.hash||"").slice(1),10);if(hh>=1&&hh<=8)step=hh-1;
 render();
 })();
 </script>
+<script src="planD-split.js"></script>
+<script src="planD-live.js"></script>
 </body>
 </html>
