@@ -1349,6 +1349,24 @@ async function runViewport(browser, origin, viewport) {
         drawerState.text.replace(/\s+/g, " ").slice(0, 140),
         drawerState.open && drawerState.saved && drawerState.gh && drawerState.copy && /手机键盘弹出时不要闪烁/.test(drawerState.text) && !/nth-of-type/.test(drawerState.text),
       )
+      const drawerFit = await page.evaluate(() => {
+        const sels = ["#bwCmtDrawer", "#bwCmtDrawerClose", ".bw-cmt-item", "#bwCmtSubmitGh"]
+        return sels.map((sel) => {
+          const el = document.querySelector(sel)
+          if (!el) return { sel, missing: true }
+          const r = el.getBoundingClientRect()
+          return { sel, left: r.left, right: r.right, width: r.width }
+        })
+      })
+      const drawerFits = drawerFit.every((b) => !b.missing && b.left >= 0 && b.right <= 390)
+      assertCase(
+        "管理员图钉评论",
+        "手机意见抽屉不超出视口",
+        "测量抽屉、关闭按钮、列表项与提交按钮",
+        "全部满足 left >= 0 且 right <= 390",
+        JSON.stringify(drawerFit),
+        drawerFits,
+      )
       await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-drawer.png", fullPage: false })
       const cons = errors.filter((e) => !/favicon|plausible|Download the React/i.test(e))
       assertCase("管理员图钉评论", "手机弹层实测无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
