@@ -381,7 +381,7 @@
         if (e.key === "Escape") closeAdminModal();
       });
     }
-    if (!$("bwFooter")) {
+    if (!$("bwFooter") && pageId() === "hub") {
       var footer = document.createElement("footer");
       footer.id = "bwFooter";
       footer.className = "bw-footer";
@@ -458,6 +458,34 @@
     if (entry) entry.style.display = isAdmin() ? "none" : "";
     mountNav();
     applyHubTab();
+    syncChromeMetrics();
+  }
+
+  function syncChromeMetrics() {
+    var mobile = window.matchMedia("(max-width: 768px)").matches;
+    var tabbar = qs(".bw-tabbar");
+    var bar = qs(".bar");
+    var tabH = 0;
+    if (mobile && tabbar) {
+      var shown = window.getComputedStyle(tabbar).display !== "none";
+      if (shown) tabH = Math.round(tabbar.getBoundingClientRect().height);
+      if (tabH < 40) tabH = 0;
+    }
+    if (mobile && tabH > 0) {
+      document.documentElement.style.setProperty("--bw-tabbar-h", tabH + "px");
+    } else if (!mobile) {
+      document.documentElement.style.setProperty("--bw-tabbar-h", "0px");
+    } else {
+      document.documentElement.style.removeProperty("--bw-tabbar-h");
+    }
+    var barH = 0;
+    if (bar) barH = Math.round(bar.getBoundingClientRect().height);
+    document.documentElement.style.setProperty("--bw-bar-h", (barH || 0) + "px");
+  }
+
+  function exportNovicePdf() {
+    document.body.classList.add("bw-print-novice");
+    window.print();
   }
 
   function pickerHtml(idPrefix) {
@@ -691,6 +719,15 @@
     }
     var copyBtn = $("bwCopyNovice");
     if (copyBtn) copyBtn.onclick = copyNoviceLink;
+    var pdfBtn = $("bwExportNovicePdf");
+    if (pdfBtn) pdfBtn.onclick = exportNovicePdf;
+    window.addEventListener("afterprint", function () {
+      document.body.classList.remove("bw-print-novice");
+    });
+    syncChromeMetrics();
+    if (window.requestAnimationFrame) requestAnimationFrame(syncChromeMetrics);
+    window.addEventListener("resize", syncChromeMetrics);
+    window.addEventListener("orientationchange", syncChromeMetrics);
     loadRatings().then(function () {
       renderWhoami();
       renderHubAdminStatus();
@@ -710,11 +747,13 @@
         mountNav();
         mountChrome();
         applyRole();
+        syncChromeMetrics();
       }, 20);
     });
     document.addEventListener("bw-role-change", function () {
       applyHubTab();
       mountNav();
+      syncChromeMetrics();
     });
   }
 

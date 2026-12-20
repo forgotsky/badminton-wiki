@@ -998,8 +998,20 @@ body.bw-player .bw-part.bw-admin-only { display: none !important; }
 .bw-rank-2 { background: #e5e7eb; color: #374151; }
 .bw-rank-3 { background: #f3d2b3; color: #9a3412; }
 .bw-rank-4 {
-  background: #0f766e;
-  color: #fff;
+  background: transparent;
+  color: #0f766e;
+  min-width: 28px;
+  height: 30px;
+}
+.bw-rank-4 .bw-medal-4,
+.bw-medal .kicker .bw-medal-4 {
+  display: block;
+  flex: 0 0 auto;
+}
+.bw-medal .kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .bw-qual-tag {
   display: inline-block;
@@ -1060,7 +1072,8 @@ tr.bw-hit td, .bw-hit {
   padding: 14px;
   border: 1px solid var(--bw-line);
 }
-.bw-medal .kicker { font-size: 12px; font-weight: 800; }
+.bw-medal .kicker { font-size: 12px; font-weight: 800; color: inherit; }
+.bw-medal.teal .kicker { color: #0f766e; }
 .bw-medal .who { font-size: 16px; font-weight: 800; margin-top: 4px; }
 .bw-medal.gold { background: linear-gradient(#fff8dc, #fff); border-color: #eab308; }
 .bw-medal.silver { background: linear-gradient(#f3f4f6, #fff); border-color: #9ca3af; }
@@ -1093,7 +1106,67 @@ tr.bw-hit td, .bw-hit {
 .bw-mode-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
 
 /* Raise demo step bars above mobile TabBar */
+:root {
+  --bw-tabbar-h: 0px;
+  --bw-bar-h: 0px;
+}
 @media (max-width: 768px) {
-  .bar { bottom: calc(68px + env(safe-area-inset-bottom)) !important; }
-  body.bw-has-tabbar .wrap { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  :root {
+    --bw-tabbar-h: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .bar {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    bottom: var(--bw-tabbar-h) !important;
+    padding: 10px 12px !important;
+    z-index: 74 !important;
+    border-top: 1px solid var(--bw-line) !important;
+    box-sizing: border-box;
+  }
+  body.bw-has-tabbar {
+    padding-bottom: calc(var(--bw-tabbar-h) + 8px);
+  }
+  body.bw-has-tabbar .wrap {
+    padding-bottom: calc(var(--bw-bar-h, 64px) + 28px);
+  }
+}
+
+/* Printable 新手资料 PDF */
+.bw-novice-actions-top { margin: 0 0 14px; }
+@media print {
+  .bw-topbar,
+  .bw-seg-tabs,
+  .bw-tabbar,
+  .bw-footer,
+  .bw-admin-pill,
+  .bw-novice-actions,
+  .bw-btn,
+  button,
+  .bw-modal,
+  .bw-lightbox,
+  .bw-toast,
+  .bw-algo-nav,
+  .bar {
+    display: none !important;
+  }
+  .bw-part { display: none !important; }
+  .bw-part.bw-novice,
+  .bw-part[data-part="novice"] { display: block !important; }
+  html, body {
+    background: #fff !important;
+    padding: 0 !important;
+    color: #111827 !important;
+  }
+  .bw-hub {
+    max-width: none !important;
+    padding: 12px 8px !important;
+  }
+  .bw-step {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #dce5dc;
+  }
+  .bw-step a { color: #14532d !important; text-decoration: none; }
+  a[href]::after { content: none !important; }
 }

@@ -344,7 +344,7 @@
           '<article class="bw-medal gold"><div class="kicker">🥇 冠军</div><div class="who">' + (p.champion ? esc(pairName(p.champion.pair)) : "—") + "</div></article>" +
           '<article class="bw-medal silver"><div class="kicker">🥈 亚军</div><div class="who">' + (p.runner ? esc(pairName(p.runner.pair)) : "—") + "</div></article>" +
           '<article class="bw-medal bronze"><div class="kicker">🥉 季军</div><div class="who">' + (p.third ? esc(pairName(p.third.pair)) : "—") + "</div></article>" +
-          '<article class="bw-medal teal"><div class="kicker">深青「4」第四名</div><div class="who">' + (p.fourth ? esc(pairName(p.fourth.pair)) : "—") + "</div></article>" +
+          '<article class="bw-medal teal"><div class="kicker">' + ((window.BWRecap && BWRecap.fourthMedalKicker) ? BWRecap.fourthMedalKicker() : "殿军 · 第四名") + '</div><div class="who">' + (p.fourth ? esc(pairName(p.fourth.pair)) : "—") + "</div></article>" +
         "</div>" +
       "</div>" +
       "</div>";

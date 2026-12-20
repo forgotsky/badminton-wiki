@@ -44,7 +44,8 @@ dl.pr dt{color:var(--fg2)} dl.pr dd{margin:0}
 .card .v{font-size:20px;font-weight:600}
 svg{width:100%;height:auto;display:block}
 svg text{font-family:inherit}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;align-items:center;z-index:5}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;align-items:center;z-index:74}
+@media (max-width:768px){.bar{bottom:var(--bw-tabbar-h, calc(64px + env(safe-area-inset-bottom)));padding:10px 12px;z-index:74}}
 .bar button{font-size:16px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;min-width:84px}
 .bar button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .bar button:disabled{opacity:.4;cursor:default}
