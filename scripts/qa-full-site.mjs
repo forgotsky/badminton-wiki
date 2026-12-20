@@ -1130,9 +1130,12 @@ async function runViewport(browser, origin, viewport) {
       /导出按钮再醒目一点/.test(drawerText),
     )
 
-    await page.click("#bwCmtDrawerClose")
+    await page.$eval("#bwCmtDrawerClose", (el) => el.click())
     await sleep(80)
-    await page.click(".bw-cmt-pin")
+    await page.$eval(".bw-cmt-pin", (el) => {
+      el.scrollIntoView({ block: "center", inline: "nearest" })
+      el.click()
+    })
     await page.waitForSelector('#bwCmtPop [data-act="toggle"]', { timeout: 8000 })
     await page.click('#bwCmtPop [data-act="toggle"]')
     await sleep(150)

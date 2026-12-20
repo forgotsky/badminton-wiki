@@ -1334,7 +1334,7 @@ body.bw-admin .bw-cmt-toggle.on {
 }
 .bw-cmt-overlay[hidden] { display: none !important; }
 body.bw-cmt-mode .bw-topbar {
-  z-index: 9995;
+  z-index: 9991;
 }
 body.bw-cmt-mode .bw-topbar .bw-brand,
 body.bw-cmt-mode .bw-role-btn {
@@ -1346,7 +1346,7 @@ body.bw-cmt-mode #bwCmtToggle {
   position: relative;
   z-index: 9996;
 }
-body.bw-cmt-mode .bw-toast { z-index: 9997; }
+body.bw-cmt-mode .bw-toast { z-index: 9999; }
 .bw-cmt-badge {
   display: inline-flex;
   align-items: center;
