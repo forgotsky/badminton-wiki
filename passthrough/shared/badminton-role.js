@@ -294,8 +294,12 @@
       bar.className = "bw-topbar";
     }
     bar.innerHTML = '<a class="bw-brand" href="' + hubHref("archive") + '">羽翼渐丰羽毛球俱乐部</a>' +
+      '<span class="bw-topbar-actions">' +
+      (isAdmin()
+        ? '<button type="button" class="bw-cmt-toggle" id="bwCmtToggle" aria-label="评论">💬 评论<span class="bw-cmt-badge" id="bwCmtBadge" hidden>0</span></button>'
+        : "") +
       '<button type="button" class="bw-role-btn" id="bwRoleBtn">' +
-      (isAdmin() ? "管理员 · 退出" : "管理员登录") + "</button>";
+      (isAdmin() ? "管理员 · 退出" : "管理员登录") + "</button></span>";
 
     var tabs = qs(".bw-seg-tabs");
     if (!tabs) {
@@ -451,6 +455,7 @@
     mountNav();
     applyHubTab();
     syncChromeMetrics();
+    syncComments();
   }
 
   function syncChromeMetrics() {
@@ -785,7 +790,34 @@
     });
   }
 
+  function commentsSrc() {
+    var tag = qs('script[src*="badminton-role.js"]');
+    if (tag) {
+      var src = tag.getAttribute("src") || "";
+      return src.replace(/badminton-role\.js.*$/, "badminton-comments.js");
+    }
+    return assetBase() + "shared/badminton-comments.js";
+  }
+
+  function syncComments() {
+    if (global.BWComments && typeof global.BWComments.sync === "function") global.BWComments.sync();
+  }
+
+  function loadComments() {
+    if (global.BWComments) {
+      syncComments();
+      return;
+    }
+    if (qs("script[data-bw-comments]")) return;
+    var s = document.createElement("script");
+    s.src = commentsSrc();
+    s.setAttribute("data-bw-comments", "1");
+    s.onload = function () { syncComments(); };
+    document.head.appendChild(s);
+  }
+
   function boot() {
+    loadComments();
     mountNav();
     mountChrome();
     wrapAdminDrawers();
@@ -831,12 +863,14 @@
         mountChrome();
         applyRole();
         syncChromeMetrics();
+        syncComments();
       }, 20);
     });
     document.addEventListener("bw-role-change", function () {
       applyHubTab();
       mountNav();
       syncChromeMetrics();
+      syncComments();
     });
   }
 
