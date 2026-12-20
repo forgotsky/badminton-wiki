@@ -115,6 +115,9 @@
       if (!row.stage) errors.push("第 " + (i + 1) + " 行缺少 stage");
       ["a1", "a2", "b1", "b2"].forEach(function (k) {
         if (!row[k]) errors.push("第 " + (i + 1) + " 行缺少选手 " + k);
+        else if (RATINGS_PLAYERS.length && !RATINGS_PLAYERS.some(function (p) { return p.name === row[k]; })) {
+          errors.push("第 " + (i + 1) + " 行选手不在名单中：" + row[k]);
+        }
       });
       var sa = parseScore(row.score_a), sb = parseScore(row.score_b);
       if (sa == null || sb == null) errors.push("第 " + (i + 1) + " 行比分必须是非负整数");
@@ -609,6 +612,7 @@
     ]).then(function (xs) {
       PLAYERS_CSV = xs[1];
       renderGenderList(xs[0].players || []);
+      if ($("bwMatchPaste") && ($("bwMatchPaste").value || "").trim()) validateLive();
     }).catch(function (err) {
       $("bwGenderLead").textContent = "无法载入选手资料：" + err.message;
     });

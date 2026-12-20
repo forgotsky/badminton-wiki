@@ -15,3 +15,6 @@ quartz/cli/tui/dist/
 
 __pycache__/
 *.pyc
+scripts/.pdf-preview/
+scripts/qa-results.json
+scripts/.qa-artifacts/

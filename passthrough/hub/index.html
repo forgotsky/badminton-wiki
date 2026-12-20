@@ -83,8 +83,13 @@
     <span class="bw-kicker">新手资料</span>
     <h1>羽翼渐丰新手三步指南</h1>
     <p class="bw-lead">给新加入的球友一份三步起步包。组织者可一键复制本区链接，发到微信群。</p>
+    <div class="bw-novice-club" id="bwNoviceClub">
+      <b>羽翼渐丰羽毛球俱乐部</b>
+      <span>近期赛事：2026-12-12 无与伦比 · 2026-12-19 组内对抗赛 · 当前能力卡片覆盖 81 名选手。</span>
+    </div>
     <div class="bw-novice-actions bw-novice-actions-top">
-      <button type="button" class="bw-btn pri" id="bwExportNovicePdf">导出新手资料 PDF</button>
+      <a class="bw-btn pri" id="bwExportNovicePdf" href="../badminton-data/yyjf-novice-guide.pdf" download="羽翼渐丰新手三步指南.pdf" target="_blank" rel="noopener">导出新手资料 PDF</a>
+      <button type="button" class="bw-btn" id="bwPrintNovice">打印页面</button>
     </div>
     <div class="bw-steps">
       <article class="bw-step">
@@ -109,6 +114,10 @@
     </div>
     <div class="bw-novice-actions">
       <button type="button" class="bw-btn pri" id="bwCopyNovice">一键复制新手资料链接</button>
+    </div>
+    <div class="bw-novice-rule" id="bwNoviceRule">
+      <b>场地与实力分规则</b>
+      <p>个人最新实力分 <code>r &gt; 0</code> 进入<strong>高手场</strong>；<code>r ≤ 0</code> 进入<strong>新手场</strong>。分队时按单元平均 r 的正负切场地：平均 r &gt; 0 为高手场，平均 r ≤ 0 为新手场。</p>
     </div>
     <div class="bw-pack">
       <b>外部资料包</b> · 网盘链接位已预留。组织者稍后把班级共享盘地址配到这里即可，当前不影响上面三步阅读。
@@ -155,7 +164,7 @@
           <button type="button" class="bw-admin-card" data-tool="progress">
             <span class="ic" aria-hidden="true">📈</span>
             <b>迭代进度与更新日志</b>
-            <span class="badge" id="bwCardProgressBadge">Phase 2 进行中</span>
+            <span class="badge" id="bwCardProgressBadge">Phase 3 进行中</span>
             <span class="go" aria-hidden="true">→</span>
           </button>
         </div>
@@ -262,7 +271,7 @@
 
         <div class="bw-admin-tool" data-tool="progress" hidden>
           <section class="bw-progress" id="bwProgressLog">
-            <p class="bw-lead">管理员可在这里查看已交付内容和下一阶段规划。</p>
+            <p class="bw-lead">管理员可在这里查看已交付内容、待办优先级和下一阶段规划。</p>
             <div class="bw-phase-grid">
               <article class="bw-phase done">
                 <div class="bw-phase-kicker">Phase 1</div>
@@ -270,12 +279,44 @@
                 <div class="bw-phase-bar" aria-hidden="true"><span style="width:100%"></span></div>
                 <p>已完成：历史战绩入库、分队演示、能力卡片、组内对抗赛、角色隔离、导航与搜索修复、数据预览。</p>
               </article>
-              <article class="bw-phase next">
+              <article class="bw-phase done">
                 <div class="bw-phase-kicker">Phase 2</div>
                 <h4>移动端分页与赛事回顾升级</h4>
-                <div class="bw-phase-bar" aria-hidden="true"><span style="width:86%"></span></div>
-                <p>本阶段交付：四菜单分页、底部 TabBar、紧凑弹窗、黑金战绩卡、赛事回顾积分榜与相册 Pro、三赛制共享名单、管理员功能卡片工作台。</p>
+                <div class="bw-phase-bar" aria-hidden="true"><span style="width:100%"></span></div>
+                <p>已完成：四菜单分页、底部 TabBar、黑金战绩卡、赛事回顾与相册 Pro、管理员 6 卡工作台、新手资料真实 PDF 导出与全站 QA。</p>
               </article>
+              <article class="bw-phase next">
+                <div class="bw-phase-kicker">Phase 3</div>
+                <h4>微信小程序与活动报名</h4>
+                <div class="bw-phase-bar" aria-hidden="true"><span style="width:28%"></span></div>
+                <p>进行中：原生小程序一期脚手架与 81 人种子数据已就绪；下一步完成主体备案、自建后端同步，以及二期活动报名。</p>
+              </article>
+            </div>
+            <h4>待办事项与优先级（TODO Roadmap）</h4>
+            <div class="bw-todo-board" id="bwTodoRoadmap">
+              <section class="bw-todo-col p0">
+                <h5>P0（进行中 / 立刻要做）</h5>
+                <ul class="bw-roadmap">
+                  <li><span class="st doing">进行中</span> 修复「导出新手资料 PDF」并输出全站 7 模块实测文档（<code>docs/QA_TEST_REPORT.md</code>）</li>
+                  <li><span class="st wait">待确认</span> 微信小程序主体注册（个体户/企业）与工信部小程序备案（预计 1–3 周，建议尽早提交）</li>
+                  <li><span class="st wait">待确认</span> 核实 <code>renewshuttle.cn</code> 国内 ICP 备案状态，为 <code>bm.renewshuttle.cn</code> 自建后端做准备</li>
+                </ul>
+              </section>
+              <section class="bw-todo-col p1">
+                <h5>P1（核心下一阶段）</h5>
+                <ul class="bw-roadmap">
+                  <li><span class="st todo">待办</span> 部署 <code>badminton-miniprogram/server</code> 到 <code>bm.renewshuttle.cn</code>（HTTPS 反代），打通多手机实时同步相册与数据</li>
+                  <li><span class="st todo">待办</span> 上线小程序二期「活动报名」（替代泡泡羽球：发活动、带挂、候补自动递补、退坑截止、报名名单一键导入分队、AA 结算与微信支付）</li>
+                  <li><span class="st todo">待办</span> 南北大战真实报名名单与分队规则确认（蛇形顺序与女女固定搭档规则）</li>
+                </ul>
+              </section>
+              <section class="bw-todo-col p2">
+                <h5>P2（后续优化）</h5>
+                <ul class="bw-roadmap">
+                  <li><span class="st todo">待办</span> 补齐 8 位「性别未知」选手信息（<code>z</code>、<code>魑魅</code>、<code>Jacky</code>、<code>混双菜鸟</code>、<code>狄晓峰</code>、<code>狄晓峰代</code>、<code>Lucky</code>、<code>Lucky代</code>）并同步更新 Google Sheet</li>
+                  <li><span class="st todo">待办</span> 赛事相册 Pro 后端持久化存储（OSS/对象存储，替代浏览器 <code>localStorage</code>）</li>
+                </ul>
+              </section>
             </div>
             <h4>版本更新日志（Changelog）</h4>
             <ol class="bw-changelog">
@@ -306,6 +347,22 @@
               <li>
                 <b>2026-12-20 · 赛事相册 Pro</b>
                 <span>上线图片直播相册、找自己、二维码海报，以及管理员本机压缩上传。</span>
+              </li>
+              <li>
+                <b>2026-12-20 · PR #22</b>
+                <span>修复移动端赛事回顾入口与相册「找自己」重叠、打通工作台与相册 Pro 本机同步、管理员工作台升级为 6 张功能卡片、移除底部只读提示并将管理员登录移至顶栏最右侧。</span>
+              </li>
+              <li>
+                <b>2026-12-20 · PR #23</b>
+                <span>修复管理员视角下工作台在历史档案/玩法/新手资料底部渗漏显示的问题。</span>
+              </li>
+              <li>
+                <b>2026-12-20 · 微信小程序一期</b>
+                <span>新建并发布私有仓库 <code>badminton-miniprogram</code>（原生小程序一期脚手架 + 81 人真实种子数据 + <code>bm.renewshuttle.cn</code> 后端与二期报名接口骨架）。</span>
+              </li>
+              <li>
+                <b>2026-12-20 · PDF 导出修复与全站 QA</b>
+                <span>修复「导出新手资料 PDF」使其在手机/微信浏览器与桌面端均可直接下载真实中文 PDF，并补齐全站 7 大模块实测报告 <code>docs/QA_TEST_REPORT.md</code>。</span>
               </li>
             </ol>
           </section>

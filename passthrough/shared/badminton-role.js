@@ -114,7 +114,7 @@
   function fmtR(v) {
     if (v === null || v === undefined || v === "") return "—";
     var n = Number(v);
-    return (n > 0 ? "+" : "") + n.toFixed(1);
+    return (n > 0 ? "+" : "") + n.toFixed(2);
   }
 
   function toast(msg) {
@@ -475,7 +475,59 @@
     document.documentElement.style.setProperty("--bw-bar-h", (barH || 0) + "px");
   }
 
-  function exportNovicePdf() {
+  function novicePdfUrl() {
+    return assetBase() + "badminton-data/yyjf-novice-guide.pdf";
+  }
+
+  function isWeChatBrowser() {
+    return /MicroMessenger/i.test(navigator.userAgent || "");
+  }
+
+  function isMobileBrowser() {
+    return /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || "");
+  }
+
+  function triggerAnchorDownload(url, filename) {
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.target = "_blank";
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function exportNovicePdf(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var url = novicePdfUrl();
+    var filename = "羽翼渐丰新手三步指南.pdf";
+    toast("正在打开新手资料 PDF…");
+
+    // WeChat / iOS / Android built-in viewers ignore window.print() and often
+    // ignore the download attribute. Opening the real PDF URL is the reliable path.
+    if (isWeChatBrowser() || isMobileBrowser()) {
+      var opened = null;
+      try { opened = window.open(url, "_blank"); } catch (err) { opened = null; }
+      if (!opened) location.href = url;
+      return;
+    }
+
+    fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.blob();
+    }).then(function (blob) {
+      var obj = URL.createObjectURL(blob);
+      triggerAnchorDownload(obj, filename);
+      setTimeout(function () { URL.revokeObjectURL(obj); }, 1500);
+      toast("已开始下载新手资料 PDF");
+    }).catch(function () {
+      triggerAnchorDownload(url, filename);
+      toast("已打开新手资料 PDF");
+    });
+  }
+
+  function printNovicePage() {
     document.body.classList.add("bw-print-novice");
     window.print();
   }
@@ -776,7 +828,15 @@
     var copyBtn = $("bwCopyNovice");
     if (copyBtn) copyBtn.onclick = copyNoviceLink;
     var pdfBtn = $("bwExportNovicePdf");
-    if (pdfBtn) pdfBtn.onclick = exportNovicePdf;
+    if (pdfBtn) {
+      if (!pdfBtn.getAttribute("href")) pdfBtn.setAttribute("href", novicePdfUrl());
+      pdfBtn.setAttribute("download", "羽翼渐丰新手三步指南.pdf");
+      pdfBtn.setAttribute("target", "_blank");
+      pdfBtn.setAttribute("rel", "noopener");
+      pdfBtn.onclick = exportNovicePdf;
+    }
+    var printBtn = $("bwPrintNovice");
+    if (printBtn) printBtn.onclick = printNovicePage;
     window.addEventListener("afterprint", function () {
       document.body.classList.remove("bw-print-novice");
     });

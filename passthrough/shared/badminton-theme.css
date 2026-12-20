@@ -830,10 +830,10 @@ nav.tabs button.on { color: var(--bw-green-800) !important; }
 .bw-progress h4 { margin: 14px 0 8px; color: var(--bw-green-800); font-size: 15px; }
 .bw-phase-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 10px;
 }
-@media (max-width: 720px) { .bw-phase-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .bw-phase-grid { grid-template-columns: 1fr; } }
 .bw-phase {
   background: #fff;
   border: 1px solid var(--bw-line);
@@ -884,7 +884,38 @@ nav.tabs button.on { color: var(--bw-green-800) !important; }
 .bw-changelog b { display: block; color: var(--bw-green-900); }
 .bw-changelog span { display: block; color: var(--bw-muted); font-size: 13.5px; margin-top: 2px; }
 .bw-roadmap { margin: 0; padding-left: 18px; }
-.bw-roadmap li { margin: 4px 0; }
+.bw-roadmap li { margin: 6px 0; color: var(--bw-ink); font-size: 13.5px; line-height: 1.55; }
+.bw-todo-board {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+.bw-todo-col {
+  background: #fff;
+  border: 1px solid var(--bw-line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.bw-todo-col h5 { margin: 0 0 8px; font-size: 14px; }
+.bw-todo-col.p0 { border-color: #f59e0b; background: #fffbeb; }
+.bw-todo-col.p0 h5 { color: #92400e; }
+.bw-todo-col.p1 { border-color: #86efac; }
+.bw-todo-col.p1 h5 { color: #166534; }
+.bw-todo-col.p2 h5 { color: #4b5563; }
+.bw-todo-col .st {
+  display: inline-block;
+  min-width: 3.2em;
+  margin-right: 4px;
+  border-radius: 999px;
+  padding: 0 7px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+}
+.bw-todo-col .st.doing { background: #fef3c7; color: #92400e; }
+.bw-todo-col .st.wait { background: #fee2e2; color: #991b1b; }
+.bw-todo-col .st.todo { background: #e0f2fe; color: #075985; }
 
 /* Compact top bar + 4-menu tabs */
 .bw-topbar {
@@ -1238,6 +1269,19 @@ tr.bw-hit td, .bw-hit {
 
 /* Printable 新手资料 PDF */
 .bw-novice-actions-top { margin: 0 0 14px; }
+.bw-novice-club,
+.bw-novice-rule {
+  background: #fff;
+  border: 1px solid var(--bw-line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 0 0 14px;
+}
+.bw-novice-club b,
+.bw-novice-rule b { display: block; color: #14532d; margin-bottom: 4px; }
+.bw-novice-club span,
+.bw-novice-rule p { margin: 0; color: var(--bw-muted); line-height: 1.6; }
+.bw-novice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media print {
   .bw-topbar,
   .bw-seg-tabs,
