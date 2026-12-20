@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>羽翼渐丰 · 赛事相册 Pro</title>
+<link rel="stylesheet" href="../shared/badminton-theme.css">
+<link rel="stylesheet" href="./gallery.css">
+</head>
+<body class="pg-app bw-player">
+<nav class="bw-algo-nav" aria-label="羽翼渐丰站点导航">
+  <a href="../hub/">首页</a>
+  <a href="../player-cards/#tab=recap">赛事回顾</a>
+  <a href="./" aria-current="page">赛事相册 Pro</a>
+</nav>
+
+<main class="pg-wrap">
+  <header class="pg-hero">
+    <span class="pg-kicker">羽翼渐丰羽毛球俱乐部 · 图片直播</span>
+    <h1 id="pgTitle">羽翼渐丰 · 2026-12-19 组内对抗赛 精彩图集</h1>
+    <p id="pgLead">赛前大合影、冠亚季殿领奖、网前扑救与男双扣杀，点开即可找自己、点赞、下载和生成海报。</p>
+    <div class="pg-dates" id="pgDates">
+      <button type="button" data-d="2026-12-19" class="on">2026-12-19 组内对抗赛</button>
+      <button type="button" data-d="2026-12-12">2026-12-12 无与伦比</button>
+    </div>
+    <div class="pg-stats">
+      <div class="pg-stat"><b id="pgViews">0</b><span>浏览</span></div>
+      <div class="pg-stat"><b id="pgCount">0</b><span>照片</span></div>
+      <div class="pg-stat"><b id="pgLikes">0</b><span>点赞</span></div>
+    </div>
+    <div class="pg-hero-actions">
+      <button type="button" class="bw-btn pg-poster-btn" id="pgMakePoster">生成赛事二维码海报</button>
+      <a class="pg-ext" id="pgExtLink" href="#" target="_blank" rel="noopener">外部 PhotoPlus 直播入口</a>
+    </div>
+  </header>
+
+  <div class="pg-toolbar">
+    <div class="pg-find">
+      <button type="button" class="bw-btn pri" id="pgFindBtn">找自己</button>
+      <span class="hint">点选手头像，立刻打开 TA 的全部照片</span>
+    </div>
+    <div class="pg-tabs" id="pgTabs" role="tablist" aria-label="相册分类">
+      <button type="button" data-f="all" class="on">全部</button>
+      <button type="button" data-f="hot">热门</button>
+      <button type="button" data-f="pre">赛前大合影</button>
+      <button type="button" data-f="podium">冠亚季殿合影</button>
+      <button type="button" data-f="moment">精彩瞬间</button>
+      <button type="button" data-f="people">人物</button>
+    </div>
+  </div>
+
+  <section class="pg-album-bar" id="pgAlbumBar">
+    <h2 id="pgAlbumTitle">共发现 TA 的 0 张照片</h2>
+    <p id="pgAlbumLead">个人影集只显示当前赛事里标记了这位球友的照片。</p>
+    <div class="row">
+      <button type="button" class="bw-btn" id="pgShareClaim">发给好友认领</button>
+      <button type="button" class="bw-btn pri" id="pgMakeCollage">生成个人影集拼图</button>
+      <button type="button" class="bw-btn" id="pgAlbumBack">返回全部照片</button>
+    </div>
+  </section>
+
+  <div class="pg-grid" id="pgGrid"></div>
+  <p class="pg-empty" id="pgEmpty" hidden>这一栏暂时没有照片。</p>
+
+  <details class="bw-admin-drawer bw-admin-only pg-admin" id="pgAdmin">
+    <summary>管理员图库管理</summary>
+    <div class="inner">
+      <p class="hint">球友视图看不到这里。上传的照片会压缩成 JPEG 存在本机，刷新后仍在。</p>
+      <label for="pgUpFile">上传新照片</label>
+      <input id="pgUpFile" type="file" accept="image/*">
+      <label for="pgUpCat">分类</label>
+      <select id="pgUpCat">
+        <option value="pre">赛前大合影</option>
+        <option value="podium">冠亚季殿合影</option>
+        <option value="moment" selected>精彩瞬间</option>
+        <option value="people">人物</option>
+      </select>
+      <label for="pgUpCap">说明文字</label>
+      <input id="pgUpCap" type="text" placeholder="例如：决赛网前扑球">
+      <label for="pgUpTags">图中人物（逗号分隔）</label>
+      <input id="pgUpTags" type="text" placeholder="赵留阳, 星落刘途, Linda">
+      <label for="pgPlusUrl">外部 PhotoPlus 直播链接（可选）</label>
+      <input id="pgPlusUrl" type="url" placeholder="https://live.photoplus.cn/live/46122903">
+      <div class="row">
+        <button type="button" class="bw-btn pri" id="pgUpSave">保存到当前赛事相册</button>
+        <button type="button" class="bw-btn" id="pgPlusSave">保存直播链接</button>
+        <button type="button" class="bw-btn" id="pgResetUploads">删除 / 重置已上传照片</button>
+      </div>
+      <div class="pg-upload-list" id="pgUploadList"></div>
+    </div>
+  </details>
+</main>
+
+<button type="button" class="pg-fab" id="pgFab">找自己</button>
+
+<div class="pg-lb" id="pgLightbox" role="dialog" aria-modal="true" aria-label="照片查看器">
+  <div class="pg-lb-top">
+    <div class="pg-lb-people">
+      <div class="lab">图中人物（点击找 TA 的全部照片）</div>
+      <div id="pgLbPeople"></div>
+    </div>
+    <button type="button" class="pg-lb-close" id="pgLbClose" aria-label="关闭">✕</button>
+  </div>
+  <div class="pg-lb-stage" id="pgLbStage">
+    <button type="button" class="pg-nav prev" id="pgLbPrev" aria-label="上一张">‹</button>
+    <img id="pgLbImg" alt="">
+    <button type="button" class="pg-nav next" id="pgLbNext" aria-label="下一张">›</button>
+  </div>
+  <div class="pg-lb-bot">
+    <p class="file" id="pgLbCap"></p>
+    <div class="pg-lb-actions">
+      <button type="button" id="pgLbDownload">下载原图</button>
+      <button type="button" id="pgLbLike">喜欢 / 点赞</button>
+      <button type="button" id="pgLbFav">收藏</button>
+      <button type="button" id="pgLbShare">生成单张分享海报</button>
+    </div>
+  </div>
+</div>
+
+<div class="pg-modal" id="pgFindModal">
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="pgFindTitle">
+    <button type="button" class="pg-modal-x" data-close="pgFindModal" aria-label="关闭">✕</button>
+    <h2 id="pgFindTitle">找自己</h2>
+    <p>搜索俱乐部选手，或直接点下面的示例影集。</p>
+    <input type="search" id="pgFindQ" placeholder="搜索选手，如：赵留阳 / Linda / 小贺" autocomplete="off">
+    <div class="pg-player-list" id="pgFindList"></div>
+  </div>
+</div>
+
+<div class="pg-modal" id="pgPosterModal">
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="pgPosterTitle">
+    <button type="button" class="pg-modal-x" data-close="pgPosterModal" aria-label="关闭">✕</button>
+    <h2 id="pgPosterTitle">赛事二维码海报</h2>
+    <p id="pgPosterHint">长按下方图片可保存。二维码可直接扫码打开本相册或管理员配置的直播页。</p>
+    <img class="pg-poster-preview" id="pgPosterImg" alt="赛事二维码海报预览">
+    <div class="row">
+      <button type="button" class="bw-btn pri" id="pgPosterSave">保存海报到相册 / 下载 PNG</button>
+    </div>
+  </div>
+</div>
+
+<div class="pg-toast" id="pgToast"></div>
+<canvas id="pgWork" hidden></canvas>
+
+<script src="./qr.js"></script>
+<script src="../shared/badminton-role.js"></script>
+<script src="./gallery.js"></script>
+</body>
+</html>
