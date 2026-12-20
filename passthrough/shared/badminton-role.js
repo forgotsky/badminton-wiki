@@ -790,20 +790,58 @@
     });
   }
 
+  var PENDING_CMT_TOGGLE = false;
+  var CMT_TOGGLE_BOUND = false;
+
   function commentsSrc() {
     var tag = qs('script[src*="badminton-role.js"]');
-    if (tag) {
-      var src = tag.getAttribute("src") || "";
-      return src.replace(/badminton-role\.js.*$/, "badminton-comments.js");
+    var src = "";
+    if (tag) src = tag.getAttribute("src") || tag.src || "";
+    if (src) {
+      try {
+        var abs = new URL(src, location.href);
+        abs.pathname = abs.pathname.replace(/badminton-role\.js$/i, "badminton-comments.js");
+        abs.search = "";
+        abs.hash = "";
+        return abs.href;
+      } catch (e) {
+        return src.replace(/badminton-role\.js.*$/i, "badminton-comments.js");
+      }
     }
-    return assetBase() + "shared/badminton-comments.js";
+    try {
+      return new URL(assetBase() + "shared/badminton-comments.js", location.href).href;
+    } catch (e2) {
+      return assetBase() + "shared/badminton-comments.js";
+    }
+  }
+
+  function consumePendingCommentToggle() {
+    if (!PENDING_CMT_TOGGLE) return;
+    if (!global.BWComments || typeof global.BWComments.toggleMode !== "function") return;
+    PENDING_CMT_TOGGLE = false;
+    global.BWComments.toggleMode();
   }
 
   function syncComments() {
     if (global.BWComments && typeof global.BWComments.sync === "function") global.BWComments.sync();
+    consumePendingCommentToggle();
+  }
+
+  function bindCommentToggleQueue() {
+    if (CMT_TOGGLE_BOUND) return;
+    CMT_TOGGLE_BOUND = true;
+    document.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest("#bwCmtToggle") : null;
+      if (!btn) return;
+      if (global.BWComments && typeof global.BWComments.toggleMode === "function") return;
+      e.preventDefault();
+      e.stopPropagation();
+      PENDING_CMT_TOGGLE = true;
+    }, true);
   }
 
   function loadComments() {
+    bindCommentToggleQueue();
     if (global.BWComments) {
       syncComments();
       return;
@@ -813,6 +851,11 @@
     s.src = commentsSrc();
     s.setAttribute("data-bw-comments", "1");
     s.onload = function () { syncComments(); };
+    s.onerror = function () {
+      try {
+        s.src = assetBase() + "shared/badminton-comments.js";
+      } catch (e) {}
+    };
     document.head.appendChild(s);
   }
 

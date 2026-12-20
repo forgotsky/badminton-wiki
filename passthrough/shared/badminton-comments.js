@@ -341,10 +341,11 @@
     root.id = "bwCmtRoot";
     root.setAttribute("data-bw-cmt-ui", "1");
     root.innerHTML =
+      '<div class="bw-cmt-overlay" id="bwCmtOverlay" hidden></div>' +
       '<div class="bw-cmt-banner" id="bwCmtBanner" hidden>' +
-        '<span class="bw-cmt-banner-text">评论模式：点页面任意位置插图钉</span>' +
-        '<button type="button" class="bw-cmt-banner-btn" id="bwCmtOpenList">查看列表</button>' +
-        '<button type="button" class="bw-cmt-banner-btn" id="bwCmtExitMode">退出评论模式</button>' +
+        '<span class="bw-cmt-banner-text">📌 评论模式已开启 · 页面按钮已锁定，点任意位置插钉提意见</span>' +
+        '<button type="button" class="bw-cmt-banner-btn" id="bwCmtOpenList">查看/提交意见 (0)</button>' +
+        '<button type="button" class="bw-cmt-banner-btn" id="bwCmtExitMode">退出评论</button>' +
       "</div>" +
       '<div class="bw-cmt-layer" id="bwCmtLayer"></div>' +
       '<div class="bw-cmt-pop" id="bwCmtPop" hidden></div>' +
@@ -368,6 +369,7 @@
         "</div>" +
       "</aside>";
     document.body.appendChild(root);
+    $("bwCmtOverlay").addEventListener("click", onOverlayClick, true);
     $("bwCmtOpenList").onclick = function (e) { e.preventDefault(); openDrawer(); };
     $("bwCmtExitMode").onclick = function (e) { e.preventDefault(); exitMode(); };
     $("bwCmtDrawerClose").onclick = closeDrawer;
@@ -390,24 +392,35 @@
     return root;
   }
 
-  function bindToggle() {
+  function updateToggleChrome() {
     var btn = $("bwCmtToggle");
     if (!btn) return;
-    btn.onclick = function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!isAdmin()) return;
-      if (MODE) openDrawer();
-      else enterMode();
-    };
+    var n = openComments(readStore()).length;
+    btn.classList.toggle("on", !!MODE);
+    btn.setAttribute("aria-pressed", MODE ? "true" : "false");
+    btn.innerHTML = (MODE ? "📌 评论中" : "💬 评论") +
+      '<span class="bw-cmt-badge" id="bwCmtBadge"' + (n > 0 ? "" : " hidden") + ">" + n + "</span>";
+    var listBtn = $("bwCmtOpenList");
+    if (listBtn) listBtn.textContent = "查看/提交意见 (" + n + ")";
+  }
+
+  function toggleMode() {
+    if (!isAdmin()) return;
+    if (MODE) exitMode();
+    else enterMode();
+  }
+
+  function onToggleClick(e) {
+    var btn = e.target && e.target.closest ? e.target.closest("#bwCmtToggle") : null;
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    toggleMode();
   }
 
   function updateBadge() {
-    var badge = $("bwCmtBadge");
-    if (!badge) return;
-    var n = openComments(readStore()).length;
-    badge.textContent = String(n);
-    badge.hidden = n <= 0;
+    updateToggleChrome();
   }
 
   function setRootVisible(on) {
@@ -417,14 +430,24 @@
     root.style.display = on ? "" : "none";
   }
 
+  function setOverlayVisible(on) {
+    var overlay = $("bwCmtOverlay");
+    if (!overlay) return;
+    overlay.hidden = !on;
+    overlay.style.pointerEvents = on ? "auto" : "none";
+  }
+
   function enterMode() {
     if (!isAdmin()) return;
     MODE = true;
     document.body.classList.add("bw-cmt-mode");
     var banner = $("bwCmtBanner");
     if (banner) banner.hidden = false;
+    setOverlayVisible(true);
     placeBanner();
+    updateToggleChrome();
     closePop();
+    toast("已进入评论模式，直接点页面任意位置插钉提意见");
   }
 
   function exitMode() {
@@ -432,6 +455,8 @@
     document.body.classList.remove("bw-cmt-mode");
     var banner = $("bwCmtBanner");
     if (banner) banner.hidden = true;
+    setOverlayVisible(false);
+    updateToggleChrome();
     if (DRAFT) {
       DRAFT = null;
       closePop();
@@ -548,6 +573,7 @@
         escapeHtml(comment.note || "") + "</textarea>";
       html += '<div class="bw-cmt-pop-actions">' +
         '<button type="button" class="bw-btn" data-act="cancel">取消</button>' +
+        '<button type="button" class="bw-btn" data-act="save-submit">保存并去提交</button>' +
         '<button type="button" class="bw-btn pri" data-act="save">保存</button></div>';
     } else {
       html += '<p class="bw-cmt-note">' + escapeHtml(comment.note || "") + "</p>";
@@ -570,7 +596,7 @@
         renderPins();
         return;
       }
-      if (act === "save") {
+      if (act === "save" || act === "save-submit") {
         var note = (($("bwCmtNote") && $("bwCmtNote").value) || "").trim();
         if (!note) {
           toast("请先写下意见");
@@ -583,8 +609,14 @@
         EDITING = false;
         ACTIVE_ID = comment.id;
         renderAll();
-        openPin(comment.id);
-        toast("已保存评论 #" + comment.num);
+        if (act === "save-submit") {
+          closePop();
+          openDrawer();
+          toast("已保存评论 #" + comment.num + "，可提交意见");
+        } else {
+          openPin(comment.id);
+          toast("已保存评论 #" + comment.num);
+        }
         return;
       }
       if (act === "edit") {
@@ -619,21 +651,43 @@
     renderPop();
   }
 
-  function dropPin(ev) {
-    var target = ev.target;
-    if (!target || target.closest("[data-bw-cmt-ui], .bw-cmt-pin, .bw-topbar, .bw-tabbar, .bw-seg-tabs, .bw-modal, .bw-lightbox, .bar")) {
-      return false;
-    }
-    var size = docSize();
+  function eventPagePoint(ev) {
     var x = ev.pageX;
     var y = ev.pageY;
     if (x == null || y == null) {
-      var t = ev.changedTouches && ev.changedTouches[0];
+      var t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]);
       if (t) {
         x = t.pageX;
         y = t.pageY;
+      } else {
+        x = (ev.clientX || 0) + (window.scrollX || window.pageXOffset || 0);
+        y = (ev.clientY || 0) + (window.scrollY || window.pageYOffset || 0);
       }
     }
+    return { x: x, y: y };
+  }
+
+  function underlyingFromPoint(ev) {
+    var overlay = $("bwCmtOverlay");
+    var prev = overlay ? overlay.style.pointerEvents : "";
+    if (overlay) overlay.style.pointerEvents = "none";
+    var under = document.elementFromPoint(ev.clientX, ev.clientY);
+    if (overlay) overlay.style.pointerEvents = prev || "auto";
+    if (under && under.closest && under.closest("#bwCmtOverlay, #bwCmtRoot, .bw-cmt-pin, #bwCmtToggle, .bw-topbar-actions")) {
+      return under;
+    }
+    return under;
+  }
+
+  function dropPin(ev, forcedTarget) {
+    var target = forcedTarget || ev.target;
+    if (!target) return false;
+    if (target.closest && target.closest("#bwCmtBanner, #bwCmtPop, #bwCmtDrawer, #bwCmtMask, .bw-cmt-pin, #bwCmtToggle, .bw-topbar-actions")) {
+      return false;
+    }
+    var size = docSize();
+    var pt = eventPagePoint(ev);
+    var el = target.nodeType === 1 ? target : target.parentElement;
     var list = readStore();
     DRAFT = {
       id: uid(),
@@ -641,11 +695,11 @@
       page: pageKey(),
       tab: currentTab(),
       viewport: viewportLabel(),
-      xPct: Math.round((x / size.w) * 10000) / 100,
-      yPx: Math.round(y),
-      yPct: Math.round((y / size.h) * 10000) / 100,
-      selector: uniqueSelector(target.nodeType === 1 ? target : target.parentElement),
-      elementText: snippetOf(target.nodeType === 1 ? target : target.parentElement),
+      xPct: Math.round((pt.x / size.w) * 10000) / 100,
+      yPx: Math.round(pt.y),
+      yPct: Math.round((pt.y / size.h) * 10000) / 100,
+      selector: uniqueSelector(el),
+      elementText: snippetOf(el),
       note: "",
       status: "open",
       createdAt: new Date().toISOString()
@@ -655,6 +709,17 @@
     renderPins();
     renderPop();
     return true;
+  }
+
+  function onOverlayClick(ev) {
+    if (!isAdmin() || !MODE) return;
+    if (ev._bwCmtHandled) return;
+    ev._bwCmtHandled = true;
+    ev.preventDefault();
+    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    else ev.stopPropagation();
+    var under = underlyingFromPoint(ev);
+    dropPin(ev, under || document.body);
   }
 
   function filteredComments() {
@@ -790,10 +855,9 @@
 
   function onDocClick(ev) {
     if (!isAdmin() || !MODE) return;
-    if (ev.target.closest("[data-bw-cmt-ui], .bw-cmt-pin, #bwCmtToggle, .bw-topbar, .bw-tabbar, .bw-seg-tabs, .bw-modal, .bw-lightbox")) return;
+    if (ev.target.closest && ev.target.closest("#bwCmtBanner, #bwCmtPop, #bwCmtDrawer, #bwCmtMask, .bw-cmt-pin, #bwCmtToggle, .bw-topbar-actions, #bwCmtOverlay")) return;
     ev.preventDefault();
     ev.stopPropagation();
-    dropPin(ev);
   }
 
   function onKey(ev) {
@@ -822,6 +886,7 @@
   function bindOnce() {
     if (BOUND) return;
     BOUND = true;
+    document.addEventListener("click", onToggleClick, true);
     document.addEventListener("click", onDocClick, true);
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", function () {
@@ -847,7 +912,6 @@
     if (typeof document === "undefined") return;
     bindOnce();
     ensureRoot();
-    bindToggle();
     var admin = isAdmin();
     setRootVisible(admin);
     document.body.classList.toggle("bw-cmt-admin", admin);
@@ -862,7 +926,10 @@
       document.body.classList.add("bw-cmt-mode");
       var banner = $("bwCmtBanner");
       if (banner) banner.hidden = false;
+      setOverlayVisible(true);
       placeBanner();
+    } else {
+      setOverlayVisible(false);
     }
     renderAll();
     consumeFocus();
@@ -882,6 +949,7 @@
     uniqueSelector: uniqueSelector,
     enterMode: enterMode,
     exitMode: exitMode,
+    toggleMode: toggleMode,
     openDrawer: openDrawer,
     lastIssueUrl: "",
     lastMarkdown: ""

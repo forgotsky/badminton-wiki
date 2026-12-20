@@ -931,7 +931,8 @@ async function runViewport(browser, origin, viewport) {
         /羽毛球入门百科3件套/.test(progress) &&
         /打印页面/.test(progress) &&
         /复制链接/.test(progress) &&
-        /管理员图钉评论系统/.test(progress),
+        /管理员图钉评论系统/.test(progress) &&
+        /评论模式按钮锁定与入口修复/.test(progress),
     )
 
     const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
@@ -1000,23 +1001,47 @@ async function runViewport(browser, origin, viewport) {
       !overlapAdmin,
     )
 
+    await page.evaluate(() => {
+      location.hash = "tab=archive"
+    })
+    await sleep(200)
+    await page.evaluate(() => {
+      location.hash = "tab=novice"
+    })
+    await sleep(250)
     await page.click("#bwCmtToggle")
     await sleep(150)
     const banner = await text(page, "#bwCmtBanner")
-    const modeOn = await page.evaluate(() => document.body.classList.contains("bw-cmt-mode"))
+    const toggleLabel = await text(page, "#bwCmtToggle")
+    const modeState = await page.evaluate(() => ({
+      mode: document.body.classList.contains("bw-cmt-mode"),
+      overlay: !!document.getElementById("bwCmtOverlay") && !document.getElementById("bwCmtOverlay").hidden,
+      banner: !!document.getElementById("bwCmtBanner") && !document.getElementById("bwCmtBanner").hidden,
+    }))
     assertCase(
       "管理员图钉评论",
       "进入评论模式",
-      "点击「💬 评论」",
-      "出现评论模式横幅",
-      banner,
-      modeOn && /评论模式：点页面任意位置插图钉/.test(banner) && /查看列表/.test(banner) && /退出评论模式/.test(banner),
+      "切换 Tab 触发 hashchange / mountNav 后再点「💬 评论」",
+      "按钮变为评论中，横幅与捕获层出现",
+      `${toggleLabel} | ${banner} | ${JSON.stringify(modeState)}`,
+      modeState.mode &&
+        modeState.overlay &&
+        modeState.banner &&
+        /评论中/.test(toggleLabel) &&
+        /评论模式已开启/.test(banner) &&
+        /查看\/提交意见/.test(banner) &&
+        /退出评论/.test(banner),
     )
 
+    const beforeUrl = page.url()
     await page.waitForSelector("#bwExportNovicePdf", { timeout: 8000 })
     await page.$eval("#bwExportNovicePdf", (el) => el.scrollIntoView({ block: "center" }))
     await sleep(80)
-    await page.click("#bwExportNovicePdf")
+    const pdfBox = await page.$eval("#bwExportNovicePdf", (el) => {
+      const r = el.getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    })
+    await page.mouse.click(pdfBox.x, pdfBox.y)
     await page.waitForSelector("#bwCmtNote", { timeout: 8000 })
     const pinLabel = await text(page, ".bw-cmt-pin")
     await page.click("#bwCmtNote")
@@ -1041,8 +1066,41 @@ async function runViewport(browser, origin, viewport) {
       "评论模式点击导出 PDF 按钮并保存",
       "localStorage 写入 selector / elementText / xPct / yPx / viewport",
       JSON.stringify(first).slice(0, 240),
-      pinOk && /#1/.test(pinLabel),
+      pinOk && /#1/.test(pinLabel) && page.url() === beforeUrl && /bwExportNovicePdf/.test(first.selector || ""),
     )
+
+    await page.click('#bwCmtPop [data-act="close"]')
+    await sleep(80)
+    const tabBox = await page.evaluate(() => {
+      const tabs = Array.from(document.querySelectorAll('.bw-seg-tabs a[data-tab="archive"], .bw-tabbar a[data-tab="archive"]'))
+      const tab = tabs.find((el) => {
+        const r = el.getBoundingClientRect()
+        const s = getComputedStyle(el)
+        return s.display !== "none" && r.width > 2 && r.height > 2
+      })
+      if (!tab) return null
+      const r = tab.getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, href: tab.getAttribute("href") || "" }
+    })
+    if (tabBox) {
+      await page.mouse.click(tabBox.x, tabBox.y)
+      await sleep(150)
+    }
+    const afterTabClick = await page.evaluate(() => ({
+      hash: location.hash,
+      pop: !!document.getElementById("bwCmtNote"),
+      selector: (window.BWComments && document.querySelector(".bw-cmt-pin.draft")) ? "draft" : "",
+    }))
+    assertCase(
+      "管理员图钉评论",
+      "评论模式锁定页面按钮",
+      "评论模式点击底部/顶部 Tab，不跳转并打开意见框",
+      "仍停在新手资料，弹出评论输入框",
+      JSON.stringify(afterTabClick),
+      /tab=novice/.test(afterTabClick.hash) && afterTabClick.pop,
+    )
+    await page.click('#bwCmtPop [data-act="cancel"]')
+    await sleep(80)
 
     await page.reload({ waitUntil: "networkidle0" })
     await page.waitForFunction(() => window.BWComments && document.querySelector(".bw-cmt-pin"), { timeout: 8000 })
@@ -1072,9 +1130,12 @@ async function runViewport(browser, origin, viewport) {
       /导出按钮再醒目一点/.test(drawerText),
     )
 
-    await page.click("#bwCmtDrawerClose")
+    await page.$eval("#bwCmtDrawerClose", (el) => el.click())
     await sleep(80)
-    await page.click(".bw-cmt-pin")
+    await page.$eval(".bw-cmt-pin", (el) => {
+      el.scrollIntoView({ block: "center", inline: "nearest" })
+      el.click()
+    })
     await page.waitForSelector('#bwCmtPop [data-act="toggle"]', { timeout: 8000 })
     await page.click('#bwCmtPop [data-act="toggle"]')
     await sleep(150)
@@ -1090,8 +1151,10 @@ async function runViewport(browser, origin, viewport) {
         return null
       }
     })
-    await page.click("#bwCmtToggle")
-    await sleep(80)
+    if (!(await page.evaluate(() => document.body.classList.contains("bw-cmt-mode")))) {
+      await page.click("#bwCmtToggle")
+      await sleep(80)
+    }
     if (!(await visible(page, "#bwCmtDrawer"))) await page.click("#bwCmtOpenList")
     await page.waitForSelector("#bwCmtCopy", { timeout: 8000 })
     const md = await page.evaluate(() => window.BWComments.buildMarkdown(window.BWComments.readStore()))
@@ -1150,7 +1213,26 @@ async function runViewport(browser, origin, viewport) {
     const afterDelete = await page.evaluate(() => JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]").length)
     assertCase("管理员图钉评论", "删除图钉", "打开图钉并删除", "localStorage 清空该条", "n=" + afterDelete, afterDelete === 0)
 
-    const pages = ["/", "/hub/", "/player-cards/", "/photo-gallery/", "/planD-demo/", "/nanbeidazhan/", "/ab-tournament/"]
+    await page.click("#bwCmtToggle")
+    await sleep(120)
+    const exited = await page.evaluate(() => ({
+      mode: document.body.classList.contains("bw-cmt-mode"),
+      overlayHidden: !document.getElementById("bwCmtOverlay") || document.getElementById("bwCmtOverlay").hidden,
+      label: (document.getElementById("bwCmtToggle") || {}).innerText || "",
+    }))
+    const pdfHrefBefore = page.url()
+    await page.click("#bwExportNovicePdf")
+    await sleep(200)
+    assertCase(
+      "管理员图钉评论",
+      "再次点击退出评论模式",
+      "评论模式中再点「评论中」或退出后恢复普通点击",
+      "退出后捕获层消失，下载按钮可再次点击",
+      JSON.stringify(exited) + " url=" + page.url(),
+      !exited.mode && exited.overlayHidden && /评论/.test(exited.label) && page.url() === pdfHrefBefore,
+    )
+
+    const pages = ["/", "/hub/", "/hub/?v=26", "/hub/#tab=archive", "/player-cards/", "/photo-gallery/", "/planD-demo/", "/nanbeidazhan/", "/ab-tournament/"]
     for (const pathName of pages) {
       await goto(page, origin, pathName)
       await page.waitForFunction(() => window.BWComments && document.body.classList.contains("bw-admin"), { timeout: 8000 })
