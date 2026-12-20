@@ -1370,10 +1370,13 @@ body.bw-cmt-mode .bw-toast { z-index: 9999; }
   right: 0;
   z-index: 9990;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 6px;
+  padding: 6px 10px;
+  min-height: 40px;
+  max-height: 52px;
+  box-sizing: border-box;
   background: #dcfce7;
   color: #14532d;
   border-bottom: 1px solid #bbf7d0;
@@ -1381,7 +1384,12 @@ body.bw-cmt-mode .bw-toast { z-index: 9999; }
   font-size: 13px;
 }
 .bw-cmt-banner[hidden] { display: none !important; }
-.bw-cmt-banner-text { flex: 1 1 160px; font-weight: 700; }
+.bw-cmt-banner-text { flex: 1 1 auto; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bw-cmt-banner-long { display: none; }
+@media (min-width: 641px) {
+  .bw-cmt-banner-short { display: none; }
+  .bw-cmt-banner-long { display: inline; }
+}
 .bw-cmt-banner-btn {
   border: 1px solid #86efac;
   background: #fff;
@@ -1433,6 +1441,17 @@ body.bw-cmt-mode .bw-toast { z-index: 9999; }
   z-index: 9992;
   width: min(280px, calc(100vw - 16px));
 }
+@media (max-width: 640px) {
+  .bw-cmt-pop,
+  .bw-cmt-pop.bw-cmt-pop-dock {
+    left: 12px !important;
+    right: 12px !important;
+    top: calc(var(--bw-topbar-h, 48px) + 52px) !important;
+    width: auto;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+}
 .bw-cmt-pop[hidden] { display: none !important; }
 .bw-cmt-pop-card {
   background: #fff;
@@ -1460,17 +1479,11 @@ body.bw-cmt-mode .bw-toast { z-index: 9999; }
 }
 .bw-cmt-meta {
   margin: 0 0 8px;
-  color: var(--bw-muted);
-  font-size: 12px;
+  color: #14532d;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1.4;
 }
-.bw-cmt-meta code {
-  display: block;
-  color: #14532d;
-  font-size: 11px;
-  word-break: break-all;
-}
-.bw-cmt-meta span { display: block; margin-top: 2px; }
 .bw-cmt-pop textarea {
   width: 100%;
   min-height: 72px;
@@ -1485,10 +1498,18 @@ body.bw-cmt-mode .bw-toast { z-index: 9999; }
 .bw-cmt-note { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
 .bw-cmt-pop-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 8px;
+  justify-content: stretch;
   margin-top: 8px;
+}
+.bw-cmt-pop-actions .bw-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+  white-space: nowrap;
+  font-size: 13px;
 }
 .bw-cmt-drawer-mask {
   position: fixed;
