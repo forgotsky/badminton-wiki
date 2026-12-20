@@ -184,7 +184,14 @@
     return (m && TOOL_TITLES[m[1]]) ? m[1] : "";
   }
 
+  function onAdminTab() {
+    var hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    if (/(?:^|&)tab=admin(?:&|$)/.test(hash)) return true;
+    return !!(window.BWRole && typeof BWRole.currentTab === "function" && BWRole.currentTab() === "admin");
+  }
+
   function setToolHash(tool) {
+    if (!onAdminTab()) return;
     var next = tool ? "#tab=admin&tool=" + tool : "#tab=admin";
     if (history.replaceState) history.replaceState(null, "", next);
     else location.hash = next;
@@ -248,6 +255,7 @@
       else showAdminHome();
     });
     var tool = currentTool();
+    if (!onAdminTab()) return;
     if (tool) showAdminTool(tool);
     else showAdminHome();
   }

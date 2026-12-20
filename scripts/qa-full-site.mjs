@@ -937,6 +937,7 @@ async function runViewport(browser, origin, viewport) {
     await enableAdmin(page, origin)
     await page.evaluate(() => localStorage.removeItem("yyjf_admin_comments_v1"))
     await goto(page, origin, "/hub/#tab=novice")
+    await page.reload({ waitUntil: "networkidle0" })
     await page.waitForFunction(() => window.BWComments && document.getElementById("bwCmtToggle"), { timeout: 8000 })
     const adminToggleVisible = await visible(page, "#bwCmtToggle")
     assertCase("管理员图钉评论", "管理员看到评论入口", "写入管理员角色后刷新", "显示「💬 评论」", String(adminToggleVisible), adminToggleVisible)
@@ -1012,8 +1013,8 @@ async function runViewport(browser, origin, viewport) {
       pinOk && /#1/.test(pinLabel),
     )
 
-    await goto(page, origin, "/hub/#tab=novice")
-    await page.waitForFunction(() => window.BWComments, { timeout: 8000 })
+    await page.reload({ waitUntil: "networkidle0" })
+    await page.waitForFunction(() => window.BWComments && document.querySelector(".bw-cmt-pin"), { timeout: 8000 })
     await sleep(200)
     const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]"))
     const pinAfterReload = await page.$(".bw-cmt-pin")
@@ -1104,9 +1105,14 @@ async function runViewport(browser, origin, viewport) {
       issueOk,
     )
 
-    if (await visible(page, "#bwCmtDrawer")) await page.click("#bwCmtDrawerClose")
+    if (await visible(page, "#bwCmtDrawer")) {
+      await page.$eval("#bwCmtDrawerClose", (el) => el.click())
+    }
     await sleep(80)
-    await page.click(".bw-cmt-pin")
+    await page.$eval(".bw-cmt-pin", (el) => {
+      el.scrollIntoView({ block: "center", inline: "nearest" })
+      el.click()
+    })
     await page.waitForSelector('#bwCmtPop [data-act="delete"]', { timeout: 8000 })
     await page.click('#bwCmtPop [data-act="delete"]')
     await sleep(150)
