@@ -899,7 +899,8 @@ async function runViewport(browser, origin, viewport) {
         /P0/.test(progress) &&
         /PR #22/.test(progress) &&
         /PR #23/.test(progress) &&
-        /PDF 导出修复与全站 QA/.test(progress),
+        /PDF 导出修复与全站 QA/.test(progress) &&
+        /管理员图钉评论系统/.test(progress),
     )
 
     const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
@@ -908,7 +909,259 @@ async function runViewport(browser, origin, viewport) {
 
   // Dual-end album sync is asserted in the same browser context as the admin upload above.
 
-  // ---------- 7. Quartz home ----------
+  // ---------- 7. Admin pin comments ----------
+  await withPage(browser, viewport, async (page, errors) => {
+    await goto(page, origin, "/hub/#tab=novice")
+    await page.waitForSelector("#bwRoleBtn", { timeout: 8000 })
+    const playerToggle = await page.$("#bwCmtToggle")
+    const playerRootHidden = await page.evaluate(() => {
+      const root = document.getElementById("bwCmtRoot")
+      const pin = document.querySelector(".bw-cmt-pin")
+      const toggle = document.getElementById("bwCmtToggle")
+      const hidden = (el) => {
+        if (!el) return true
+        const s = getComputedStyle(el)
+        return s.display === "none" || s.visibility === "hidden" || el.hidden
+      }
+      return hidden(toggle) && hidden(root) && hidden(pin)
+    })
+    assertCase(
+      "管理员图钉评论",
+      "球友视图完全隐藏",
+      "未登录管理员时打开新手资料页",
+      "评论按钮、图钉与评论层均不可见",
+      `toggle=${!!playerToggle} hidden=${playerRootHidden}`,
+      !playerToggle && playerRootHidden,
+    )
+
+    await enableAdmin(page, origin)
+    await page.evaluate(() => localStorage.removeItem("yyjf_admin_comments_v1"))
+    await goto(page, origin, "/hub/#tab=novice")
+    await page.waitForFunction(() => window.BWComments && document.getElementById("bwCmtToggle"), { timeout: 8000 })
+    const adminToggleVisible = await visible(page, "#bwCmtToggle")
+    assertCase("管理员图钉评论", "管理员看到评论入口", "写入管理员角色后刷新", "显示「💬 评论」", String(adminToggleVisible), adminToggleVisible)
+
+    const overlapAdmin = await page.evaluate(() => {
+      const sels = ["#bwCmtToggle", "#bwRoleBtn", ".bw-tabbar", ".bar"]
+      const boxes = sels
+        .map((sel) => {
+          const el = document.querySelector(sel)
+          if (!el) return null
+          const s = getComputedStyle(el)
+          const r = el.getBoundingClientRect()
+          if (s.display === "none" || r.width < 2 || r.height < 2) return null
+          return { sel, left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+        })
+        .filter(Boolean)
+      const hit = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom)
+      const toggle = boxes.find((b) => b.sel === "#bwCmtToggle")
+      const others = boxes.filter((b) => b.sel !== "#bwCmtToggle" && b.sel !== "#bwRoleBtn")
+      const clash = others.find((b) => toggle && hit(toggle, b))
+      return clash ? clash.sel : ""
+    })
+    assertCase(
+      "管理员图钉评论",
+      "评论入口不遮挡底栏",
+      "测量评论按钮与 TabBar / .bar",
+      "无重叠",
+      overlapAdmin || "无重叠",
+      !overlapAdmin,
+    )
+
+    await page.click("#bwCmtToggle")
+    await sleep(150)
+    const banner = await text(page, "#bwCmtBanner")
+    const modeOn = await page.evaluate(() => document.body.classList.contains("bw-cmt-mode"))
+    assertCase(
+      "管理员图钉评论",
+      "进入评论模式",
+      "点击「💬 评论」",
+      "出现评论模式横幅",
+      banner,
+      modeOn && /评论模式：点页面任意位置插图钉/.test(banner) && /查看列表/.test(banner) && /退出评论模式/.test(banner),
+    )
+
+    await page.waitForSelector("#bwExportNovicePdf", { timeout: 8000 })
+    await page.$eval("#bwExportNovicePdf", (el) => el.scrollIntoView({ block: "center" }))
+    await sleep(80)
+    await page.click("#bwExportNovicePdf")
+    await page.waitForSelector("#bwCmtNote", { timeout: 8000 })
+    const pinLabel = await text(page, ".bw-cmt-pin")
+    await page.click("#bwCmtNote")
+    await page.type("#bwCmtNote", "导出按钮再醒目一点")
+    await page.click('#bwCmtPop [data-act="save"]')
+    await sleep(200)
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]"))
+    const first = stored[0] || {}
+    const pinOk =
+      stored.length === 1 &&
+      first.num === 1 &&
+      first.selector &&
+      first.elementText &&
+      typeof first.xPct === "number" &&
+      typeof first.yPx === "number" &&
+      /^\d+x\d+$/.test(first.viewport || "") &&
+      /导出按钮再醒目一点/.test(first.note || "") &&
+      /#tab=novice/.test(first.page || "")
+    assertCase(
+      "管理员图钉评论",
+      "点击页面插下图钉 #1",
+      "评论模式点击导出 PDF 按钮并保存",
+      "localStorage 写入 selector / elementText / xPct / yPx / viewport",
+      JSON.stringify(first).slice(0, 240),
+      pinOk && /#1/.test(pinLabel),
+    )
+
+    await goto(page, origin, "/hub/#tab=novice")
+    await page.waitForFunction(() => window.BWComments, { timeout: 8000 })
+    await sleep(200)
+    const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]"))
+    const pinAfterReload = await page.$(".bw-cmt-pin")
+    assertCase(
+      "管理员图钉评论",
+      "刷新后图钉仍在",
+      "保存后重新打开同一页",
+      "localStorage 与页面图钉都还在",
+      `n=${persisted.length} pin=${!!pinAfterReload}`,
+      persisted.length === 1 && !!pinAfterReload,
+    )
+
+    await page.click("#bwCmtToggle")
+    await sleep(100)
+    await page.click("#bwCmtOpenList")
+    await page.waitForSelector("#bwCmtDrawer:not([hidden])", { timeout: 8000 })
+    const drawerText = await text(page, "#bwCmtDrawer")
+    assertCase(
+      "管理员图钉评论",
+      "评论列表列出意见",
+      "打开查看列表",
+      "抽屉显示刚保存的意见",
+      drawerText.replace(/\s+/g, " ").slice(0, 160),
+      /导出按钮再醒目一点/.test(drawerText),
+    )
+
+    await page.click("#bwCmtDrawerClose")
+    await sleep(80)
+    await page.click(".bw-cmt-pin")
+    await page.waitForSelector('#bwCmtPop [data-act="toggle"]', { timeout: 8000 })
+    await page.click('#bwCmtPop [data-act="toggle"]')
+    await sleep(150)
+    const resolved = await page.evaluate(() => JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]")[0]?.status)
+    assertCase("管理员图钉评论", "标记已解决", "打开图钉并点标记已解决", "status=resolved", String(resolved), resolved === "resolved")
+    await page.click('#bwCmtPop [data-act="toggle"]')
+    await sleep(120)
+
+    await page.evaluate(() => {
+      window.__bwOpened = []
+      window.open = (url) => {
+        window.__bwOpened.push(String(url || ""))
+        return null
+      }
+    })
+    await page.click("#bwCmtToggle")
+    await sleep(80)
+    if (!(await visible(page, "#bwCmtDrawer"))) await page.click("#bwCmtOpenList")
+    await page.waitForSelector("#bwCmtCopy", { timeout: 8000 })
+    const md = await page.evaluate(() => window.BWComments.buildMarkdown(window.BWComments.readStore()))
+    const issueUrl = await page.evaluate(() => window.BWComments.buildIssueUrl(window.BWComments.readStore()))
+    await page.click("#bwCmtCopy")
+    await sleep(200)
+    const toastCopy = await text(page, "#bwToast")
+    assertCase(
+      "管理员图钉评论",
+      "一键复制给贲",
+      "生成结构化 Markdown 并复制",
+      "Markdown 含意见、selector，toast 提示已复制",
+      `${toastCopy} | ${md.slice(0, 80)}`,
+      /导出按钮再醒目一点/.test(md) &&
+        /#bwExportNovicePdf|#bwExportNovicePdf|selector/.test(md) &&
+        /```json/.test(md) &&
+        /已复制 1 条意见，直接粘贴发给 贲 即可/.test(toastCopy),
+    )
+
+    await page.click("#bwCmtSubmitGh")
+    await sleep(200)
+    const opened = await page.evaluate(() => (window.__bwOpened && window.__bwOpened[0]) || window.BWComments.lastIssueUrl || "")
+    let issueOk = false
+    try {
+      const parsed = new URL(opened || issueUrl)
+      issueOk =
+        parsed.origin + parsed.pathname === "https://github.com/forgotsky/badminton-wiki/issues/new" &&
+        /^\[页面意见\]/.test(parsed.searchParams.get("title") || "") &&
+        parsed.searchParams.get("labels") === "ui-feedback" &&
+        parsed.searchParams.get("assignees") === "forgotsky" &&
+        /导出按钮再醒目一点/.test(parsed.searchParams.get("body") || "") &&
+        /#bwExportNovicePdf/.test(parsed.searchParams.get("body") || "")
+    } catch {
+      issueOk = false
+    }
+    assertCase(
+      "管理员图钉评论",
+      "提交到 GitHub 意见单",
+      "点击主按钮生成 issues/new 预填链接",
+      "URL 含 [页面意见]、ui-feedback、assignees=forgotsky 与图钉详情",
+      (opened || issueUrl).slice(0, 180),
+      issueOk,
+    )
+
+    if (await visible(page, "#bwCmtDrawer")) await page.click("#bwCmtDrawerClose")
+    await sleep(80)
+    await page.click(".bw-cmt-pin")
+    await page.waitForSelector('#bwCmtPop [data-act="delete"]', { timeout: 8000 })
+    await page.click('#bwCmtPop [data-act="delete"]')
+    await sleep(150)
+    const afterDelete = await page.evaluate(() => JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]").length)
+    assertCase("管理员图钉评论", "删除图钉", "打开图钉并删除", "localStorage 清空该条", "n=" + afterDelete, afterDelete === 0)
+
+    const pages = ["/", "/hub/", "/player-cards/", "/photo-gallery/", "/planD-demo/", "/nanbeidazhan/", "/ab-tournament/"]
+    for (const pathName of pages) {
+      await goto(page, origin, pathName)
+      await page.waitForFunction(() => window.BWComments && document.body.classList.contains("bw-admin"), { timeout: 8000 })
+      const ready = await page.evaluate(() => !!document.getElementById("bwCmtToggle") && !!window.BWComments.buildIssueUrl)
+      assertCase("管理员图钉评论", `全站注入 ${pathName}`, `管理员打开 ${pathName}`, "评论脚本与入口可用", String(ready), ready)
+    }
+
+    const cons = errors.filter((e) => !/favicon|plausible|Download the React/i.test(e))
+    assertCase("管理员图钉评论", "评论流程无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
+  })
+
+  if (viewport.width === 390) {
+    await withPage(browser, { name: "mobile-sm", width: 375, height: 667, isMobile: true, hasTouch: true }, async (page) => {
+      currentViewport = "mobile-sm 375×667"
+      await enableAdmin(page, origin)
+      for (const pathName of ["/hub/#tab=novice", "/planD-demo/", "/nanbeidazhan/"]) {
+        await goto(page, origin, pathName)
+        await page.waitForFunction(() => document.getElementById("bwCmtToggle"), { timeout: 8000 })
+        const clash = await page.evaluate(() => {
+          const toggle = document.getElementById("bwCmtToggle")
+          if (!toggle) return "missing-toggle"
+          const tr = toggle.getBoundingClientRect()
+          const blockers = [".bw-tabbar", ".bar", "#bwRoleBtn"]
+          for (const sel of blockers) {
+            const el = document.querySelector(sel)
+            if (!el) continue
+            const s = getComputedStyle(el)
+            const r = el.getBoundingClientRect()
+            if (s.display === "none" || r.width < 2 || r.height < 2) continue
+            const hit = !(tr.right <= r.left || tr.left >= r.right || tr.bottom <= r.top || tr.top >= r.bottom)
+            if (hit) return sel
+          }
+          return ""
+        })
+        assertCase(
+          "管理员图钉评论",
+          `375×667 无遮挡 ${pathName}`,
+          "测量评论按钮与顶栏/底栏/控制条",
+          "无重叠",
+          clash || "无重叠",
+          !clash,
+        )
+      }
+      currentViewport = vp
+    })
+  }
+
+  // ---------- 8. Quartz home ----------
   await withPage(browser, viewport, async (page, errors) => {
     const res = await goto(page, origin, "/")
     assertCase("Quartz 百科首页", "首页 HTTP 200", "打开 /", "HTTP 200", res && res.status(), res && res.status() === 200)
