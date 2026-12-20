@@ -321,11 +321,21 @@
     });
     if (window.BWRole && BWRole.readAlbums) {
       var albums = BWRole.readAlbums() || {};
+      var seenSrc = {};
+      list.forEach(function (p) { if (p.src) seenSrc[p.src] = true; });
       Object.keys(albums).forEach(function (date) {
         var pack = albums[date] || {};
-        if (pack.pre) list.push({ id: "album-" + date + "-pre", date: date, cat: "pre", caption: "管理员上传 · 赛前大合影", file: date + "_album_pre.jpg", players: [], likes: s.likeBoost["album-" + date + "-pre"] || 0, src: pack.pre, builtin: false });
-        if (pack.podium) list.push({ id: "album-" + date + "-podium", date: date, cat: "podium", caption: "管理员上传 · 冠亚季殿合影", file: date + "_album_podium.jpg", players: [], likes: s.likeBoost["album-" + date + "-podium"] || 0, src: pack.podium, builtin: false });
+        if (pack.pre && !seenSrc[pack.pre]) {
+          seenSrc[pack.pre] = true;
+          list.push({ id: "album-" + date + "-pre", date: date, cat: "pre", caption: "管理员上传 · 赛前大合影", file: date + "_album_pre.jpg", players: [], likes: s.likeBoost["album-" + date + "-pre"] || 0, src: pack.pre, builtin: false });
+        }
+        if (pack.podium && !seenSrc[pack.podium]) {
+          seenSrc[pack.podium] = true;
+          list.push({ id: "album-" + date + "-podium", date: date, cat: "podium", caption: "管理员上传 · 冠亚季殿合影", file: date + "_album_podium.jpg", players: [], likes: s.likeBoost["album-" + date + "-podium"] || 0, src: pack.podium, builtin: false });
+        }
         (pack.extras || []).forEach(function (src, i) {
+          if (!src || seenSrc[src]) return;
+          seenSrc[src] = true;
           var id = "album-" + date + "-ex" + i;
           list.push({ id: id, date: date, cat: "moment", caption: "管理员上传 · 精彩瞬间 " + (i + 1), file: date + "_album_ex" + i + ".jpg", players: [], likes: s.likeBoost[id] || 0, src: src, builtin: false });
         });
@@ -345,7 +355,7 @@
     } else if (state.filter === "hot") {
       list.sort(function (a, b) { return likeCount(b) - likeCount(a); });
     } else if (state.filter === "people") {
-      list = list.filter(function (p) { return p.cat === "people"; });
+      list = list.filter(function (p) { return p.cat === "people" || ((p.players || []).length > 0); });
     } else if (state.filter !== "all") {
       list = list.filter(function (p) { return p.cat === state.filter; });
     }
@@ -804,8 +814,7 @@
       var file = $("pgUpFile").files && $("pgUpFile").files[0];
       if (!file) { toast("请先选择一张照片"); return; }
       compress(file).then(function (src) {
-        persist(function (s) {
-          s.uploads.push({
+        var upload = {
             id: "up-" + Date.now(),
             date: state.date,
             cat: $("pgUpCat").value,
@@ -814,8 +823,11 @@
             players: parseTags($("pgUpTags").value),
             src: src,
             likes: 0
-          });
+          };
+        persist(function (s) {
+          s.uploads.push(upload);
         });
+        if (window.BWRole && BWRole.syncGalleryUploadToAlbums) BWRole.syncGalleryUploadToAlbums(upload);
         $("pgUpFile").value = "";
         renderGrid();
         toast("照片已写入本机相册");
@@ -823,6 +835,10 @@
     };
 
     document.addEventListener("bw-role-change", renderGrid);
+    document.addEventListener("yyjf-albums-change", renderGrid);
+    window.addEventListener("storage", function (e) {
+      if (e.key === "yyjf_match_albums_v1" || e.key === STORE_KEY) renderGrid();
+    });
   }
 
   function fallbackCopy(text) {

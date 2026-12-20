@@ -117,61 +117,113 @@
 
   <section class="bw-part bw-admin-only" data-part="admin" id="adminHub">
     <article class="bw-admin-desk" id="adminDesk">
-      <span class="bw-kicker">管理员</span>
-      <h1>管理员工作台</h1>
-      <p class="bw-lead">选玩法、共享报名名单、上传赛事相册、预览原始评分、补录性别、赛后录比分。本页只在浏览器里处理，不会直接改仓库文件。</p>
-
-      <h2>1. 选玩法 &amp; 传各玩法所需文件</h2>
-      <div class="bw-mode-switch" id="bwModeSwitch">
-        <a class="bw-btn" href="../planD-demo/#roster">无与伦比</a>
-        <a class="bw-btn" href="../nanbeidazhan/#roster">南北大战</a>
-        <a class="bw-btn" href="../ab-tournament/#roster">组内对抗赛</a>
-      </div>
-      <div class="bw-admin-inner">
-        <p>上传一次赛前报名 CSV，会保存到本机 <code>yyjf_shared_roster_csv</code>，三个玩法页都会自动载入。各页仍可单独再传一份覆盖。</p>
-        <textarea id="bwSharedRoster" placeholder="姓名,性别,固定搭档&#10;张三,男,&#10;李四,女,王五"></textarea>
-        <div class="bw-novice-actions">
-          <label class="bw-btn">上传共享名单 CSV<input id="bwSharedRosterFile" type="file" accept=".csv,.txt,text/csv,text/plain" hidden></label>
-          <button type="button" class="bw-btn pri" id="bwSharedRosterSave">保存为三赛制共享名单</button>
-          <button type="button" class="bw-btn" id="bwSharedRosterClear">清除共享名单</button>
+      <div id="bwAdminHome">
+        <span class="bw-kicker">管理员</span>
+        <h1>管理员工作台</h1>
+        <p class="bw-lead">点一张功能卡片，一次只处理一项工具。本页只在浏览器里处理，不会直接改仓库文件。</p>
+        <div class="bw-admin-grid" id="bwAdminGrid">
+          <button type="button" class="bw-admin-card" data-tool="roster">
+            <span class="ic" aria-hidden="true">📋</span>
+            <b>选玩法 &amp; 共享报名名单</b>
+            <span class="badge" id="bwCardRosterBadge">尚未保存共享名单</span>
+            <span class="go" aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="bw-admin-card" data-tool="album">
+            <span class="ic" aria-hidden="true">🖼️</span>
+            <b>赛事相册上传</b>
+            <span class="badge" id="bwCardAlbumBadge">待上传赛前 / 领奖合影</span>
+            <span class="go" aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="bw-admin-card" data-tool="scores">
+            <span class="ic" aria-hidden="true">📝</span>
+            <b>赛后比分录入与校验</b>
+            <span class="badge" id="bwCardScoreBadge">等待录入比分</span>
+            <span class="go" aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="bw-admin-card" data-tool="gender">
+            <span class="ic" aria-hidden="true">⚧</span>
+            <b>补录选手性别</b>
+            <span class="badge" id="bwCardGenderBadge">正在统计未知人数</span>
+            <span class="go" aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="bw-admin-card" data-tool="data">
+            <span class="ic" aria-hidden="true">📊</span>
+            <b>原始评分数据（1–6）</b>
+            <span class="badge" id="bwCardDataBadge">6 份资料可预览下载</span>
+            <span class="go" aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="bw-admin-card" data-tool="progress">
+            <span class="ic" aria-hidden="true">📈</span>
+            <b>迭代进度与更新日志</b>
+            <span class="badge" id="bwCardProgressBadge">Phase 2 进行中</span>
+            <span class="go" aria-hidden="true">→</span>
+          </button>
         </div>
-        <div class="bw-admin-msg" id="bwSharedRosterMsg">尚未保存共享名单。</div>
       </div>
 
-      <h2>2. 赛事相册集上传（即刻在赛事回顾页生效）</h2>
-      <p class="bw-lead"><a class="bw-btn pri" href="../photo-gallery/">打开赛事相册 Pro（含二维码海报与找自己）</a></p>
-      <div class="bw-recap-switch" id="bwAlbumDate">
-        <button type="button" data-d="2026-12-19" class="on">2026-12-19</button>
-        <button type="button" data-d="2026-12-12">2026-12-12</button>
-      </div>
-      <div class="bw-album-admin">
-        <article class="bw-album-card">
-          <h3>赛前大合影</h3>
-          <input type="file" id="bwAlbumPre" accept="image/*">
-          <div id="bwAlbumPrePrev"></div>
-          <button type="button" class="bw-btn" data-album-del="pre">删除 / 更换</button>
-        </article>
-        <article class="bw-album-card">
-          <h3>冠亚季殿合影</h3>
-          <input type="file" id="bwAlbumPodium" accept="image/*">
-          <div id="bwAlbumPodiumPrev"></div>
-          <button type="button" class="bw-btn" data-album-del="podium">删除 / 更换</button>
-        </article>
-        <article class="bw-album-card">
-          <h3>更多精彩瞬间（可选）</h3>
-          <input type="file" id="bwAlbumExtra" accept="image/*">
-          <div id="bwAlbumExtraPrev"></div>
-        </article>
-      </div>
-      <div class="bw-novice-actions">
-        <button type="button" class="bw-btn" id="bwAlbumExport">导出相册数据包 JSON</button>
-      </div>
-      <div class="bw-admin-msg" id="bwAlbumMsg">选择日期后上传照片。图片会压缩后写入本机相册，赛事回顾页立即显示。</div>
+      <div id="bwAdminWorkspace" hidden>
+        <div class="bw-admin-workhead">
+          <button type="button" class="bw-btn" id="bwAdminBack">← 返回工作台</button>
+          <h2 id="bwAdminWorkTitle">工具</h2>
+        </div>
 
-      <h2>3. 原始评分记录 · 补录性别 · 赛后录比分</h2>
-      <details class="bw-admin-drawer" open>
-        <summary>赛后录入新比赛比分</summary>
-        <div class="bw-admin-inner">
+        <div class="bw-admin-tool" data-tool="roster" hidden>
+          <p class="bw-lead">无与伦比 / 南北大战 / 组内对抗赛共用一份报名名单。一次上传 CSV，三赛制都会自动载入。</p>
+          <div class="bw-mode-switch" id="bwModeSwitch">
+            <a class="bw-btn" href="../planD-demo/#roster">无与伦比</a>
+            <a class="bw-btn" href="../nanbeidazhan/#roster">南北大战</a>
+            <a class="bw-btn" href="../ab-tournament/#roster">组内对抗赛</a>
+          </div>
+          <div class="bw-admin-inner">
+            <p>上传一次赛前报名 CSV，会保存到本机 <code>yyjf_shared_roster_csv</code>，三个玩法页都会自动载入。各页仍可单独再传一份覆盖。</p>
+            <textarea id="bwSharedRoster" placeholder="姓名,性别,固定搭档&#10;张三,男,&#10;李四,女,王五"></textarea>
+            <div class="bw-novice-actions">
+              <label class="bw-btn">上传共享名单 CSV<input id="bwSharedRosterFile" type="file" accept=".csv,.txt,text/csv,text/plain" hidden></label>
+              <button type="button" class="bw-btn pri" id="bwSharedRosterSave">保存为三赛制共享名单</button>
+              <button type="button" class="bw-btn" id="bwSharedRosterClear">清除共享名单</button>
+            </div>
+            <div class="bw-admin-msg" id="bwSharedRosterMsg">尚未保存共享名单。</div>
+          </div>
+        </div>
+
+        <div class="bw-admin-tool" data-tool="album" hidden>
+          <p class="bw-lead">上传赛前大合影、冠亚季殿合影，并可配置外链 PhotoPlus。保存后赛事回顾与相册 Pro 会立即显示。</p>
+          <p class="bw-lead"><a class="bw-btn pri" href="../photo-gallery/">打开赛事相册 Pro（含二维码海报与找自己）</a></p>
+          <div class="bw-recap-switch" id="bwAlbumDate">
+            <button type="button" data-d="2026-12-19" class="on">2026-12-19</button>
+            <button type="button" data-d="2026-12-12">2026-12-12</button>
+          </div>
+          <div class="bw-album-admin">
+            <article class="bw-album-card">
+              <h3>赛前大合影</h3>
+              <input type="file" id="bwAlbumPre" accept="image/*">
+              <div id="bwAlbumPrePrev"></div>
+              <button type="button" class="bw-btn" data-album-del="pre">删除 / 更换</button>
+            </article>
+            <article class="bw-album-card">
+              <h3>冠亚季殿合影</h3>
+              <input type="file" id="bwAlbumPodium" accept="image/*">
+              <div id="bwAlbumPodiumPrev"></div>
+              <button type="button" class="bw-btn" data-album-del="podium">删除 / 更换</button>
+            </article>
+            <article class="bw-album-card">
+              <h3>更多精彩瞬间（可选）</h3>
+              <input type="file" id="bwAlbumExtra" accept="image/*">
+              <div id="bwAlbumExtraPrev"></div>
+            </article>
+          </div>
+          <div class="bw-admin-inner">
+            <label for="bwPlusUrl">外部 PhotoPlus 直播链接（可选）</label>
+            <input id="bwPlusUrl" type="url" placeholder="https://live.photoplus.cn/live/46122903" style="width:100%;border:1px solid var(--bw-line);border-radius:10px;padding:8px 10px;font:inherit">
+            <div class="bw-novice-actions">
+              <button type="button" class="bw-btn pri" id="bwPlusSave">保存直播链接</button>
+              <button type="button" class="bw-btn" id="bwAlbumExport">导出相册数据包 JSON</button>
+            </div>
+          </div>
+          <div class="bw-admin-msg" id="bwAlbumMsg">选择日期后上传照片。图片会压缩后写入本机相册，赛事回顾页立即显示。</div>
+        </div>
+
+        <div class="bw-admin-tool" data-tool="scores" hidden>
           <p>每行一场：<code>date,stage,group,a1,a2,b1,b2,score_a,score_b</code>。也可直接粘贴现有 <code>matches_YYYY-MM-DD.csv</code>。输入后立即校验行数、选手姓名和比分。</p>
           <textarea id="bwMatchPaste" placeholder="date,stage,group,a1,a2,b1,b2,score_a,score_b&#10;2026-12-26,循环赛,A,张三,李四,王五,赵六,21,18"></textarea>
           <div class="bw-novice-actions">
@@ -181,80 +233,84 @@
           </div>
           <div class="bw-admin-msg" id="bwMatchMsg">等待粘贴或录入比分…</div>
         </div>
-      </details>
 
-      <details class="bw-admin-drawer" open>
-        <summary>待补全选手性别快捷编辑</summary>
-        <div class="bw-admin-inner">
+        <div class="bw-admin-tool" data-tool="gender" hidden>
           <p id="bwGenderLead">正在读取仍为「未知」的选手…</p>
           <div id="bwGenderList"></div>
           <div class="bw-novice-actions">
-            <button type="button" class="bw-btn pri" id="bwGenderExport">导出更新后的 players.csv</button>
+            <button type="button" class="bw-btn pri" id="bwGenderSave">保存性别补录</button>
+            <button type="button" class="bw-btn" id="bwGenderExport">导出更新后的 players.csv</button>
             <button type="button" class="bw-btn" id="bwGenderCopy">复制补全清单</button>
           </div>
           <div class="bw-admin-msg" id="bwGenderMsg"></div>
         </div>
-      </details>
 
-      <div class="bw-wiki bw-raw-data" id="bwRawData" style="margin-top:12px">
-        <h3 style="margin:0 0 8px">原始评分记录（1–6 编号在线表格预览）</h3>
-        <p class="bw-lead">按编号查看每份资料的用途与规模。点「在线预览」可在本页打开可搜索、可滚动的表格；点「下载」保存原文件。</p>
-        <ol class="bw-data-list" id="bwDataList"></ol>
-        <div class="bw-data-preview" id="bwDataPreview" hidden>
-          <div class="bw-data-preview-bar">
-            <b id="bwDataPreviewTitle">在线预览</b>
-            <input type="search" id="bwDataPreviewQ" placeholder="在预览表中搜索…" autocomplete="off">
-            <button type="button" class="bw-btn" id="bwDataPreviewClose">关闭预览</button>
+        <div class="bw-admin-tool" data-tool="data" hidden>
+          <div class="bw-wiki bw-raw-data" id="bwRawData">
+            <p class="bw-lead">按编号查看每份资料的用途与规模。点「在线预览」可在本页打开可搜索、可滚动的表格；点「下载」保存原文件。</p>
+            <ol class="bw-data-list" id="bwDataList"></ol>
+            <div class="bw-data-preview" id="bwDataPreview" hidden>
+              <div class="bw-data-preview-bar">
+                <b id="bwDataPreviewTitle">在线预览</b>
+                <input type="search" id="bwDataPreviewQ" placeholder="在预览表中搜索…" autocomplete="off">
+                <button type="button" class="bw-btn" id="bwDataPreviewClose">关闭预览</button>
+              </div>
+              <div class="bw-data-preview-body" id="bwDataPreviewBody"></div>
+            </div>
           </div>
-          <div class="bw-data-preview-body" id="bwDataPreviewBody"></div>
+        </div>
+
+        <div class="bw-admin-tool" data-tool="progress" hidden>
+          <section class="bw-progress" id="bwProgressLog">
+            <p class="bw-lead">管理员可在这里查看已交付内容和下一阶段规划。</p>
+            <div class="bw-phase-grid">
+              <article class="bw-phase done">
+                <div class="bw-phase-kicker">Phase 1</div>
+                <h4>基础版修复与收口</h4>
+                <div class="bw-phase-bar" aria-hidden="true"><span style="width:100%"></span></div>
+                <p>已完成：历史战绩入库、分队演示、能力卡片、组内对抗赛、角色隔离、导航与搜索修复、数据预览。</p>
+              </article>
+              <article class="bw-phase next">
+                <div class="bw-phase-kicker">Phase 2</div>
+                <h4>移动端分页与赛事回顾升级</h4>
+                <div class="bw-phase-bar" aria-hidden="true"><span style="width:86%"></span></div>
+                <p>本阶段交付：四菜单分页、底部 TabBar、紧凑弹窗、黑金战绩卡、赛事回顾积分榜与相册 Pro、三赛制共享名单、管理员功能卡片工作台。</p>
+              </article>
+            </div>
+            <h4>版本更新日志（Changelog）</h4>
+            <ol class="bw-changelog">
+              <li>
+                <b>2026-12-19 · PR #14</b>
+                <span>统一入库 12/12 与 12/19 历史战绩，上线「无与伦比分队演示」「南北大战分队演示」「选手能力卡片」与共享原始数据仓库。</span>
+              </li>
+              <li>
+                <b>2026-12-20 · PR #15</b>
+                <span>新增「组内对抗赛」AB 组循环 + 淘汰赛演示，补全 6 位选手性别，支持无与伦比 CSV 上传在线分队。</span>
+              </li>
+              <li>
+                <b>2026-12-20 · PR #16</b>
+                <span>全站升级球场绿视觉主题、球友视图 / 管理员视图角色隔离、管理员工作台与新手入门模块。</span>
+              </li>
+              <li>
+                <b>2026-12-20 · PR #17</b>
+                <span>全站更名「羽翼渐丰羽毛球俱乐部」、补齐 12/12 历史赛事、修复即时搜索与顶部导航、原始数据 1–6 编号与在线表格预览、管理员进度与更新日志上线。</span>
+              </li>
+              <li>
+                <b>2026-12-20 · 移动端分页改版</b>
+                <span>总览改为历史档案 / 玩法 / 新手资料 / 管理员四菜单单页切换；全站底部 TabBar；紧凑居中弹窗与右上角关闭；选手能力卡片精简为实力榜 / 成长走势 / 赛事回顾；积分榜 1–11 名与奖牌徽章、淘汰赛四阶段时间线、四张奖牌结果卡；管理员可上传赛事相册并共享报名名单。</span>
+              </li>
+              <li>
+                <b>2026-12-20 · 微信风格底部 TabBar</b>
+                <span>移动端底部菜单升级为微信式原生 TabBar：浅灰底、细顶部分割线、双态 SVG 图标（未选中描边 / 选中实心绿），球友三栏与管理员四栏均可用。</span>
+              </li>
+              <li>
+                <b>2026-12-20 · 赛事相册 Pro</b>
+                <span>上线图片直播相册、找自己、二维码海报，以及管理员本机压缩上传。</span>
+              </li>
+            </ol>
+          </section>
         </div>
       </div>
-
-      <section class="bw-progress" id="bwProgressLog">
-        <h3>4. 迭代进度与更新日志（Progress &amp; Changelog）</h3>
-        <p class="bw-lead">管理员可在这里查看已交付内容和下一阶段规划。</p>
-        <div class="bw-phase-grid">
-          <article class="bw-phase done">
-            <div class="bw-phase-kicker">Phase 1</div>
-            <h4>基础版修复与收口</h4>
-            <div class="bw-phase-bar" aria-hidden="true"><span style="width:100%"></span></div>
-            <p>已完成：历史战绩入库、分队演示、能力卡片、组内对抗赛、角色隔离、导航与搜索修复、数据预览。</p>
-          </article>
-          <article class="bw-phase next">
-            <div class="bw-phase-kicker">Phase 2</div>
-            <h4>移动端分页与赛事回顾升级</h4>
-            <div class="bw-phase-bar" aria-hidden="true"><span style="width:72%"></span></div>
-            <p>本阶段交付：四菜单分页、底部 TabBar、紧凑弹窗、黑金战绩卡、赛事回顾积分榜与相册、三赛制共享名单。</p>
-          </article>
-        </div>
-        <h4>版本更新日志（Changelog）</h4>
-        <ol class="bw-changelog">
-          <li>
-            <b>2026-12-19 · PR #14</b>
-            <span>统一入库 12/12 与 12/19 历史战绩，上线「无与伦比分队演示」「南北大战分队演示」「选手能力卡片」与共享原始数据仓库。</span>
-          </li>
-          <li>
-            <b>2026-12-20 · PR #15</b>
-            <span>新增「组内对抗赛」AB 组循环 + 淘汰赛演示，补全 6 位选手性别，支持无与伦比 CSV 上传在线分队。</span>
-          </li>
-          <li>
-            <b>2026-12-20 · PR #16</b>
-            <span>全站升级球场绿视觉主题、球友视图 / 管理员视图角色隔离、管理员工作台与新手入门模块。</span>
-          </li>
-          <li>
-            <b>2026-12-20 · PR #17</b>
-            <span>全站更名「羽翼渐丰羽毛球俱乐部」、补齐 12/12 历史赛事、修复即时搜索与顶部导航、原始数据 1–6 编号与在线表格预览、管理员进度与更新日志上线。</span>
-          </li>
-          <li>
-            <b>2026-12-20 · 移动端分页改版</b>
-            <span>总览改为历史档案 / 玩法 / 新手资料 / 管理员四菜单单页切换；全站底部 TabBar；紧凑居中弹窗与右上角关闭；选手能力卡片精简为实力榜 / 成长走势 / 赛事回顾；积分榜 1–11 名与奖牌徽章、淘汰赛四阶段时间线、四张奖牌结果卡；管理员可上传赛事相册并共享报名名单。</span>
-          </li>
-          <li>
-            <b>2026-12-20 · 微信风格底部 TabBar</b>
-            <span>移动端底部菜单升级为微信式原生 TabBar：浅灰底、细顶部分割线、双态 SVG 图标（未选中描边 / 选中实心绿），球友三栏与管理员四栏均可用。</span>
-          </li>
-        </ol>
-      </section>
     </article>
   </section>
 </main>
