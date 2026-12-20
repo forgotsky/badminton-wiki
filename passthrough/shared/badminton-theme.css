@@ -1282,6 +1282,8 @@ body.bw-player .bw-cmt-banner,
 body.bw-player .bw-cmt-pop,
 body.bw-player .bw-cmt-drawer,
 body.bw-player .bw-cmt-drawer-mask,
+body.bw-player .bw-cmt-overlay,
+body.bw-player #bwCmtOverlay,
 body.bw-player #bwCmtToggle {
   display: none !important;
 }
@@ -1317,6 +1319,34 @@ body.bw-admin .bw-cmt-toggle {
   border-color: #bbf7d0;
   color: #14532d;
 }
+body.bw-admin .bw-cmt-toggle.on {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #111827;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, .35);
+}
+.bw-cmt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9980;
+  cursor: crosshair;
+  background: rgba(20, 83, 45, 0.04);
+}
+.bw-cmt-overlay[hidden] { display: none !important; }
+body.bw-cmt-mode .bw-topbar {
+  z-index: 9995;
+}
+body.bw-cmt-mode .bw-topbar .bw-brand,
+body.bw-cmt-mode .bw-role-btn {
+  pointer-events: none;
+}
+body.bw-cmt-mode .bw-topbar-actions,
+body.bw-cmt-mode #bwCmtToggle {
+  pointer-events: auto;
+  position: relative;
+  z-index: 9996;
+}
+body.bw-cmt-mode .bw-toast { z-index: 9997; }
 .bw-cmt-badge {
   display: inline-flex;
   align-items: center;
@@ -1338,7 +1368,7 @@ body.bw-admin .bw-cmt-toggle {
   position: fixed;
   left: 0;
   right: 0;
-  z-index: 76;
+  z-index: 9990;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1369,7 +1399,7 @@ body.bw-admin .bw-cmt-toggle {
   top: 0;
   width: 100%;
   pointer-events: none;
-  z-index: 72;
+  z-index: 9985;
   overflow: visible;
 }
 .bw-cmt-pin {
@@ -1389,7 +1419,7 @@ body.bw-admin .bw-cmt-toggle {
   line-height: 24px;
   box-shadow: 0 4px 10px rgba(20, 83, 45, .28);
   cursor: pointer;
-  z-index: 73;
+  z-index: 9986;
 }
 .bw-cmt-pin.resolved { background: #6b7280; }
 .bw-cmt-pin.draft,
@@ -1400,7 +1430,7 @@ body.bw-admin .bw-cmt-toggle {
 }
 .bw-cmt-pop {
   position: fixed;
-  z-index: 86;
+  z-index: 9992;
   width: min(280px, calc(100vw - 16px));
 }
 .bw-cmt-pop[hidden] { display: none !important; }
@@ -1464,7 +1494,7 @@ body.bw-admin .bw-cmt-toggle {
   position: fixed;
   inset: 0;
   background: rgba(17, 24, 39, .42);
-  z-index: 84;
+  z-index: 9993;
 }
 .bw-cmt-drawer-mask[hidden] { display: none !important; }
 .bw-cmt-drawer {
@@ -1472,7 +1502,7 @@ body.bw-admin .bw-cmt-toggle {
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 85;
+  z-index: 9994;
   width: min(420px, 100vw);
   background: #fff;
   border-left: 1px solid var(--bw-line);
@@ -1581,6 +1611,8 @@ body.bw-admin .bw-cmt-toggle {
   .bw-algo-nav,
   .bar,
   #bwCmtRoot,
+  #bwCmtOverlay,
+  .bw-cmt-overlay,
   .bw-cmt-toggle,
   .bw-cmt-pin,
   .bw-cmt-banner,
