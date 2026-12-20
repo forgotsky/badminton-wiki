@@ -17,6 +17,7 @@ html {
   --bw-warnbg: #fef2f2;
   --bw-ok: #15803d;
   --bw-okbg: #ecfdf3;
+  --bw-tab-active: #07c160;
   --bg: #f5f7f4 !important;
   --card: #ffffff !important;
   --ink: #111827 !important;
@@ -874,33 +875,72 @@ nav.tabs button.on { color: var(--bw-green-800) !important; }
   position: fixed;
   left: 0; right: 0; bottom: 0;
   z-index: 75;
-  background: #fff;
-  border-top: 1px solid var(--bw-line);
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-  box-shadow: 0 -6px 18px rgba(20,40,20,.08);
+  background: #f7f7f7;
+  border-top: 1px solid #e5e5e5;
+  padding: 4px 0 calc(4px + env(safe-area-inset-bottom));
+  box-shadow: none;
 }
 .bw-tabbar a,
 .bw-tabbar button {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 56px;
   border: 0;
   background: transparent;
-  color: var(--bw-muted);
+  color: #191919;
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
   text-decoration: none;
   text-align: center;
-  padding: 8px 4px;
-  border-radius: 12px;
+  padding: 6px 0;
+  border-radius: 0;
   cursor: pointer;
+}
+.bw-tab-ic {
+  display: flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+}
+.bw-tab-ic svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+.bw-tab-ic-off,
+.bw-tab-ic-on {
+  display: flex;
+  width: 26px;
+  height: 26px;
+}
+.bw-tab-ic-on { display: none; }
+.bw-tab-lb {
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.2;
 }
 .bw-tabbar a.on,
 .bw-tabbar button.on,
 .bw-tabbar a[aria-current="page"] {
-  background: #ecfdf3;
-  color: #14532d;
+  background: transparent;
+  color: var(--bw-tab-active, #07c160);
 }
-body.bw-has-tabbar { padding-bottom: 72px; }
+.bw-tabbar a.on .bw-tab-lb,
+.bw-tabbar button.on .bw-tab-lb,
+.bw-tabbar a[aria-current="page"] .bw-tab-lb {
+  font-weight: 600;
+}
+.bw-tabbar a.on .bw-tab-ic-off,
+.bw-tabbar button.on .bw-tab-ic-off,
+.bw-tabbar a[aria-current="page"] .bw-tab-ic-off { display: none; }
+.bw-tabbar a.on .bw-tab-ic-on,
+.bw-tabbar button.on .bw-tab-ic-on,
+.bw-tabbar a[aria-current="page"] .bw-tab-ic-on { display: flex; }
+body.bw-has-tabbar { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 @media (max-width: 768px) {
   .bw-tabbar { display: flex; }
   .bw-seg-tabs { display: none !important; }
@@ -1054,6 +1094,6 @@ tr.bw-hit td, .bw-hit {
 
 /* Raise demo step bars above mobile TabBar */
 @media (max-width: 768px) {
-  .bar { bottom: 64px !important; }
-  body.bw-has-tabbar .wrap { padding-bottom: 96px; }
+  .bar { bottom: calc(68px + env(safe-area-inset-bottom)) !important; }
+  body.bw-has-tabbar .wrap { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 }
