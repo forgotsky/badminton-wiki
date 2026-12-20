@@ -270,10 +270,12 @@ body.bw-player .bw-raw-data {
 body.bw-admin .bw-admin-only { display: revert; }
 body.bw-admin #rosterPanel.bw-admin-only,
 body.bw-admin details.bw-admin-drawer { display: block !important; }
-body.bw-admin #adminHub,
 body.bw-admin #tools { display: block !important; }
-body.bw-player #tools,
-body.bw-player #adminHub { display: none !important; }
+body.bw-player #tools { display: none !important; }
+/* #adminHub is a hub tab panel: ID specificity must not force it onto archive/modes/novice */
+body.bw-player #adminHub,
+body.bw-admin #adminHub { display: none !important; }
+body.bw-admin #adminHub.bw-part.on { display: block !important; }
 body.bw-player .bw-player-only { display: revert; }
 
 .bw-admin-drawer {
@@ -1049,6 +1051,9 @@ body.bw-has-tabbar { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 body.bw-admin .bw-part.bw-admin-only { display: none !important; }
 body.bw-admin .bw-part.bw-admin-only.on { display: block !important; }
 body.bw-player .bw-part.bw-admin-only { display: none !important; }
+body.bw-player #adminHub,
+body.bw-admin #adminHub:not(.on) { display: none !important; }
+body.bw-admin #adminHub.bw-part.on { display: block !important; }
 .bw-hub { padding-bottom: 28px; }
 
 /* Black-gold record card */
