@@ -6,6 +6,15 @@
   var REPO_HEADER = ["event_date", "stage", "match_id", "team_a", "team_b", "team_a_p1", "team_a_p2", "team_b_p1", "team_b_p2", "score_a", "score_b"];
   var PLAYERS_CSV = "";
   var GENDER_PICKS = {};
+  var RATINGS_PLAYERS = [];
+  var TOOL_TITLES = {
+    roster: "选玩法 & 共享报名名单",
+    album: "赛事相册上传",
+    scores: "赛后比分录入与校验",
+    gender: "补录选手性别",
+    data: "原始评分数据（1–6）",
+    progress: "迭代进度与更新日志"
+  };
 
   function $(id) { return document.getElementById(id); }
 
@@ -166,9 +175,86 @@
     return { header: header, rows: rows };
   }
 
+  function currentTool() {
+    var hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    var m = hash.match(/(?:^|&)tool=([a-z]+)/);
+    return (m && TOOL_TITLES[m[1]]) ? m[1] : "";
+  }
+
+  function setToolHash(tool) {
+    var next = tool ? "#tab=admin&tool=" + tool : "#tab=admin";
+    if (history.replaceState) history.replaceState(null, "", next);
+    else location.hash = next;
+  }
+
+  function showAdminHome() {
+    var home = $("bwAdminHome");
+    var work = $("bwAdminWorkspace");
+    if (home) home.hidden = false;
+    if (work) work.hidden = true;
+    Array.prototype.forEach.call(document.querySelectorAll(".bw-admin-tool"), function (el) {
+      el.hidden = true;
+    });
+    setToolHash("");
+    refreshCardBadges();
+    window.scrollTo(0, 0);
+  }
+
+  function showAdminTool(tool) {
+    if (!TOOL_TITLES[tool]) return showAdminHome();
+    var home = $("bwAdminHome");
+    var work = $("bwAdminWorkspace");
+    if (home) home.hidden = true;
+    if (work) work.hidden = false;
+    Array.prototype.forEach.call(document.querySelectorAll(".bw-admin-tool"), function (el) {
+      el.hidden = el.getAttribute("data-tool") !== tool;
+    });
+    if ($("bwAdminWorkTitle")) $("bwAdminWorkTitle").textContent = TOOL_TITLES[tool];
+    setToolHash(tool);
+    window.scrollTo(0, 0);
+  }
+
+  function refreshCardBadges() {
+    var roster = window.BWRole && BWRole.getSharedRoster ? BWRole.getSharedRoster() : "";
+    if ($("bwCardRosterBadge")) {
+      $("bwCardRosterBadge").textContent = roster.trim() ? "共享名单已保存" : "尚未保存共享名单";
+    }
+    var albums = window.BWRole && BWRole.readMergedAlbums ? BWRole.readMergedAlbums() : {};
+    var pack = albums["2026-12-19"] || {};
+    if ($("bwCardAlbumBadge")) {
+      $("bwCardAlbumBadge").textContent = pack.pre ? "12/19 赛前大合影已上传" : "待上传赛前 / 领奖合影";
+    }
+    var unk = (RATINGS_PLAYERS || []).filter(function (p) { return p.gender === "未知"; }).length;
+    if ($("bwCardGenderBadge")) {
+      $("bwCardGenderBadge").textContent = RATINGS_PLAYERS.length ? ("剩余未知 " + unk + " 人") : "正在统计未知人数";
+    }
+  }
+
+  function bootAdminLauncher() {
+    var grid = $("bwAdminGrid");
+    if (!grid) return;
+    grid.onclick = function (e) {
+      var card = e.target.closest("[data-tool]");
+      if (card) showAdminTool(card.getAttribute("data-tool"));
+    };
+    if ($("bwAdminBack")) $("bwAdminBack").onclick = showAdminHome;
+    window.addEventListener("hashchange", function () {
+      if ((location.hash || "").indexOf("tab=admin") < 0) return;
+      var tool = currentTool();
+      if (tool) showAdminTool(tool);
+      else showAdminHome();
+    });
+    var tool = currentTool();
+    if (tool) showAdminTool(tool);
+    else showAdminHome();
+  }
+
   function renderGenderList(players) {
-    var unk = players.filter(function (p) { return p.gender === "未知"; });
-    $("bwGenderLead").textContent = "仍有 " + unk.length + " 名选手性别为「未知」。请当场选择男/女，再导出 players.csv 或复制补全清单。";
+    RATINGS_PLAYERS = players || [];
+    if (window.BWRole && BWRole.applyGenderOverrides) BWRole.applyGenderOverrides({ players: RATINGS_PLAYERS });
+    var unk = RATINGS_PLAYERS.filter(function (p) { return p.gender === "未知"; });
+    $("bwGenderLead").textContent = "仍有 " + unk.length + " 名选手性别为「未知」。选择男/女后点保存，本地数据会立即更新。";
+    refreshCardBadges();
     $("bwGenderList").innerHTML = unk.map(function (p) {
       var pick = GENDER_PICKS[p.name] || "";
       return '<div class="bw-gender-row"><b>' + p.name + "</b><span>#" + (p.rank_latest || "—") +
@@ -377,6 +463,7 @@
     try {
       BWRole.writeAlbums(all);
       setMsg("bwAlbumMsg", "已保存「" + (field === "pre" ? "赛前大合影" : "冠亚季殿合影") + "」，赛事回顾页会立即显示。", "ok");
+      refreshCardBadges();
     } catch (err) {
       setMsg("bwAlbumMsg", "写入相册失败：" + err.message + "。请换一张更小的图。", "err");
     }
@@ -418,6 +505,7 @@
       $("bwSharedRosterSave").onclick = function () {
         BWRole.setSharedRoster($("bwSharedRoster").value || "");
         setMsg("bwSharedRosterMsg", "已保存共享名单。打开无与伦比 / 南北大战 / 组内对抗赛会自动载入。", "ok");
+        refreshCardBadges();
       };
     }
     if ($("bwSharedRosterClear")) {
@@ -425,6 +513,7 @@
         $("bwSharedRoster").value = "";
         BWRole.setSharedRoster("");
         setMsg("bwSharedRosterMsg", "已清除共享名单。", "ok");
+        refreshCardBadges();
       };
     }
     Array.prototype.forEach.call(document.querySelectorAll("#bwAlbumDate button"), function (btn) {
@@ -483,10 +572,23 @@
     renderAlbumAdmin();
     var shared = window.BWRole && BWRole.getSharedRoster();
     if (shared) setMsg("bwSharedRosterMsg", "当前已有共享名单，三个玩法页会自动载入。", "ok");
+    if ($("bwPlusUrl") && window.BWRole && BWRole.readGalleryStore) {
+      $("bwPlusUrl").value = (BWRole.readGalleryStore().photoplusUrl || "");
+    }
+    if ($("bwPlusSave")) {
+      $("bwPlusSave").onclick = function () {
+        var url = ($("bwPlusUrl").value || "").trim();
+        if (window.BWRole && BWRole.savePhotoPlusUrl) BWRole.savePhotoPlusUrl(url);
+        setMsg("bwAlbumMsg", url ? "已保存外部 PhotoPlus 直播链接，相册 Pro 会显示入口。" : "已清除外部直播链接。", "ok");
+        refreshCardBadges();
+      };
+    }
+    refreshCardBadges();
   }
 
   function boot() {
     if (!$("adminDesk")) return;
+    bootAdminLauncher();
     bootRosterAndAlbum();
     bootDataCatalog();
     $("bwMatchPaste").addEventListener("input", validateLive);
@@ -511,6 +613,27 @@
       $("bwGenderLead").textContent = "无法载入选手资料：" + err.message;
     });
 
+    if ($("bwGenderSave")) {
+      $("bwGenderSave").onclick = function () {
+        var map = (window.BWRole && BWRole.readGenderOverrides) ? BWRole.readGenderOverrides() : {};
+        var changed = 0;
+        Object.keys(GENDER_PICKS).forEach(function (name) {
+          var pick = GENDER_PICKS[name];
+          if (pick === "男" || pick === "女") {
+            map[name] = pick;
+            changed++;
+          }
+        });
+        if (window.BWRole && BWRole.writeGenderOverrides) BWRole.writeGenderOverrides(map);
+        RATINGS_PLAYERS.forEach(function (p) {
+          if (map[p.name] === "男" || map[p.name] === "女") p.gender = map[p.name];
+        });
+        GENDER_PICKS = {};
+        renderGenderList(RATINGS_PLAYERS);
+        setMsg("bwGenderMsg", "已保存 " + changed + " 名选手性别，本地数据已立即更新。", changed ? "ok" : "");
+      };
+    }
+
     $("bwGenderExport").onclick = function () {
       if (!PLAYERS_CSV) { setMsg("bwGenderMsg", "players.csv 尚未载入", "err"); return; }
       var parsed = parsePlayersCsv(PLAYERS_CSV);
@@ -526,6 +649,13 @@
       var lines = [parsed.header.join(",")].concat(parsed.rows.map(function (row) {
         return parsed.header.map(function (h) { return csvCell(row[h]); }).join(",");
       }));
+      var saved = (window.BWRole && BWRole.readGenderOverrides) ? BWRole.readGenderOverrides() : {};
+      parsed.rows.forEach(function (row) {
+        if (saved[row.name] === "男" || saved[row.name] === "女") {
+          row.gender = saved[row.name];
+          row.gender_source = "管理员补全";
+        }
+      });
       download("players.csv", lines.join("\n") + "\n");
       setMsg("bwGenderMsg", "已导出 players.csv，本次补全 " + changed + " 人。未选择的未知性别保持原样。", changed ? "ok" : "");
     };

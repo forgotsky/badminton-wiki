@@ -54,6 +54,7 @@
   }
 
   function albums() {
+    if (global.BWRole && global.BWRole.readMergedAlbums) return global.BWRole.readMergedAlbums();
     return (global.BWRole && global.BWRole.readAlbums) ? global.BWRole.readAlbums() : {};
   }
 
@@ -79,7 +80,7 @@
       extras +
       "</div>" +
       '<p class="note">后续支持扩展更多精彩瞬间照片 / 视频。球友视图仅可查看，不能上传。</p>' +
-      '<p class="note"><a class="bw-btn pri" href="../photo-gallery/?date=' + encodeURIComponent(date) + '">打开赛事相册 Pro（含二维码海报与找自己）</a></p>' +
+      '<p class="bw-gallery-cta"><a class="bw-btn pri" href="../photo-gallery/?date=' + encodeURIComponent(date) + '">打开赛事相册 Pro（含二维码海报与找自己）</a></p>' +
       "</section>";
   }
 

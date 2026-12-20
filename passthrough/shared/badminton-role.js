@@ -7,6 +7,8 @@
   var ADMIN_HASH = "0d7cf35645cb32b2c862789dd2e999ffadcb1d510136dfb99e3641571e79f3fa";
   var ROSTER_KEY = "yyjf_shared_roster_csv";
   var ALBUM_KEY = "yyjf_match_albums_v1";
+  var GALLERY_KEY = "yyjf_photo_gallery_pro_v1";
+  var GENDER_KEY = "yyjf_gender_overrides_v1";
   var RATINGS = null;
   var RATINGS_PROMISE = null;
   var SCROLL_LOCKS = 0;
@@ -91,6 +93,7 @@
       if (!r.ok) throw new Error("ratings.json HTTP " + r.status);
       return r.json();
     }).then(function (j) {
+      applyGenderOverrides(j);
       RATINGS = j;
       return j;
     }).catch(function () {
@@ -291,7 +294,8 @@
       bar.className = "bw-topbar";
     }
     bar.innerHTML = '<a class="bw-brand" href="' + hubHref("archive") + '">羽翼渐丰羽毛球俱乐部</a>' +
-      '<span class="bw-topbar-sub">' + (isAdmin() ? "管理员视图" : "球友视图") + "</span>";
+      '<button type="button" class="bw-role-btn" id="bwRoleBtn">' +
+      (isAdmin() ? "管理员 · 退出" : "管理员登录") + "</button>";
 
     var tabs = qs(".bw-seg-tabs");
     if (!tabs) {
@@ -324,6 +328,13 @@
     if (!tabs.parentNode) bar.parentNode.insertBefore(tabs, bar.nextSibling);
     if (!tabbar.parentNode) document.body.appendChild(tabbar);
     document.body.classList.add("bw-has-tabbar");
+    var roleBtn = $("bwRoleBtn");
+    if (roleBtn) {
+      roleBtn.onclick = function () {
+        if (isAdmin()) setAdmin(false);
+        else openAdminModal();
+      };
+    }
 
     function onTabClick(e) {
       var a = e.target.closest("[data-tab]");
@@ -350,16 +361,6 @@
   }
 
   function mountChrome() {
-    if (!$("bwAdminPill")) {
-      var pill = document.createElement("div");
-      pill.id = "bwAdminPill";
-      pill.className = "bw-admin-pill";
-      pill.innerHTML = '<span>管理员模式</span><button type="button" id="bwExitAdmin">切回球友视图</button>';
-      var tabs = qs(".bw-seg-tabs") || qs(".bw-topbar");
-      if (tabs && tabs.nextSibling) tabs.parentNode.insertBefore(pill, tabs.nextSibling);
-      else document.body.insertBefore(pill, document.body.firstChild);
-      $("bwExitAdmin").onclick = function () { setAdmin(false); };
-    }
     if (!$("bwAdminModal")) {
       var modal = document.createElement("div");
       modal.id = "bwAdminModal";
@@ -381,14 +382,6 @@
         if (e.key === "Enter") tryUnlock();
         if (e.key === "Escape") closeAdminModal();
       });
-    }
-    if (!$("bwFooter") && pageId() === "hub") {
-      var footer = document.createElement("footer");
-      footer.id = "bwFooter";
-      footer.className = "bw-footer";
-      footer.innerHTML = '<button type="button" class="bw-linkish" id="bwAdminEntry">管理员入口</button> · 球友默认只读视图';
-      document.body.appendChild(footer);
-      $("bwAdminEntry").onclick = openAdminModal;
     }
     if (!$("bwLightbox")) {
       var lb = document.createElement("div");
@@ -455,8 +448,6 @@
   function applyRole() {
     document.body.classList.toggle("bw-admin", isAdmin());
     document.body.classList.toggle("bw-player", !isAdmin());
-    var entry = $("bwAdminEntry");
-    if (entry) entry.style.display = isAdmin() ? "none" : "";
     mountNav();
     applyHubTab();
     syncChromeMetrics();
@@ -679,6 +670,70 @@
     localStorage.setItem(ALBUM_KEY, JSON.stringify(data || {}));
     document.dispatchEvent(new CustomEvent("yyjf-albums-change"));
   }
+  function readGalleryStore() {
+    try { return JSON.parse(localStorage.getItem(GALLERY_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function writeGalleryStore(data) {
+    localStorage.setItem(GALLERY_KEY, JSON.stringify(data || {}));
+    document.dispatchEvent(new CustomEvent("yyjf-gallery-change"));
+  }
+  function readMergedAlbums() {
+    var albums = readAlbums();
+    var out = {};
+    Object.keys(albums || {}).forEach(function (date) {
+      var pack = albums[date] || {};
+      out[date] = {
+        pre: pack.pre || "",
+        podium: pack.podium || "",
+        extras: (pack.extras || []).slice()
+      };
+    });
+    ((readGalleryStore().uploads) || []).forEach(function (u) {
+      if (!u || !u.date || !u.src) return;
+      out[u.date] = out[u.date] || { extras: [] };
+      out[u.date].extras = out[u.date].extras || [];
+      if (u.cat === "pre") {
+        if (!out[u.date].pre) out[u.date].pre = u.src;
+      } else if (u.cat === "podium") {
+        if (!out[u.date].podium) out[u.date].podium = u.src;
+      } else if (out[u.date].pre !== u.src && out[u.date].podium !== u.src && out[u.date].extras.indexOf(u.src) < 0) {
+        out[u.date].extras.push(u.src);
+      }
+    });
+    return out;
+  }
+  function syncGalleryUploadToAlbums(upload) {
+    if (!upload || !upload.date || !upload.src) return;
+    var all = readAlbums();
+    all[upload.date] = all[upload.date] || { extras: [] };
+    all[upload.date].extras = all[upload.date].extras || [];
+    if (upload.cat === "pre") all[upload.date].pre = upload.src;
+    else if (upload.cat === "podium") all[upload.date].podium = upload.src;
+    else if (all[upload.date].extras.indexOf(upload.src) < 0) all[upload.date].extras.push(upload.src);
+    writeAlbums(all);
+  }
+  function savePhotoPlusUrl(url) {
+    var s = readGalleryStore();
+    s.photoplusUrl = String(url || "").trim();
+    writeGalleryStore(s);
+    return s.photoplusUrl;
+  }
+  function readGenderOverrides() {
+    try { return JSON.parse(localStorage.getItem(GENDER_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function writeGenderOverrides(map) {
+    localStorage.setItem(GENDER_KEY, JSON.stringify(map || {}));
+    document.dispatchEvent(new CustomEvent("yyjf-gender-change"));
+  }
+  function applyGenderOverrides(data) {
+    var map = readGenderOverrides();
+    var players = (data && data.players) || data || [];
+    if (!players || !players.forEach) return data;
+    players.forEach(function (p) {
+      if (p && map[p.name] && (map[p.name] === "男" || map[p.name] === "女")) p.gender = map[p.name];
+    });
+    return data;
+  }
 
   function compressImage(file, maxW, quality) {
     maxW = maxW || 1200;
@@ -774,6 +829,14 @@
     autoloadSharedRoster: autoloadSharedRoster,
     readAlbums: readAlbums,
     writeAlbums: writeAlbums,
+    readMergedAlbums: readMergedAlbums,
+    readGalleryStore: readGalleryStore,
+    writeGalleryStore: writeGalleryStore,
+    syncGalleryUploadToAlbums: syncGalleryUploadToAlbums,
+    savePhotoPlusUrl: savePhotoPlusUrl,
+    readGenderOverrides: readGenderOverrides,
+    writeGenderOverrides: writeGenderOverrides,
+    applyGenderOverrides: applyGenderOverrides,
     compressImage: compressImage,
     currentTab: currentTab,
     assetBase: assetBase

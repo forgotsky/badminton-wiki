@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f7f4;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:14px}
-main{max-width:1080px;margin:0 auto;padding:16px 14px 40px}
+main{max-width:1080px;margin:0 auto;padding:16px 14px calc(128px + env(safe-area-inset-bottom))}
 h1{margin:8px 0 6px;font-size:22px;color:#14532d}
 .pc-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
 .pc-tabs button{border:1px solid #dce5dc;background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit}
@@ -210,11 +210,28 @@ document.getElementById('mclose').onclick=closePlayer;
 document.getElementById('modal').onclick=e=>{ if(e.target.id==='modal') closePlayer(); };
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closePlayer(); });
 document.addEventListener('yyjf-albums-change', ()=>{ if(document.getElementById('recap').classList.contains('on')) recap(); });
-window.addEventListener('storage', e=>{ if(e.key==='yyjf_match_albums_v1' && document.getElementById('recap').classList.contains('on')) recap(); });
+document.addEventListener('yyjf-gallery-change', ()=>{ if(document.getElementById('recap').classList.contains('on')) recap(); });
+document.addEventListener('yyjf-gender-change', ()=>{
+  if(window.BWRole && BWRole.applyGenderOverrides && DATA){
+    BWRole.applyGenderOverrides(DATA);
+    P.forEach(p => byName[p.name] = p);
+    rankPage(); growthPage(); recap();
+  }
+});
+window.addEventListener('storage', e=>{ if((e.key==='yyjf_match_albums_v1' || e.key==='yyjf_photo_gallery_pro_v1' || e.key==='yyjf_gender_overrides_v1') && document.getElementById('recap').classList.contains('on')) recap(); });
 window.openPlayer = openPlayer;
+window.addEventListener('load', ()=>{
+  if(DATA && window.BWRole && BWRole.applyGenderOverrides){
+    BWRole.applyGenderOverrides(DATA);
+    P.forEach(p => byName[p.name] = p);
+    rankPage(); growthPage();
+    if(document.getElementById('recap').classList.contains('on')) recap();
+  }
+});
 
 fetch('../badminton-data/ratings.json').then(r=>r.json()).then(j=>{
   DATA = j; D0 = DATA.dates[0]; D1 = DATA.dates[DATA.dates.length-1]; P = DATA.players;
+  if(window.BWRole && BWRole.applyGenderOverrides) BWRole.applyGenderOverrides(DATA);
   P.forEach(p => byName[p.name] = p);
   rankPage(); growthPage(); recap(); applyDeepLink();
 }).catch(err=>{
