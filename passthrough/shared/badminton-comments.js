@@ -5,7 +5,7 @@
   var STORE_KEY = "yyjf_admin_comments_v1";
   var FOCUS_KEY = "yyjf_admin_comment_focus";
   var ISSUE_BASE = "https://github.com/forgotsky/badminton-wiki/issues/new";
-  var MAX_ISSUE_URL = 7500;
+  var MAX_ISSUE_URL = 3000;
   var MODE = false;
   var DRAFT = null;
   var ACTIVE_ID = "";
@@ -248,50 +248,24 @@
       .replace(/"/g, "&quot;");
   }
 
+  function compactPinLine(c) {
+    return "#" + (c.num || "") +
+      " · " + (c.page || "") + " / " + (c.tab || "—") +
+      " · 位置（" + (c.elementText || "—") + "）" +
+      " · " + Number(c.xPct || 0).toFixed(1) + "%/" + Math.round(Number(c.yPx || 0)) + "px" +
+      " · " + (c.selector || "") +
+      " · " + (c.note || "");
+  }
+
   function buildMarkdown(list) {
-    var open = openComments(list || readStore());
-    var groups = {};
-    var order = [];
-    open.forEach(function (c) {
-      var key = c.page || "(unknown)";
-      if (!groups[key]) {
-        groups[key] = [];
-        order.push(key);
-      }
-      groups[key].push(c);
-    });
+    var open = openComments(list || (typeof document !== "undefined" ? readStore() : []));
     var lines = [];
     lines.push("## 页面意见汇总");
+    lines.push("共 " + open.length + " 条待修改意见。");
     lines.push("");
-    lines.push("共 **" + open.length + "** 条待修改意见。提交人：管理员图钉评论系统。");
-    lines.push("");
-    order.forEach(function (page) {
-      lines.push("### " + page);
-      lines.push("");
-      groups[page].forEach(function (c) {
-        lines.push("#### #" + c.num + " · " + (c.status === "resolved" ? "已解决" : "待修改"));
-        lines.push("");
-        lines.push("- URL: " + pageUrl(c));
-        lines.push("- 页面: `" + (c.page || "") + "`");
-        lines.push("- Tab: `" + (c.tab || "—") + "`");
-        lines.push("- Viewport: `" + (c.viewport || "") + "`");
-        lines.push("- 位置: x " + Number(c.xPct || 0).toFixed(2) + "% / y " + Math.round(Number(c.yPx || 0)) + "px" +
-          (c.yPct != null ? " (" + Number(c.yPct).toFixed(2) + "%)" : ""));
-        lines.push("- CSS selector: `" + (c.selector || "") + "`");
-        lines.push("- 元素文本: " + (c.elementText || "—"));
-        lines.push("- 意见: " + (c.note || ""));
-        lines.push("- 创建时间: " + (c.createdAt || ""));
-        lines.push("");
-      });
+    open.forEach(function (c) {
+      lines.push(compactPinLine(c));
     });
-    lines.push("```json");
-    lines.push(JSON.stringify({
-      source: "yyjf_admin_comments_v1",
-      generatedAt: new Date().toISOString(),
-      openCount: open.length,
-      comments: open
-    }, null, 2));
-    lines.push("```");
     lines.push("");
     return lines.join("\n");
   }
@@ -301,9 +275,8 @@
     return "[页面意见] " + n + " 条界面修改建议 (" + todayStamp() + ")";
   }
 
-  function buildIssueUrl(list, bodyText) {
-    var comments = list || readStore();
-    var body = bodyText != null ? bodyText : buildMarkdown(comments);
+  function issueUrlForBody(list, body) {
+    var comments = list || [];
     var title = buildIssueTitle(comments);
     return ISSUE_BASE +
       "?title=" + encodeURIComponent(title) +
@@ -312,26 +285,84 @@
       "&body=" + encodeURIComponent(body);
   }
 
+  function fitIssueBody(list) {
+    var comments = list || [];
+    var open = openComments(comments);
+    var full = buildMarkdown(comments);
+    if (issueUrlForBody(comments, full).length <= MAX_ISSUE_URL) return full;
+    var note = "…其余意见已复制到剪贴板，请直接粘贴补充";
+    var kept = [];
+    for (var i = 0; i < open.length; i++) {
+      var trial = ["## 页面意见汇总", "共 " + open.length + " 条待修改意见。", ""].concat(kept, [compactPinLine(open[i]), "", note]).join("\n");
+      if (issueUrlForBody(comments, trial).length > MAX_ISSUE_URL) break;
+      kept.push(compactPinLine(open[i]));
+    }
+    var body = ["## 页面意见汇总", "共 " + open.length + " 条待修改意见。", ""].concat(kept, ["", note]).join("\n");
+    while (body.length && issueUrlForBody(comments, body).length > MAX_ISSUE_URL) {
+      body = body.slice(0, Math.max(0, body.length - 20));
+    }
+    return body;
+  }
+
+  function buildIssueUrl(list, bodyText) {
+    var comments = list || (typeof document !== "undefined" ? readStore() : []);
+    var body = bodyText != null ? bodyText : fitIssueBody(comments);
+    var url = issueUrlForBody(comments, body);
+    if (url.length > MAX_ISSUE_URL && bodyText == null) {
+      url = issueUrlForBody(comments, fitIssueBody(comments));
+    }
+    return url;
+  }
+
   function fallbackCopy(text) {
     var ta = document.createElement("textarea");
     ta.value = text;
-    ta.setAttribute("readonly", "readonly");
+    ta.setAttribute("aria-hidden", "true");
     ta.style.position = "fixed";
-    ta.style.left = "-9999px";
+    ta.style.top = "0";
+    ta.style.left = "0";
+    ta.style.width = "2px";
+    ta.style.height = "2px";
+    ta.style.opacity = "0.01";
+    ta.style.fontSize = "16px";
+    ta.style.zIndex = "10000";
     document.body.appendChild(ta);
+    ta.focus();
     ta.select();
-    try { document.execCommand("copy"); } catch (e) {}
+    try { ta.setSelectionRange(0, text.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
     document.body.removeChild(ta);
+    return !!ok;
   }
 
   function copyText(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).catch(function () {
-        fallbackCopy(text);
-      });
+    if (!(navigator.clipboard && navigator.clipboard.writeText)) {
+      return Promise.resolve(fallbackCopy(text));
     }
-    fallbackCopy(text);
-    return Promise.resolve();
+    return navigator.clipboard.writeText(text).then(function () {
+      return true;
+    }).catch(function () {
+      return fallbackCopy(text);
+    });
+  }
+
+  function showExportBox(text, selectNow) {
+    var box = $("bwCmtExportBox");
+    var ta = $("bwCmtExportText");
+    if (!box || !ta) return;
+    ta.value = text || "";
+    box.hidden = false;
+    if (selectNow) {
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+    }
+  }
+
+  function hideExportBox() {
+    var box = $("bwCmtExportBox");
+    if (box) box.hidden = true;
   }
 
   function ensureRoot() {
@@ -368,6 +399,13 @@
           '<button type="button" class="bw-btn" id="bwCmtCopy">一键复制给 贲</button>' +
           '<button type="button" class="bw-btn" id="bwCmtClearResolved">清空已解决</button>' +
         "</div>" +
+        '<div class="bw-cmt-export" id="bwCmtExportBox" hidden>' +
+          '<textarea id="bwCmtExportText" readonly></textarea>' +
+          '<div class="bw-cmt-export-actions">' +
+            '<button type="button" class="bw-btn" id="bwCmtExportSelect">全选文本</button>' +
+            '<button type="button" class="bw-btn" id="bwCmtExportHide">收起</button>' +
+          "</div>" +
+        "</div>" +
       "</aside>";
     document.body.appendChild(root);
     $("bwCmtOverlay").addEventListener("click", onOverlayClick, true);
@@ -378,6 +416,14 @@
     $("bwCmtSubmitGh").onclick = submitGithub;
     $("bwCmtCopy").onclick = copyForBen;
     $("bwCmtClearResolved").onclick = clearResolved;
+    $("bwCmtExportSelect").onclick = function () {
+      var ta = $("bwCmtExportText");
+      if (!ta) return;
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+    };
+    $("bwCmtExportHide").onclick = hideExportBox;
     qs(".bw-cmt-filters", root).addEventListener("click", function (e) {
       var btn = e.target.closest("button");
       if (!btn) return;
@@ -858,23 +904,24 @@
     }
     var md = buildMarkdown(list);
     LAST_MARKDOWN = md;
-    var url = buildIssueUrl(list, md);
-    var truncated = false;
-    if (url.length > MAX_ISSUE_URL) {
-      truncated = true;
-      var shortBody = md.slice(0, 1800) + "\n\n…（正文过长，完整 Markdown 已复制到剪贴板）\n";
-      url = buildIssueUrl(list, shortBody);
+    var fitted = fitIssueBody(list);
+    var url = buildIssueUrl(list, fitted);
+    var truncated = url.length > MAX_ISSUE_URL || fitted !== md;
+    if (truncated) {
+      showExportBox(md, false);
       copyText(md);
     }
     LAST_ISSUE_URL = url;
     global.BWComments.lastIssueUrl = url;
     global.BWComments.lastMarkdown = md;
+    var win = null;
     try {
-      window.open(url, "_blank", "noopener");
+      win = window.open(url, "_blank", "noopener");
     } catch (e) {
-      location.href = url;
+      win = null;
     }
-    if (truncated) toast("意见单链接过长，完整内容已复制，请粘贴到 Issue 正文");
+    if (!win) location.href = url;
+    if (truncated) toast("意见单链接过长，完整内容已放到下方文本框，请粘贴补充");
     else toast("已打开 GitHub 意见单");
   }
 
@@ -884,10 +931,13 @@
     var md = buildMarkdown(list);
     LAST_MARKDOWN = md;
     global.BWComments.lastMarkdown = md;
-    copyText(md).then(function () {
-      toast("已复制 " + open.length + " 条意见，直接粘贴发给 贲 即可");
-    }).catch(function () {
-      toast("已复制 " + open.length + " 条意见，直接粘贴发给 贲 即可");
+    showExportBox(md, false);
+    copyText(md).then(function (ok) {
+      if (ok) toast("已复制 " + open.length + " 条意见，直接粘贴发给 贲 即可（下方也可手动全选）");
+      else {
+        toast("浏览器限制自动复制，已为你展开文本，点「全选文本」手动复制即可");
+        showExportBox(md, true);
+      }
     });
   }
 
