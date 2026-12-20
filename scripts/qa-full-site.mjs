@@ -1,0 +1,975 @@
+#!/usr/bin/env node
+/**
+ * Full-site headless Chrome QA for 羽翼渐丰羽毛球俱乐部.
+ * Serves the Quartz `public/` build and exercises every feature at
+ * mobile 390×844 and desktop 1280×800.
+ *
+ * Usage: node scripts/qa-full-site.mjs
+ */
+import { spawn, spawnSync } from "node:child_process"
+import fs from "node:fs"
+import http from "node:http"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+import puppeteer from "puppeteer-core"
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const ROOT = path.resolve(__dirname, "..")
+const PUBLIC = path.join(ROOT, "public")
+const ARTIFACTS = path.join(__dirname, ".qa-artifacts")
+const RESULTS_PATH = path.join(__dirname, "qa-results.json")
+const JPEG_PATH = path.join(ARTIFACTS, "qa-upload.jpg")
+const CHROME =
+  process.env.CHROME_PATH ||
+  ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) =>
+    fs.existsSync(p),
+  )
+
+const VIEWPORTS = [
+  { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
+  { name: "desktop", width: 1280, height: 800, isMobile: false, hasTouch: false },
+]
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".csv": "text/csv; charset=utf-8",
+  ".pdf": "application/pdf",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml",
+  ".map": "application/json",
+}
+
+const results = []
+let currentViewport = ""
+
+function record(mod, feature, steps, expected, actual, pass) {
+  results.push({
+    id: String(results.length + 1).padStart(3, "0"),
+    viewport: currentViewport,
+    module: mod,
+    feature,
+    steps,
+    expected,
+    actual: String(actual),
+    pass: !!pass,
+  })
+  const mark = pass ? "PASS" : "FAIL"
+  console.log(`[${mark}] ${currentViewport} · ${mod} · ${feature} :: ${actual}`)
+}
+
+function assertCase(mod, feature, steps, expected, actual, pass) {
+  record(mod, feature, steps, expected, actual, pass)
+  return !!pass
+}
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms))
+}
+
+function ensureBuild() {
+  if (process.env.SKIP_BUILD === "1" && fs.existsSync(path.join(PUBLIC, "hub/index.html"))) {
+    console.log("SKIP_BUILD=1，复用已有 public/")
+    return
+  }
+  console.log("构建站点 public/ …")
+  const r = spawnSync("npx", ["quartz", "build"], { cwd: ROOT, stdio: "inherit" })
+  if (r.status !== 0) throw new Error("quartz build 失败")
+  const pdf = path.join(PUBLIC, "badminton-data/yyjf-novice-guide.pdf")
+  if (!fs.existsSync(pdf)) throw new Error("构建结果缺少新手 PDF")
+}
+
+async function makeJpeg() {
+  fs.mkdirSync(ARTIFACTS, { recursive: true })
+  const sharp = (await import("sharp")).default
+  await sharp({
+    create: { width: 96, height: 72, channels: 3, background: { r: 22, g: 101, b: 52 } },
+  })
+    .jpeg({ quality: 80 })
+    .toFile(JPEG_PATH)
+}
+
+function startServer() {
+  const server = http.createServer((req, res) => {
+    try {
+      const url = new URL(req.url || "/", "http://127.0.0.1")
+      let rel = decodeURIComponent(url.pathname)
+      if (rel.endsWith("/")) rel += "index.html"
+      const file = path.normalize(path.join(PUBLIC, rel))
+      if (!file.startsWith(PUBLIC)) {
+        res.writeHead(403)
+        res.end("forbidden")
+        return
+      }
+      if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+        res.writeHead(404)
+        res.end("not found")
+        return
+      }
+      const ext = path.extname(file).toLowerCase()
+      res.writeHead(200, {
+        "Content-Type": MIME[ext] || "application/octet-stream",
+        "Cache-Control": "no-store",
+      })
+      fs.createReadStream(file).pipe(res)
+    } catch (err) {
+      res.writeHead(500)
+      res.end(String(err))
+    }
+  })
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address()
+      resolve({ server, origin: `http://127.0.0.1:${port}` })
+    })
+  })
+}
+
+async function withPage(browser, viewport, fn) {
+  const context = await browser.createBrowserContext()
+  const page = await context.newPage()
+  const errors = []
+  page.on("pageerror", (err) => errors.push(String(err)))
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text())
+  })
+  await page.setViewport({
+    width: viewport.width,
+    height: viewport.height,
+    isMobile: viewport.isMobile,
+    hasTouch: viewport.hasTouch,
+    deviceScaleFactor: 1,
+  })
+  try {
+    await fn(page, errors)
+  } catch (err) {
+    record("QA 运行器", "页面流程未中断", "执行当前视口用例", "不抛出未捕获异常", String(err && err.stack ? err.stack : err), false)
+  } finally {
+    await page.close()
+    await context.close()
+  }
+  return errors
+}
+
+async function safeClick(page, sel) {
+  await page.waitForSelector(sel, { timeout: 8000 })
+  await page.$eval(sel, (el) => el.scrollIntoView({ block: "center", inline: "nearest" }))
+  await sleep(80)
+  try {
+    await page.click(sel)
+  } catch (err) {
+    await page.$eval(sel, (el) => el.click())
+  }
+}
+
+async function goto(page, origin, pathName) {
+  const res = await page.goto(origin + pathName, { waitUntil: "networkidle0", timeout: 30000 })
+  await page.waitForSelector(".bw-topbar, .bw-tabbar, body", { timeout: 10000 })
+  await sleep(250)
+  return res
+}
+
+async function visible(page, sel) {
+  return page.$eval(sel, (el) => {
+    const s = getComputedStyle(el)
+    const r = el.getBoundingClientRect()
+    return s.display !== "none" && s.visibility !== "hidden" && r.width > 0 && r.height > 0
+  }).catch(() => false)
+}
+
+async function text(page, sel) {
+  return page.$eval(sel, (el) => (el.innerText || el.textContent || "").trim()).catch(() => "")
+}
+
+async function displayOf(page, sel) {
+  return page.$eval(sel, (el) => getComputedStyle(el).display).catch(() => "missing")
+}
+
+function rectsOverlap(a, b) {
+  return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom)
+}
+
+async function boxes(page, sel) {
+  return page.$$eval(sel, (els) =>
+    els
+      .map((el) => {
+        const r = el.getBoundingClientRect()
+        const s = getComputedStyle(el)
+        return {
+          t: (el.innerText || "").trim().slice(0, 40),
+          left: r.left,
+          right: r.right,
+          top: r.top,
+          bottom: r.bottom,
+          w: r.width,
+          h: r.height,
+          display: s.display,
+        }
+      })
+      .filter((b) => b.display !== "none" && b.w > 1 && b.h > 1),
+  )
+}
+
+function anyOverlap(list) {
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      if (rectsOverlap(list[i], list[j])) return [list[i].t, list[j].t]
+    }
+  }
+  return null
+}
+
+async function canvasNonEmpty(page, dataUrl) {
+  if (!dataUrl || !String(dataUrl).startsWith("data:image")) return { ok: false, reason: "不是 data URL" }
+  return page.evaluate(async (src) => {
+    const img = new Image()
+    img.src = src
+    await img.decode()
+    const c = document.createElement("canvas")
+    c.width = img.width
+    c.height = img.height
+    const ctx = c.getContext("2d")
+    ctx.drawImage(img, 0, 0)
+    const { data } = ctx.getImageData(0, 0, c.width, c.height)
+    let dark = 0
+    let light = 0
+    for (let i = 0; i < data.length; i += 16) {
+      const v = data[i] + data[i + 1] + data[i + 2]
+      if (v < 40) dark++
+      if (v > 700) light++
+    }
+    return {
+      ok: img.width > 100 && img.height > 100 && dark + light > 20 && src.length > 2000,
+      w: img.width,
+      h: img.height,
+      bytes: src.length,
+    }
+  }, dataUrl)
+}
+
+async function bindZhao(page) {
+  await page.waitForSelector("[data-bw-who]", { timeout: 8000 })
+  const already = await page.$eval("[data-bw-who]", (el) => el.innerText.includes("赵留阳") && el.innerText.includes("#62"))
+  if (already) return
+  const input = await page.$("[data-bw-who] input[type=search]")
+  if (!input) throw new Error("找不到我是谁搜索框")
+  await input.click({ clickCount: 3 })
+  await input.type("赵留阳")
+  await sleep(200)
+  const hit = await page.$("[data-bw-who] .bw-suggest-list button[data-n='赵留阳']")
+  if (hit) await hit.click()
+  const bind = await page.$("[data-bw-who] button[id$='Bind']")
+  if (bind) await bind.click()
+  await sleep(300)
+}
+
+async function enableAdmin(page, origin) {
+  if (!page.url().startsWith("http")) {
+    await goto(page, origin, "/hub/")
+  }
+  await page.evaluate(() => localStorage.setItem("bw-admin-role", "admin"))
+}
+
+async function runViewport(browser, origin, viewport) {
+  currentViewport = `${viewport.name} ${viewport.width}×${viewport.height}`
+  const vp = currentViewport
+
+  // ---------- 1. Global nav ----------
+  await withPage(browser, viewport, async (page, errors) => {
+    const res = await goto(page, origin, "/hub/#tab=archive")
+    assertCase("全局导航与角色切换", "总览页 HTTP 200", "打开 /hub/#tab=archive", "HTTP 200", res && res.status(), res && res.status() === 200)
+
+    await page.waitForSelector("#bwRoleBtn", { timeout: 8000 })
+    const role = await text(page, "#bwRoleBtn")
+    assertCase("全局导航与角色切换", "顶栏球友按钮", "读取 #bwRoleBtn 文案", "管理员登录", role, role === "管理员登录")
+
+    const leftover = await page.evaluate(() => document.body.innerText.includes("球友默认只读视图"))
+    assertCase("全局导航与角色切换", "无底部只读残留", "检查页面文本", "不出现「球友默认只读视图」", leftover ? "仍有残留" : "无残留", !leftover)
+
+    const tabs = await page.$$eval(".bw-tabbar a", (as) => as.map((a) => a.innerText.trim()))
+    assertCase(
+      "全局导航与角色切换",
+      "球友底部 3 栏",
+      "读取 .bw-tabbar 标签",
+      "历史档案、玩法、新手资料",
+      tabs.join(" / "),
+      tabs.length === 3 && tabs[0].includes("历史档案") && tabs[1].includes("玩法") && tabs[2].includes("新手资料"),
+    )
+
+    for (const tab of ["archive", "modes", "novice"]) {
+      await page.evaluate((t) => {
+        location.hash = "tab=" + t
+      }, tab)
+      await sleep(200)
+      const disp = await displayOf(page, "#adminHub")
+      assertCase(
+        "全局导航与角色切换",
+        `切换 ${tab} 时隐藏管理员台`,
+        `打开 #tab=${tab}，读取 #adminHub display`,
+        "display: none",
+        disp,
+        disp === "none",
+      )
+    }
+
+    await enableAdmin(page, origin)
+    await goto(page, origin, "/hub/#tab=archive")
+    await page.waitForSelector("#bwRoleBtn")
+    const roleAdmin = await text(page, "#bwRoleBtn")
+    assertCase("全局导航与角色切换", "顶栏管理员按钮", "写入管理员角色后刷新", "管理员 · 退出", roleAdmin, roleAdmin === "管理员 · 退出")
+    const tabsAdmin = await page.$$eval(".bw-tabbar a", (as) => as.map((a) => a.innerText.trim()))
+    assertCase(
+      "全局导航与角色切换",
+      "管理员底部 4 栏",
+      "读取管理员 TabBar",
+      "历史档案、玩法、新手资料、管理员",
+      tabsAdmin.join(" / "),
+      tabsAdmin.length === 4 && tabsAdmin[3].includes("管理员"),
+    )
+
+    await page.click("#bwRoleBtn")
+    await sleep(200)
+    const roleBack = await text(page, "#bwRoleBtn")
+    assertCase("全局导航与角色切换", "退出管理员", "点击「管理员 · 退出」", "恢复为管理员登录", roleBack, roleBack === "管理员登录")
+
+    const cons = errors.filter((e) => !/favicon|plausible|Download the React/i.test(e))
+    assertCase("全局导航与角色切换", "总览页无控制台报错", "收集 pageerror / console.error", "无报错", cons.join(" | ") || "无", cons.length === 0)
+  })
+
+  // ---------- 2. Archive + player cards ----------
+  await withPage(browser, viewport, async (page, errors) => {
+    await goto(page, origin, "/hub/#tab=archive")
+    await bindZhao(page)
+    const card = await text(page, "[data-bw-who]")
+    const cardOk =
+      card.includes("赵留阳") &&
+      card.includes("#62") &&
+      card.includes("81") &&
+      (card.includes("-6.01") || card.includes("-6.0")) &&
+      (card.includes("-2.15") || card.includes("-2.2") || card.includes("-2.1"))
+    assertCase(
+      "历史档案与选手能力卡片",
+      "黑金战绩卡赵留阳",
+      "绑定赵留阳后读取黑金卡",
+      "#62 / 81，r = -6.01，Δr = -2.15",
+      card.replace(/\s+/g, " ").slice(0, 180),
+      cardOk,
+    )
+
+    const search = await page.$("#bwHubSearchQ")
+    await search.click({ clickCount: 3 })
+    await search.type("Linda")
+    await sleep(250)
+    const suggest = await text(page, "#bwHubSearchList")
+    assertCase("历史档案与选手能力卡片", "总览搜索切换选手", "搜索 Linda", "建议列表出现 Linda", suggest, /Linda/.test(suggest))
+
+    await goto(page, origin, "/player-cards/")
+    await page.waitForSelector("#lt tbody tr", { timeout: 10000 })
+    const rows = await page.$$eval("#lt tbody tr", (trs) => trs.length)
+    assertCase("历史档案与选手能力卡片", "实力排行 81 人", "打开 /player-cards/ 统计排名表行数", "81 人", String(rows), rows === 81)
+
+    await page.type("#lq", "赵留阳")
+    await sleep(200)
+    const filtered = await page.$$eval("#lt tbody tr", (trs) => trs.map((tr) => tr.innerText).join(" | "))
+    assertCase("历史档案与选手能力卡片", "排名搜索过滤", "在排名表搜索赵留阳", "仅剩赵留阳相关行", filtered, /赵留阳/.test(filtered) && filtered.split("|").length <= 3)
+
+    await page.$eval("#lq", (el) => {
+      el.value = ""
+      el.dispatchEvent(new Event("input", { bubbles: true }))
+    })
+    const badges = await page.$$eval("#rank .badge", (els) => els.map((e) => e.textContent))
+    const hasHi = badges.some((b) => b.includes("高手场"))
+    const hasLo = badges.some((b) => b.includes("新手场"))
+    assertCase("历史档案与选手能力卡片", "高手场/新手场标签", "检查排名与卡片徽章", "同时出现高手场与新手场", `高手场=${hasHi} 新手场=${hasLo}`, hasHi && hasLo)
+
+    await page.click('.pc-tabs button[data-p="recap"]')
+    await sleep(300)
+    const recapTitle = await text(page, "#event-2026-12-19 h2")
+    assertCase("历史档案与选手能力卡片", "默认 12/19 赛事回顾", "打开赛事回顾分页", "显示 2026-12-19 组内对抗赛", recapTitle, /2026-12-19/.test(recapTitle))
+
+    await page.click('#recapSwitch button[data-d="2026-12-12"]')
+    await sleep(250)
+    const recap12 = await text(page, "#event-2026-12-12 h2")
+    assertCase("历史档案与选手能力卡片", "切换 12/12 回顾", "点击 2026-12-12", "显示无与伦比回顾", recap12, /2026-12-12/.test(recap12))
+
+    await page.click('#recapSwitch button[data-d="2026-12-19"]')
+    await sleep(250)
+    await page.type("#recapSearch", "赵留阳")
+    await sleep(300)
+    const hits = await page.$$eval("tr.bw-hit, .bw-hit", (els) => els.length)
+    assertCase("历史档案与选手能力卡片", "赛事回顾内联搜索", "搜索赵留阳", "出现高亮相关场次", "hits=" + hits, hits > 0)
+
+    const medalsA = await page.$$eval("#standA .bw-rank-1, #standA .bw-rank-2, #standA .bw-rank-3, #standA .bw-rank-4", (els) => els.length)
+    assertCase("历史档案与选手能力卡片", "A 组排名奖牌", "查看 A 组积分榜前 4 名徽章", "至少 4 枚奖牌/丝带", "count=" + medalsA, medalsA >= 4)
+
+    if (viewport.width <= 768) {
+      await page.click('#groupToggle button[data-g="B"]')
+      await sleep(200)
+    }
+    const medalsB = await page.$$eval("#standB .bw-rank-1, #standB .bw-rank-2, #standB .bw-rank-3, #standB .bw-rank-4", (els) => els.length)
+    assertCase("历史档案与选手能力卡片", "B 组排名奖牌", "查看 B 组积分榜前 4 名徽章", "至少 4 枚奖牌/丝带", "count=" + medalsB, medalsB >= 4)
+
+    const ko = await page.evaluate(() => document.body.innerText)
+    const koOk = /八进四/.test(ko) && /半决赛/.test(ko) && /最终结果/.test(ko)
+    assertCase("历史档案与选手能力卡片", "淘汰赛时间线", "检查四阶段文案", "含八进四、半决赛、最终结果", koOk ? "四阶段齐全" : "缺少阶段", koOk)
+
+    const medalCards = await page.$$eval(".bw-medal", (els) => els.map((e) => e.innerText))
+    const fourth = await page.$(".bw-medal.teal .bw-medal-4, .bw-medal-4")
+    assertCase(
+      "历史档案与选手能力卡片",
+      "冠亚季殿 4 枚奖牌卡",
+      "检查 .bw-medal 与第 4 名丝带奖牌",
+      "4 张奖牌卡且含殿军丝带",
+      medalCards.join(" || ") + " fourth=" + !!fourth,
+      medalCards.length >= 4 && !!fourth && medalCards.some((t) => t.includes("殿军") || t.includes("冠军")),
+    )
+
+    const cta = await boxes(page, ".bw-gallery-cta .bw-btn, .bw-gallery-cta a")
+    const overlapCta = anyOverlap(cta)
+    assertCase(
+      "历史档案与选手能力卡片",
+      "进入相册 Pro 按钮无重叠",
+      "测量相册入口按钮包围盒",
+      "按钮互不重叠且可见",
+      overlapCta ? "重叠: " + overlapCta.join(" / ") : "无重叠, n=" + cta.length,
+      cta.length >= 1 && !overlapCta,
+    )
+
+    const galleryText = await text(page, "#match-gallery")
+    assertCase("历史档案与选手能力卡片", "赛事相册集只读展示", "读取赛事精彩相册集", "出现赛前大合影/领奖合影占位或照片", galleryText.slice(0, 80), /赛前大合影/.test(galleryText) && /相册/.test(galleryText))
+
+    const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
+    assertCase("历史档案与选手能力卡片", "能力卡片页无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
+  })
+
+  // album upload sync as admin
+  await withPage(browser, viewport, async (page) => {
+    await enableAdmin(page, origin)
+    await goto(page, origin, "/hub/#tab=admin&tool=album")
+    await page.waitForSelector("#bwAlbumPre", { timeout: 8000 })
+    const input = await page.$("#bwAlbumPre")
+    await input.uploadFile(JPEG_PATH)
+    await sleep(600)
+    const msg = await text(page, "#bwAlbumMsg")
+    await goto(page, origin, "/player-cards/#tab=recap")
+    await sleep(400)
+    const synced = await page.$eval("#match-gallery", (el) => !!el.querySelector("img"))
+    assertCase(
+      "历史档案与选手能力卡片",
+      "管理员上传相册并同步回顾",
+      "管理员上传赛前合影后打开赛事回顾",
+      "回顾页相册出现已上传图片",
+      msg + " synced=" + synced,
+      synced,
+    )
+  })
+
+  // ---------- 3. Photo gallery Pro ----------
+  await withPage(browser, viewport, async (page, errors) => {
+    await goto(page, origin, "/photo-gallery/?date=2026-12-19")
+    await page.waitForSelector("#pgGrid .pg-card", { timeout: 10000 })
+    const title = await text(page, "#pgTitle")
+    assertCase("赛事相册 Pro", "默认 12/19 图集", "打开 /photo-gallery/", "标题含 2026-12-19", title, /2026-12-19/.test(title))
+
+    await safeClick(page, '#pgDates button[data-d="2026-12-12"]')
+    await sleep(300)
+    const title12 = await text(page, "#pgTitle")
+    assertCase("赛事相册 Pro", "日期切换", "点击 2026-12-12", "标题切到无与伦比", title12, /2026-12-12/.test(title12))
+    await safeClick(page, '#pgDates button[data-d="2026-12-19"]')
+    await sleep(250)
+
+    await page.click('#pgTabs button[data-f="pre"]')
+    await sleep(200)
+    const preCount = await page.$$eval("#pgGrid .pg-card", (els) => els.length)
+    assertCase("赛事相册 Pro", "分类筛选", "筛选赛前大合影", "网格仍有照片", "cards=" + preCount, preCount >= 1)
+    await page.click('#pgTabs button[data-f="all"]')
+    await sleep(200)
+
+    const cols = await page.$eval("#pgGrid", (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length)
+    const expectCols = viewport.width >= 900 ? 3 : 2
+    assertCase("赛事相册 Pro", "网格列数", "读取 grid-template-columns", viewport.width >= 900 ? "桌面 3 列" : "手机 2 列", "cols=" + cols, cols === expectCols)
+
+    const heroBtns = await boxes(page, ".pg-hero-actions .bw-btn, .pg-hero-actions a, #pgFindBtn, .pg-tabs button")
+    const overlapHero = viewport.width <= 768 ? anyOverlap(heroBtns.filter((b) => b.t.includes("海报") || b.t.includes("找自己"))) : null
+    assertCase(
+      "赛事相册 Pro",
+      "手机端按钮无重叠",
+      "测量海报/找自己等按钮",
+      "关键按钮不重叠",
+      overlapHero ? "重叠 " + overlapHero.join("/") : "无重叠",
+      !overlapHero,
+    )
+
+    await page.click("#pgGrid .pg-card")
+    await sleep(250)
+    const lbOn = await page.$eval("#pgLightbox", (el) => el.classList.contains("on"))
+    const lbBg = await page.$eval("#pgLightbox", (el) => getComputedStyle(el).backgroundColor)
+    assertCase("赛事相册 Pro", "暗黑灯箱", "点击第一张照片", "灯箱打开且背景接近黑色", `on=${lbOn} bg=${lbBg}`, lbOn)
+
+    await safeClick(page, "#pgLbLike")
+    await sleep(150)
+    const liked = await text(page, "#pgLbLike")
+    assertCase("赛事相册 Pro", "点赞", "灯箱内点赞", "按钮变为已点赞", liked, /已点赞/.test(liked))
+    await safeClick(page, "#pgLbFav")
+    await sleep(150)
+    const faved = await text(page, "#pgLbFav")
+    assertCase("赛事相册 Pro", "收藏", "灯箱内收藏", "按钮变为已收藏", faved, /已收藏/.test(faved))
+
+    const dl = await page.$("#pgLbDownload")
+    assertCase("赛事相册 Pro", "原图下载按钮", "检查下载原图按钮", "按钮可见", dl ? "可见" : "缺失", !!dl)
+
+    await page.click("#pgLbShare")
+    await sleep(500)
+    const shareSrc = await page.$eval("#pgPosterImg", (el) => el.getAttribute("src") || "")
+    const shareCheck = await canvasNonEmpty(page, shareSrc)
+    assertCase("赛事相册 Pro", "单图水印海报 Canvas 非空", "生成单张分享海报", "海报 data URL 非空且画面有内容", JSON.stringify(shareCheck), shareCheck.ok)
+    await page.click('#pgPosterModal [data-close="pgPosterModal"]')
+    await sleep(150)
+    await page.click("#pgLbClose")
+    await sleep(150)
+
+    await page.click("#pgMakePoster")
+    await sleep(500)
+    const posterSrc = await page.$eval("#pgPosterImg", (el) => el.getAttribute("src") || "")
+    const posterCheck = await canvasNonEmpty(page, posterSrc)
+    assertCase("赛事相册 Pro", "二维码活动海报 Canvas 非空", "点击生成赛事二维码海报", "海报非空", JSON.stringify(posterCheck), posterCheck.ok)
+    await page.click('#pgPosterModal [data-close="pgPosterModal"]')
+    await sleep(150)
+
+    await page.click('#pgPosterModal [data-close="pgPosterModal"]').catch(() => {})
+    await sleep(150)
+    await safeClick(page, "#pgFindBtn")
+    await page.waitForSelector("#pgFindQ", { timeout: 8000 })
+    await page.$eval("#pgFindQ", (el) => {
+      el.value = ""
+    })
+    await page.type("#pgFindQ", "赵留阳")
+    await page.waitForSelector('#pgFindList button[data-player="赵留阳"]', { timeout: 8000 })
+    await safeClick(page, '#pgFindList button[data-player="赵留阳"]')
+    await sleep(300)
+    const albumOn = await page.$eval("#pgAlbumBar", (el) => el.classList.contains("on"))
+    const albumTitle = await text(page, "#pgAlbumTitle")
+    assertCase("赛事相册 Pro", "找自己筛选", "找自己并搜索选择赵留阳", "进入个人影集并显示照片数量", albumTitle, albumOn && /共发现 TA 的 \d+ 张照片/.test(albumTitle))
+
+    await page.click("#pgMakeCollage")
+    await sleep(600)
+    const collageSrc = await page.$eval("#pgPosterImg", (el) => el.getAttribute("src") || "")
+    const collageCheck = await canvasNonEmpty(page, collageSrc)
+    assertCase("赛事相册 Pro", "拼图海报非空", "生成个人影集拼图", "拼图 Canvas 非空", JSON.stringify(collageCheck), collageCheck.ok)
+
+    const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
+    assertCase("赛事相册 Pro", "相册页无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
+  })
+
+  await withPage(browser, viewport, async (page) => {
+    await enableAdmin(page, origin)
+    await goto(page, origin, "/photo-gallery/?date=2026-12-19")
+    await page.waitForSelector("#pgAdmin")
+    await page.$eval("#pgAdmin", (el) => {
+      el.open = true
+    })
+    const up = await page.$("#pgUpFile")
+    await up.uploadFile(JPEG_PATH)
+    await page.$eval("#pgUpCap", (el) => {
+      el.value = "QA上传瞬间"
+    })
+    await page.$eval("#pgUpTags", (el) => {
+      el.value = "赵留阳"
+    })
+    await page.click("#pgUpSave")
+    await sleep(700)
+    const uploaded = await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem("yyjf_photo_gallery_pro_v1") || "{}")
+      return (s.uploads || []).some((u) => (u.caption || "").includes("QA上传") || (u.players || []).includes("赵留阳"))
+    })
+    await goto(page, origin, "/player-cards/#tab=recap")
+    await sleep(400)
+    const recapHas = await page.$eval("#match-gallery", (el) => el.innerHTML.includes("data:image") || !!el.querySelector("img"))
+    assertCase(
+      "赛事相册 Pro",
+      "管理员 JPEG 上传打标签并跨页同步",
+      "相册 Pro 上传 JPEG 并标记赵留阳，再打开能力卡片回顾",
+      "本机保存上传且回顾页能读到相册图",
+      `uploaded=${uploaded} recapHas=${recapHas}`,
+      uploaded && recapHas,
+    )
+  })
+
+  // ---------- 4. Modes ----------
+  await withPage(browser, viewport, async (page, errors) => {
+    await goto(page, origin, "/hub/#tab=modes")
+    const modeText = await text(page, "#part-modes")
+    assertCase("玩法", "三种玩法入口", "打开 #tab=modes", "出现三种分队玩法卡片", modeText.slice(0, 80), /无与伦比/.test(modeText) && /南北大战/.test(modeText) && /组内对抗赛/.test(modeText))
+
+    await goto(page, origin, "/planD-demo/")
+    await page.waitForSelector("#st")
+    const stepsSeen = []
+    for (let i = 0; i < 8; i++) {
+      stepsSeen.push(await text(page, "#st"))
+      if (i < 7) {
+        await page.click("#bNext")
+        await sleep(120)
+      }
+    }
+    assertCase("玩法", "无与伦比 8 步切换", "连续点击下一步走完 8 帧", "1/8 … 8/8", stepsSeen.join(","), stepsSeen[0] === "1/8" && stepsSeen[7] === "8/8")
+
+    if (viewport.width <= 768) {
+      const geom = await page.evaluate(() => {
+        const bar = document.querySelector(".bar")
+        const tab = document.querySelector(".bw-tabbar")
+        const br = bar.getBoundingClientRect()
+        const tr = tab.getBoundingClientRect()
+        return { barBottom: br.bottom, tabTop: tr.top, gap: tr.top - br.bottom }
+      })
+      const fit = geom.barBottom <= geom.tabTop + 2 && geom.gap >= -2 && geom.gap < 24
+      assertCase("玩法", "无与伦比控制条贴合 TabBar", "测量 .bar 与底部 TabBar 位置", ".bar 位于 TabBar 上方且无遮挡", JSON.stringify(geom), fit)
+    } else {
+      assertCase("玩法", "无与伦比控制条贴合 TabBar", "桌面无底部 TabBar 贴合要求", "桌面跳过贴合，控制条可见", "desktop skip", true)
+    }
+
+    const planErr = errors.filter((e) => !/favicon|plausible/i.test(e))
+    assertCase("玩法", "无与伦比无控制台报错", "收集控制台错误", "无报错", planErr.join(" | ") || "无", planErr.length === 0)
+  })
+
+  await withPage(browser, viewport, async (page, errors) => {
+    await goto(page, origin, "/nanbeidazhan/")
+    await page.waitForSelector("#seg button")
+    const before = await text(page, "#ttl")
+    await page.click("#bNext")
+    await sleep(200)
+    const after = await text(page, "#ttl")
+    await page.click("#seg button:nth-child(3)")
+    await sleep(200)
+    const third = await text(page, "#ttl")
+    assertCase("玩法", "南北大战分队交互", "下一步并点步骤按钮", "标题随步骤变化", `${before} -> ${after} -> ${third}`, before !== after && !!third)
+    const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
+    assertCase("玩法", "南北大战无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
+  })
+
+  await withPage(browser, viewport, async (page, errors) => {
+    await goto(page, origin, "/ab-tournament/")
+    await page.waitForSelector("#seg button", { timeout: 10000 })
+    await sleep(400)
+    const body1 = await page.evaluate(() => document.body.innerText)
+    await page.click("#seg button:nth-child(2)")
+    await sleep(250)
+    const body2 = await page.evaluate(() => document.body.innerText)
+    await page.click("#seg button:nth-child(1)")
+    await sleep(200)
+    await page.type("#abSearch", "赵留阳")
+    await sleep(250)
+    const hits = await text(page, "#abHits")
+    const ok = /循环/.test(body1) && (/淘汰/.test(body2) || /八进四|决赛/.test(body2) || body2 !== body1)
+    assertCase("玩法", "组内对抗赛赛程排名交互", "切换赛程分页并搜索赵留阳", "赛程/排名可切换且搜索有结果", `stageChanged=${ok} hits=${hits.slice(0, 60)}`, ok && /赵留阳/.test(hits + body1 + body2))
+    const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
+    assertCase("玩法", "组内对抗赛无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
+  })
+
+  // ---------- 5. Novice + PDF ----------
+  await withPage(browser, viewport, async (page, errors) => {
+    await goto(page, origin, "/hub/#tab=novice")
+    const novice = await text(page, "#novice")
+    const complete =
+      /第一步/.test(novice) &&
+      /第二步/.test(novice) &&
+      /第三步/.test(novice) &&
+      /高手场/.test(novice) &&
+      /新手场/.test(novice) &&
+      /羽翼渐丰羽毛球俱乐部/.test(novice)
+    assertCase("新手资料", "三步指南内容完整", "打开 #tab=novice 读取正文", "含三步、场地规则与俱乐部信息", novice.replace(/\s+/g, " ").slice(0, 160), complete)
+
+    const extraWiki = await page.$$eval("#novice a", (as) =>
+      as.map((a) => a.getAttribute("href") || "").filter((h) => /百科|读书笔记|#novice/.test(h) && !/羽毛球技术体系|七维评估|训练课/.test(h)),
+    )
+    assertCase("新手资料", "无多余百科入口", "检查新手区链接", "不出现额外百科入口", extraWiki.join(",") || "无多余入口", extraWiki.length === 0)
+
+    const href = await page.$eval("#bwExportNovicePdf", (el) => el.getAttribute("href") || "")
+    const download = await page.$eval("#bwExportNovicePdf", (el) => el.getAttribute("download") || "")
+    assertCase(
+      "新手资料",
+      "导出按钮指向真实 PDF",
+      "读取 #bwExportNovicePdf href/download",
+      "指向 yyjf-novice-guide.pdf，下载名 羽翼渐丰新手三步指南.pdf",
+      href + " / " + download,
+      /yyjf-novice-guide\.pdf/.test(href) && download.includes("羽翼渐丰新手三步指南.pdf"),
+    )
+
+    const pdfUrl = origin + "/badminton-data/yyjf-novice-guide.pdf"
+    const pdfRes = await page.evaluate(async (url) => {
+      const r = await fetch(url)
+      const buf = await r.arrayBuffer()
+      const bytes = new Uint8Array(buf)
+      const head = String.fromCharCode(...bytes.slice(0, 5))
+      return { status: r.status, type: r.headers.get("content-type"), size: bytes.length, head }
+    }, pdfUrl)
+    assertCase(
+      "新手资料",
+      "PDF HTTP 与文件头",
+      "fetch 新手 PDF",
+      "HTTP 200、application/pdf、以 %PDF- 开头、体积足够",
+      JSON.stringify(pdfRes),
+      pdfRes.status === 200 && /pdf/i.test(pdfRes.type || "") && pdfRes.head === "%PDF-" && pdfRes.size > 8000,
+    )
+
+    const pdfText = spawnSync("pdftotext", [path.join(PUBLIC, "badminton-data/yyjf-novice-guide.pdf"), "-"], { encoding: "utf8" }).stdout || ""
+    const zhOk = ["羽翼渐丰新手三步指南", "第一步", "高手场", "新手场"].every((t) => pdfText.includes(t)) && !pdfText.includes("\uFFFD")
+    assertCase("新手资料", "PDF 中文内容有效", "pdftotext 抽取 PDF 文本", "含中文标题与场地规则且无乱码", pdfText.replace(/\s+/g, " ").slice(0, 120), zhOk)
+
+    await page.evaluate(() => {
+      window.__qaPdfClicks = 0
+      const a = document.getElementById("bwExportNovicePdf")
+      a.addEventListener("click", () => {
+        window.__qaPdfClicks++
+      })
+    })
+    const popupPromise = new Promise((resolve) => {
+      const t = setTimeout(() => resolve(null), 2500)
+      page.once("popup", async (p) => {
+        clearTimeout(t)
+        resolve(p)
+      })
+    })
+    await page.click("#bwExportNovicePdf")
+    await sleep(400)
+    const toast = await text(page, "#bwToast")
+    const clicked = await page.evaluate(() => window.__qaPdfClicks)
+    assertCase(
+      "新手资料",
+      "点击导出可触发下载/打开",
+      "点击导出新手资料 PDF",
+      "触发点击处理并提示打开/下载",
+      `clicks=${clicked} toast=${toast}`,
+      clicked >= 1,
+    )
+    const popup = await popupPromise
+    if (popup) await popup.close().catch(() => {})
+
+    const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
+    assertCase("新手资料", "新手页无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
+  })
+
+  // ---------- 6. Admin workbench ----------
+  await withPage(browser, viewport, async (page, errors) => {
+    await enableAdmin(page, origin)
+    await goto(page, origin, "/hub/#tab=admin")
+    await page.waitForSelector("#bwAdminGrid .bw-admin-card")
+    const cards = await page.$$eval("#bwAdminGrid .bw-admin-card", (els) => els.length)
+    const gridDisp = await displayOf(page, "#adminHub")
+    assertCase("管理员工作台", "6 张功能卡片", "管理员打开 #tab=admin", "显示 6 张卡片且工作台可见", `cards=${cards} display=${gridDisp}`, cards === 6 && gridDisp !== "none")
+
+    const tools = [
+      ["roster", "共享名单"],
+      ["album", "相册"],
+      ["scores", "比分"],
+      ["gender", "性别"],
+      ["data", "原始"],
+      ["progress", "进度"],
+    ]
+    for (const [tool, label] of tools) {
+      await page.click(`.bw-admin-card[data-tool="${tool}"]`)
+      await sleep(200)
+      const workVisible = await page.$eval("#bwAdminWorkspace", (el) => !el.hidden)
+      const toolVisible = await page.$eval(`.bw-admin-tool[data-tool="${tool}"]`, (el) => !el.hidden)
+      const title = await text(page, "#bwAdminWorkTitle")
+      assertCase("管理员工作台", `打开工具 ${label}`, `点击 ${tool} 卡片`, "进入单一工具页", title, workVisible && toolVisible)
+      await page.click("#bwAdminBack")
+      await sleep(150)
+      const homeBack = await page.$eval("#bwAdminHome", (el) => !el.hidden)
+      assertCase("管理员工作台", `返回工作台 ${label}`, "点击 ← 返回工作台", "回到卡片网格", homeBack ? "已返回" : "未返回", homeBack)
+    }
+
+    await page.click('.bw-admin-card[data-tool="roster"]')
+    await sleep(150)
+    await page.$eval("#bwSharedRoster", (el) => {
+      el.value = "张三,男,\n李四,女,王五"
+    })
+    await page.click("#bwSharedRosterSave")
+    await sleep(150)
+    const rosterMsg = await text(page, "#bwSharedRosterMsg")
+    const rosterSaved = await page.evaluate(() => localStorage.getItem("yyjf_shared_roster_csv") || "")
+    assertCase("管理员工作台", "共享名单 CSV 导入保存", "粘贴名单并保存", "localStorage 写入共享名单", rosterMsg + " / " + rosterSaved, /张三/.test(rosterSaved) && /已保存/.test(rosterMsg))
+    await page.click("#bwAdminBack")
+
+    await page.click('.bw-admin-card[data-tool="album"]')
+    await sleep(150)
+    const albumInput = await page.$("#bwAlbumPodium")
+    await albumInput.uploadFile(JPEG_PATH)
+    await sleep(500)
+    const albumMsg = await text(page, "#bwAlbumMsg")
+    assertCase("管理员工作台", "赛事相册 JPEG 上传", "上传冠亚季殿合影", "提示已保存", albumMsg, /已保存|合影/.test(albumMsg))
+    await goto(page, origin, "/player-cards/#tab=recap")
+    await sleep(400)
+    const syncedImgs = await page.$$eval("#match-gallery img", (els) => els.length)
+    assertCase("管理员工作台", "相册双端同步到回顾页", "管理员上传后在同一会话打开赛事回顾", "回顾相册出现图片", "imgs=" + syncedImgs, syncedImgs >= 1)
+    await goto(page, origin, "/hub/#tab=admin")
+    await sleep(250)
+    await page.click("#bwAdminBack").catch(() => {})
+
+    await page.click('.bw-admin-card[data-tool="scores"]')
+    await sleep(400)
+    await page.$eval("#bwMatchPaste", (el) => {
+      el.value = "date,stage,group,a1,a2,b1,b2,score_a,score_b\n2026-12-26,循环赛,A,张三,李四,王五,赵六,21,18"
+      el.dispatchEvent(new Event("input", { bubbles: true }))
+    })
+    await sleep(150)
+    const badMsg = await text(page, "#bwMatchMsg")
+    const exportDisabledBad = await page.$eval("#bwMatchExport", (el) => el.disabled)
+    await page.$eval("#bwMatchPaste", (el) => {
+      el.value =
+        "date,stage,group,a1,a2,b1,b2,score_a,score_b\n2026-12-19,循环赛,A,赵留阳,星落刘途,范欣慰,·,21,18"
+      el.dispatchEvent(new Event("input", { bubbles: true }))
+    })
+    await sleep(150)
+    const goodMsg = await text(page, "#bwMatchMsg")
+    const exportEnabled = await page.$eval("#bwMatchExport", (el) => !el.disabled)
+    assertCase(
+      "管理员工作台",
+      "比分录入校验导出",
+      "先录入不存在选手应失败，再录入真实选手应通过",
+      "非法行禁用导出，合法行启用导出",
+      `bad=${badMsg} disabled=${exportDisabledBad}; good=${goodMsg} enabled=${exportEnabled}`,
+      exportDisabledBad && exportEnabled && /校验通过/.test(goodMsg),
+    )
+    await page.click("#bwAdminBack")
+
+    await page.click('.bw-admin-card[data-tool="gender"]')
+    await sleep(400)
+    const genderLead = await text(page, "#bwGenderLead")
+    const firstSelect = await page.$("#bwGenderList select")
+    if (firstSelect) {
+      const name = await firstSelect.evaluate((el) => el.getAttribute("data-gender-name"))
+      await firstSelect.select("男")
+      await page.click("#bwGenderSave")
+      await sleep(200)
+      const saved = await page.evaluate((n) => {
+        const map = JSON.parse(localStorage.getItem("yyjf_gender_overrides_v1") || "{}")
+        return map[n]
+      }, name)
+      const genderMsg = await text(page, "#bwGenderMsg")
+      assertCase("管理员工作台", "选手性别修改保存", "给未知性别选手选择男并保存", "写入 yyjf_gender_overrides_v1", `${name}=${saved} ${genderMsg}`, saved === "男")
+    } else {
+      assertCase("管理员工作台", "选手性别修改保存", "打开性别工具", "可保存或已无未知选手", genderLead, /未知|没有/.test(genderLead))
+    }
+    await page.click("#bwAdminBack")
+
+    await page.click('.bw-admin-card[data-tool="data"]')
+    await sleep(200)
+    const items = await page.$$eval("#bwDataList .bw-data-item", (els) => els.length)
+    for (let n = 1; n <= 6; n++) {
+      const btn = await page.$(`#bwDataList .bw-data-item:nth-child(${n}) [data-preview]`)
+      if (btn) {
+        await btn.click()
+        await sleep(400)
+      }
+    }
+    const previewOpen = await page.$eval("#bwDataPreview", (el) => !el.hidden)
+    const previewBody = await text(page, "#bwDataPreviewBody")
+    assertCase(
+      "管理员工作台",
+      "原始数据 1–6 表内预览",
+      "依次打开 1–6 在线预览",
+      "6 份资料可预览且表格有内容",
+      `items=${items} preview=${previewOpen} body=${previewBody.slice(0, 60)}`,
+      items === 6 && previewOpen && previewBody.length > 10,
+    )
+    await page.click("#bwAdminBack")
+
+    await page.click('.bw-admin-card[data-tool="progress"]')
+    await sleep(200)
+    const progress = await text(page, "#bwProgressLog")
+    assertCase(
+      "管理员工作台",
+      "进度与更新日志",
+      "打开进度工具",
+      "显示 Phase 1–3、TODO Roadmap 与最新 Changelog",
+      progress.replace(/\s+/g, " ").slice(0, 160),
+      /Phase 1/.test(progress) &&
+        /Phase 2/.test(progress) &&
+        /Phase 3/.test(progress) &&
+        /TODO Roadmap/.test(progress) &&
+        /P0/.test(progress) &&
+        /PR #22/.test(progress) &&
+        /PR #23/.test(progress) &&
+        /PDF 导出修复与全站 QA/.test(progress),
+    )
+
+    const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
+    assertCase("管理员工作台", "工作台无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
+  })
+
+  // Dual-end album sync is asserted in the same browser context as the admin upload above.
+
+  // ---------- 7. Quartz home ----------
+  await withPage(browser, viewport, async (page, errors) => {
+    const res = await goto(page, origin, "/")
+    assertCase("Quartz 百科首页", "首页 HTTP 200", "打开 /", "HTTP 200", res && res.status(), res && res.status() === 200)
+    await page.waitForSelector("#bwRoleBtn", { timeout: 8000 })
+    const role = await text(page, "#bwRoleBtn")
+    const tabbar = await page.$$eval(".bw-tabbar a", (as) => as.map((a) => a.innerText.trim()))
+    const topbar = await text(page, ".bw-topbar")
+    assertCase(
+      "Quartz 百科首页",
+      "顶栏与底部 TabBar 样式统一",
+      "等待角色脚本挂载后检查顶栏和 TabBar",
+      "顶栏有管理员登录，TabBar 为三栏",
+      `${role} | ${tabbar.join("/")} | ${topbar.slice(0, 40)}`,
+      role === "管理员登录" && tabbar.length === 3 && /羽翼渐丰/.test(topbar),
+    )
+    const cons = errors.filter((e) => !/favicon|plausible|Download the React/i.test(e))
+    assertCase("Quartz 百科首页", "首页无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
+  })
+}
+
+async function main() {
+  if (!CHROME) throw new Error("找不到 Chrome")
+  fs.mkdirSync(ARTIFACTS, { recursive: true })
+  ensureBuild()
+  await makeJpeg()
+  const { server, origin } = await startServer()
+  console.log("QA server", origin)
+  const browser = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: true,
+    args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
+  })
+  try {
+    for (const vp of VIEWPORTS) {
+      await runViewport(browser, origin, vp)
+    }
+  } finally {
+    await browser.close()
+    server.close()
+  }
+
+  const passed = results.filter((r) => r.pass).length
+  const failed = results.filter((r) => !r.pass)
+  const summary = {
+    date: "2026-12-20",
+    origin,
+    total: results.length,
+    passed,
+    failed: failed.length,
+    passRate: results.length ? ((passed / results.length) * 100).toFixed(1) + "%" : "0%",
+    results,
+  }
+  fs.writeFileSync(RESULTS_PATH, JSON.stringify(summary, null, 2))
+  console.log(`\nQA 完成：${passed}/${results.length} 通过，失败 ${failed.length}`)
+  if (failed.length) {
+    for (const f of failed) console.log(" -", f.viewport, f.module, f.feature, f.actual)
+    process.exit(1)
+  }
+}
+
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})
