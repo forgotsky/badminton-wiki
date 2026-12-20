@@ -506,7 +506,7 @@
   function exportNovicePdf(e) {
     if (e && e.preventDefault) e.preventDefault();
     var url = novicePdfUrl();
-    var filename = "羽翼渐丰新手三步指南.pdf";
+    var filename = "羽毛球入门百科3件套.pdf";
     toast("正在打开新手资料 PDF…");
 
     // WeChat / iOS / Android built-in viewers ignore window.print() and often
@@ -530,11 +530,6 @@
       triggerAnchorDownload(url, filename);
       toast("已打开新手资料 PDF");
     });
-  }
-
-  function printNovicePage() {
-    document.body.classList.add("bw-print-novice");
-    window.print();
   }
 
   function pickerHtml(idPrefix) {
@@ -660,27 +655,6 @@
     box.innerHTML = "<h3 style='margin:0 0 6px'>管理员状态</h3>" +
       "<p style='margin:0;color:var(--bw-muted)'>仍有 <b>" + unk.length + "</b> 名选手性别为「未知」，分队时需要人工确认。</p>" +
       "<ul>" + unk.map(function (p) { return "<li>" + p.name + " · #" + p.rank_latest + "</li>"; }).join("") + "</ul>";
-  }
-
-  function copyNoviceLink() {
-    var url = location.origin + location.pathname.replace(/\/hub\/?$/, "/hub/").replace(/index\.html$/, "");
-    if (pageId() !== "hub") url = location.origin + location.pathname.replace(/\/[^/]*\/?$/, "/hub/");
-    if (url.slice(-1) !== "/") url += "/";
-    url += "#tab=novice";
-    function ok() { toast("已复制新手资料链接"); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(ok).catch(function () { fallbackCopy(url); ok(); });
-    } else {
-      fallbackCopy(url); ok();
-    }
-  }
-  function fallbackCopy(text) {
-    var ta = document.createElement("textarea");
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand("copy"); } catch (e) {}
-    document.body.removeChild(ta);
   }
 
   function openWhoFromQuery() {
@@ -857,21 +831,14 @@
         drawer.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
-    var copyBtn = $("bwCopyNovice");
-    if (copyBtn) copyBtn.onclick = copyNoviceLink;
     var pdfBtn = $("bwExportNovicePdf");
     if (pdfBtn) {
       if (!pdfBtn.getAttribute("href")) pdfBtn.setAttribute("href", novicePdfUrl());
-      pdfBtn.setAttribute("download", "羽翼渐丰新手三步指南.pdf");
+      pdfBtn.setAttribute("download", "羽毛球入门百科3件套.pdf");
       pdfBtn.setAttribute("target", "_blank");
       pdfBtn.setAttribute("rel", "noopener");
       pdfBtn.onclick = exportNovicePdf;
     }
-    var printBtn = $("bwPrintNovice");
-    if (printBtn) printBtn.onclick = printNovicePage;
-    window.addEventListener("afterprint", function () {
-      document.body.classList.remove("bw-print-novice");
-    });
     syncChromeMetrics();
     if (window.requestAnimationFrame) requestAnimationFrame(syncChromeMetrics);
     window.addEventListener("resize", syncChromeMetrics);

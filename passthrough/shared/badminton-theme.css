@@ -916,6 +916,7 @@ nav.tabs button.on { color: var(--bw-green-800) !important; }
 .bw-todo-col .st.doing { background: #fef3c7; color: #92400e; }
 .bw-todo-col .st.wait { background: #fee2e2; color: #991b1b; }
 .bw-todo-col .st.todo { background: #e0f2fe; color: #075985; }
+.bw-todo-col .st.done { background: #dcfce7; color: #166534; }
 
 /* Compact top bar + 4-menu tabs */
 .bw-topbar {

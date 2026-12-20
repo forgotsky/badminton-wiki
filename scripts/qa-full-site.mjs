@@ -694,13 +694,37 @@ async function runViewport(browser, origin, viewport) {
 
     const href = await page.$eval("#bwExportNovicePdf", (el) => el.getAttribute("href") || "")
     const download = await page.$eval("#bwExportNovicePdf", (el) => el.getAttribute("download") || "")
+    const btnLabel = await page.$eval("#bwExportNovicePdf", (el) => (el.textContent || "").trim())
     assertCase(
       "新手资料",
       "导出按钮指向真实 PDF",
       "读取 #bwExportNovicePdf href/download",
-      "指向 yyjf-novice-guide.pdf，下载名 羽翼渐丰新手三步指南.pdf",
-      href + " / " + download,
-      /yyjf-novice-guide\.pdf/.test(href) && download.includes("羽翼渐丰新手三步指南.pdf"),
+      "指向 yyjf-novice-guide.pdf，下载名 羽毛球入门百科3件套.pdf",
+      href + " / " + download + " / " + btnLabel,
+      /yyjf-novice-guide\.pdf/.test(href) &&
+        download.includes("羽毛球入门百科3件套.pdf") &&
+        /羽毛球入门百科3件套/.test(btnLabel),
+    )
+
+    const noviceButtons = await page.$$eval("#novice button, #novice a.bw-btn, #novice .bw-novice-actions a, #novice .bw-novice-actions button", (els) =>
+      els.map((el) => ({
+        id: el.id || "",
+        text: (el.textContent || "").replace(/\s+/g, " ").trim(),
+      })),
+    )
+    const actionText = noviceButtons.map((b) => b.text).join(" | ")
+    const hasPrint = noviceButtons.some((b) => b.id === "bwPrintNovice" || /打印页面/.test(b.text))
+    const hasCopy = noviceButtons.some((b) => b.id === "bwCopyNovice" || /复制链接|复制新手资料链接/.test(b.text))
+    const noviceHtml = await page.$eval("#novice", (el) => el.innerHTML)
+    const printOrCopyInDom =
+      /bwPrintNovice|bwCopyNovice|打印页面|一键复制新手资料链接/.test(noviceHtml) || /复制链接/.test(novice)
+    assertCase(
+      "新手资料",
+      "无打印与复制链接按钮",
+      "检查 #novice 操作按钮",
+      "「打印页面」和「复制链接」完全不出现，操作栏只保留 PDF 下载",
+      `print=${hasPrint} copy=${hasCopy} buttons=${actionText || "无"}`,
+      !hasPrint && !hasCopy && !printOrCopyInDom && noviceButtons.length === 1 && noviceButtons[0].id === "bwExportNovicePdf",
     )
 
     const pdfUrl = origin + "/badminton-data/yyjf-novice-guide.pdf"
@@ -711,18 +735,22 @@ async function runViewport(browser, origin, viewport) {
       const head = String.fromCharCode(...bytes.slice(0, 5))
       return { status: r.status, type: r.headers.get("content-type"), size: bytes.length, head }
     }, pdfUrl)
+    const sizeOk = pdfRes.size === 1301768
     assertCase(
       "新手资料",
       "PDF HTTP 与文件头",
       "fetch 新手 PDF",
-      "HTTP 200、application/pdf、以 %PDF- 开头、体积足够",
+      "HTTP 200、application/pdf、以 %PDF- 开头、体积约 1.3 MB（羽毛球入门百科3件套）",
       JSON.stringify(pdfRes),
-      pdfRes.status === 200 && /pdf/i.test(pdfRes.type || "") && pdfRes.head === "%PDF-" && pdfRes.size > 8000,
+      pdfRes.status === 200 && /pdf/i.test(pdfRes.type || "") && pdfRes.head === "%PDF-" && sizeOk,
     )
 
     const pdfText = spawnSync("pdftotext", [path.join(PUBLIC, "badminton-data/yyjf-novice-guide.pdf"), "-"], { encoding: "utf8" }).stdout || ""
-    const zhOk = ["羽翼渐丰新手三步指南", "第一步", "高手场", "新手场"].every((t) => pdfText.includes(t)) && !pdfText.includes("\uFFFD")
-    assertCase("新手资料", "PDF 中文内容有效", "pdftotext 抽取 PDF 文本", "含中文标题与场地规则且无乱码", pdfText.replace(/\s+/g, " ").slice(0, 120), zhOk)
+    const zhOk =
+      ["羽毛球入门百科", "七维评估", "实操手册"].every((t) => pdfText.includes(t)) &&
+      /3\s*件套/.test(pdfText) &&
+      !pdfText.includes("\uFFFD")
+    assertCase("新手资料", "PDF 中文内容有效", "pdftotext 抽取 PDF 文本", "含羽毛球入门百科3件套正文且无乱码", pdfText.replace(/\s+/g, " ").slice(0, 120), zhOk)
 
     await page.evaluate(() => {
       window.__qaPdfClicks = 0
@@ -745,10 +773,10 @@ async function runViewport(browser, origin, viewport) {
     assertCase(
       "新手资料",
       "点击导出可触发下载/打开",
-      "点击导出新手资料 PDF",
-      "触发点击处理并提示打开/下载",
-      `clicks=${clicked} toast=${toast}`,
-      clicked >= 1,
+      "点击 #bwExportNovicePdf",
+      "点击后仍指向真实 羽毛球入门百科3件套.pdf，HTTP 200、%PDF-、约 1.3 MB",
+      `clicks=${clicked} toast=${toast} size=${pdfRes.size} head=${pdfRes.head} status=${pdfRes.status}`,
+      clicked >= 1 && pdfRes.status === 200 && pdfRes.head === "%PDF-" && pdfRes.size === 1301768,
     )
     const popup = await popupPromise
     if (popup) await popup.close().catch(() => {})
@@ -900,6 +928,9 @@ async function runViewport(browser, origin, viewport) {
         /PR #22/.test(progress) &&
         /PR #23/.test(progress) &&
         /PDF 导出修复与全站 QA/.test(progress) &&
+        /羽毛球入门百科3件套/.test(progress) &&
+        /打印页面/.test(progress) &&
+        /复制链接/.test(progress) &&
         /管理员图钉评论系统/.test(progress),
     )
 
