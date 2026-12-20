@@ -932,7 +932,8 @@ async function runViewport(browser, origin, viewport) {
         /打印页面/.test(progress) &&
         /复制链接/.test(progress) &&
         /管理员图钉评论系统/.test(progress) &&
-        /评论模式按钮锁定与入口修复/.test(progress),
+        /评论模式按钮锁定与入口修复/.test(progress) &&
+        /评论弹层手机输入与文案收口/.test(progress),
     )
 
     const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
@@ -1028,9 +1029,9 @@ async function runViewport(browser, origin, viewport) {
         modeState.overlay &&
         modeState.banner &&
         /评论中/.test(toggleLabel) &&
-        /评论模式已开启/.test(banner) &&
-        /查看\/提交意见/.test(banner) &&
-        /退出评论/.test(banner),
+        /点页面/.test(banner) &&
+        /意见/.test(banner) &&
+        /退出/.test(banner),
     )
 
     const beforeUrl = page.url()
@@ -1245,6 +1246,132 @@ async function runViewport(browser, origin, viewport) {
   })
 
   if (viewport.width === 390) {
+    await withPage(browser, viewport, async (page, errors) => {
+      currentViewport = "mobile 390×844"
+      await enableAdmin(page, origin)
+      await page.evaluate(() => localStorage.removeItem("yyjf_admin_comments_v1"))
+      await goto(page, origin, "/hub/")
+      await page.reload({ waitUntil: "networkidle0" })
+      await page.waitForFunction(() => window.BWComments && document.getElementById("bwCmtToggle"), { timeout: 8000 })
+      await page.click("#bwCmtToggle")
+      await sleep(150)
+      const tabBox = await page.evaluate(() => {
+        const tabs = Array.from(document.querySelectorAll('.bw-tabbar a[data-tab="archive"], .bw-gold-card, #bwWhoHub'))
+        const tab = tabs.find((el) => {
+          const r = el.getBoundingClientRect()
+          return r.width > 2 && r.height > 2
+        })
+        if (!tab) return null
+        const r = tab.getBoundingClientRect()
+        return { x: r.left + r.width / 2, y: r.top + Math.min(18, r.height / 2) }
+      })
+      if (!tabBox) throw new Error("找不到可点击的页面元素")
+      await page.mouse.click(tabBox.x, tabBox.y)
+      await page.waitForSelector("#bwCmtNote", { timeout: 8000 })
+      await page.click("#bwCmtNote")
+      await page.type("#bwCmtNote", "手机键盘弹出时不要闪烁")
+      const before = await page.evaluateHandle(() => document.querySelector("#bwCmtNote"))
+      await page.setViewport({ width: 390, height: 500, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event("resize"))
+        window.scrollTo(0, 40)
+        window.dispatchEvent(new Event("scroll"))
+      })
+      await sleep(120)
+      await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event("resize"))
+        window.dispatchEvent(new Event("scroll"))
+      })
+      await sleep(120)
+      const stable = await page.evaluate((prev) => {
+        const ta = document.querySelector("#bwCmtNote")
+        const pop = document.getElementById("bwCmtPop")
+        const banner = document.getElementById("bwCmtBanner")
+        const buttons = Array.from(document.querySelectorAll("#bwCmtPop .bw-cmt-pop-actions .bw-btn"))
+        const tops = buttons.map((b) => Math.round(b.getBoundingClientRect().top))
+        const sameTop = tops.length === 3 && Math.max(...tops) - Math.min(...tops) <= 2
+        return {
+          sameNode: ta === prev,
+          value: ta ? ta.value : "",
+          focused: document.activeElement === ta,
+          popText: pop ? pop.textContent : "",
+          bannerH: banner ? Math.round(banner.getBoundingClientRect().height) : 999,
+          sameTop,
+          tops,
+        }
+      }, before)
+      assertCase(
+        "管理员图钉评论",
+        "手机键盘缩放不重绘输入框",
+        "聚焦评论框输入后模拟软键盘 resize/scroll",
+        "textarea 节点不变、文字保留、焦点仍在",
+        JSON.stringify(stable),
+        stable.sameNode && /手机键盘弹出时不要闪烁/.test(stable.value) && stable.focused,
+      )
+      assertCase(
+        "管理员图钉评论",
+        "弹层不展示原始选择器",
+        "读取评论弹层文本",
+        "不含 nth-of-type 或 > 选择器",
+        stable.popText.replace(/\s+/g, " ").slice(0, 120),
+        !/nth-of-type/.test(stable.popText) && !/>/.test(stable.popText) && /位置：/.test(stable.popText),
+      )
+      assertCase(
+        "管理员图钉评论",
+        "手机横幅与按钮单行",
+        "测量 banner 高度与三个按钮 top",
+        "banner <= 52px 且按钮同一行",
+        `bannerH=${stable.bannerH} tops=${stable.tops.join(",")}`,
+        stable.bannerH <= 52 && stable.sameTop,
+      )
+
+      fs.mkdirSync("/opt/cursor/artifacts", { recursive: true })
+      await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-popover.png", fullPage: false })
+
+      await page.click('#bwCmtPop [data-act="save-submit"]')
+      await sleep(200)
+      const drawerState = await page.evaluate(() => {
+        const drawer = document.getElementById("bwCmtDrawer")
+        return {
+          open: drawer && !drawer.hidden,
+          text: drawer ? drawer.innerText : "",
+          gh: !!document.getElementById("bwCmtSubmitGh"),
+          copy: !!document.getElementById("bwCmtCopy"),
+          saved: JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]").some((c) => /手机键盘弹出时不要闪烁/.test(c.note || "")),
+        }
+      })
+      assertCase(
+        "管理员图钉评论",
+        "保存并提交打开意见抽屉",
+        "点击保存并提交",
+        "评论已保存且抽屉显示笔记与提交按钮",
+        drawerState.text.replace(/\s+/g, " ").slice(0, 140),
+        drawerState.open && drawerState.saved && drawerState.gh && drawerState.copy && /手机键盘弹出时不要闪烁/.test(drawerState.text) && !/nth-of-type/.test(drawerState.text),
+      )
+      const drawerFit = await page.evaluate(() => {
+        const sels = ["#bwCmtDrawer", "#bwCmtDrawerClose", ".bw-cmt-item", "#bwCmtSubmitGh"]
+        return sels.map((sel) => {
+          const el = document.querySelector(sel)
+          if (!el) return { sel, missing: true }
+          const r = el.getBoundingClientRect()
+          return { sel, left: r.left, right: r.right, width: r.width }
+        })
+      })
+      const drawerFits = drawerFit.every((b) => !b.missing && b.left >= 0 && b.right <= 390)
+      assertCase(
+        "管理员图钉评论",
+        "手机意见抽屉不超出视口",
+        "测量抽屉、关闭按钮、列表项与提交按钮",
+        "全部满足 left >= 0 且 right <= 390",
+        JSON.stringify(drawerFit),
+        drawerFits,
+      )
+      await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-drawer.png", fullPage: false })
+      const cons = errors.filter((e) => !/favicon|plausible|Download the React/i.test(e))
+      assertCase("管理员图钉评论", "手机弹层实测无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
+    })
+
     await withPage(browser, { name: "mobile-sm", width: 375, height: 667, isMobile: true, hasTouch: true }, async (page) => {
       currentViewport = "mobile-sm 375×667"
       await enableAdmin(page, origin)

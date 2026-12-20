@@ -343,9 +343,10 @@
     root.innerHTML =
       '<div class="bw-cmt-overlay" id="bwCmtOverlay" hidden></div>' +
       '<div class="bw-cmt-banner" id="bwCmtBanner" hidden>' +
-        '<span class="bw-cmt-banner-text">📌 评论模式已开启 · 页面按钮已锁定，点任意位置插钉提意见</span>' +
-        '<button type="button" class="bw-cmt-banner-btn" id="bwCmtOpenList">查看/提交意见 (0)</button>' +
-        '<button type="button" class="bw-cmt-banner-btn" id="bwCmtExitMode">退出评论</button>' +
+        '<span class="bw-cmt-banner-text bw-cmt-banner-short">📌 点页面插钉</span>' +
+        '<span class="bw-cmt-banner-text bw-cmt-banner-long">📌 评论模式：点页面任意位置插钉</span>' +
+        '<button type="button" class="bw-cmt-banner-btn" id="bwCmtOpenList">意见 (0)</button>' +
+        '<button type="button" class="bw-cmt-banner-btn" id="bwCmtExitMode">退出</button>' +
       "</div>" +
       '<div class="bw-cmt-layer" id="bwCmtLayer"></div>' +
       '<div class="bw-cmt-pop" id="bwCmtPop" hidden></div>' +
@@ -401,7 +402,41 @@
     btn.innerHTML = (MODE ? "📌 评论中" : "💬 评论") +
       '<span class="bw-cmt-badge" id="bwCmtBadge"' + (n > 0 ? "" : " hidden") + ">" + n + "</span>";
     var listBtn = $("bwCmtOpenList");
-    if (listBtn) listBtn.textContent = "查看/提交意见 (" + n + ")";
+    if (listBtn) listBtn.textContent = "意见 (" + n + ")";
+  }
+
+  function pageLabel(comment) {
+    var tab = (comment && comment.tab) || "";
+    if (tab === "archive") return "历史档案";
+    if (tab === "modes") return "玩法";
+    if (tab === "novice") return "新手资料";
+    if (tab === "admin") return "管理员";
+    var page = String((comment && comment.page) || "");
+    if (/player-cards/.test(page)) return "选手能力卡片";
+    if (/photo-gallery/.test(page)) return "赛事相册";
+    if (/planD-demo/.test(page)) return "无与伦比";
+    if (/nanbeidazhan/.test(page)) return "南北大战";
+    if (/ab-tournament/.test(page)) return "组内对抗赛";
+    if (/\/hub\/?/.test(page)) return "总览";
+    return "当前页面";
+  }
+
+  function humanLocation(comment, maxLen) {
+    var text = String((comment && comment.elementText) || "").replace(/\s+/g, " ").trim();
+    if (text) {
+      if (maxLen && text.length > maxLen) text = text.slice(0, maxLen);
+      return text;
+    }
+    return pageLabel(comment);
+  }
+
+  function isMobilePop() {
+    return (window.innerWidth || 0) <= 640;
+  }
+
+  function popEditingFocused() {
+    var ta = $("bwCmtNote");
+    return !!(EDITING && ta && document.activeElement === ta);
   }
 
   function toggleMode() {
@@ -469,7 +504,11 @@
     var top = 0;
     var bar = qs(".bw-topbar");
     var tabs = qs(".bw-seg-tabs");
-    if (bar) top += Math.round(bar.getBoundingClientRect().height);
+    if (bar) {
+      var barH = Math.round(bar.getBoundingClientRect().height);
+      top += barH;
+      document.documentElement.style.setProperty("--bw-topbar-h", barH + "px");
+    }
     if (tabs && getComputedStyle(tabs).display !== "none") top += Math.round(tabs.getBoundingClientRect().height);
     banner.style.top = top + "px";
   }
@@ -535,12 +574,20 @@
   }
 
   function clampPop(pop, pinEl) {
+    pop.hidden = false;
+    if (isMobilePop()) {
+      pop.classList.add("bw-cmt-pop-dock");
+      pop.style.left = "";
+      pop.style.top = "";
+      pop.style.right = "";
+      return;
+    }
+    pop.classList.remove("bw-cmt-pop-dock");
     var pad = 8;
     var vw = window.innerWidth;
     var vh = window.innerHeight;
     var bottomSafe = chromeBottom();
     var rect = pinEl ? pinEl.getBoundingClientRect() : { left: vw / 2, top: vh / 3, right: vw / 2, bottom: vh / 3, width: 0, height: 0 };
-    pop.hidden = false;
     pop.style.left = "0px";
     pop.style.top = "0px";
     var pw = pop.offsetWidth || 280;
@@ -566,15 +613,14 @@
     html += '<div class="bw-cmt-pop-head"><b>#' + comment.num + "</b>" +
       '<span class="bw-cmt-status">' + (comment.status === "resolved" ? "已解决" : "待修改") + "</span>" +
       '<button type="button" class="bw-cmt-icon-btn" data-act="close" aria-label="关闭">✕</button></div>';
-    html += '<p class="bw-cmt-meta"><code>' + escapeHtml(comment.selector || "") + "</code>" +
-      (comment.elementText ? "<span>" + escapeHtml(comment.elementText) + "</span>" : "") + "</p>";
+    html += '<p class="bw-cmt-meta">位置：' + escapeHtml(humanLocation(comment, 28)) + "</p>";
     if (editing) {
       html += '<textarea id="bwCmtNote" maxlength="800" placeholder="写下要改的地方…">' +
         escapeHtml(comment.note || "") + "</textarea>";
       html += '<div class="bw-cmt-pop-actions">' +
         '<button type="button" class="bw-btn" data-act="cancel">取消</button>' +
-        '<button type="button" class="bw-btn" data-act="save-submit">保存并去提交</button>' +
-        '<button type="button" class="bw-btn pri" data-act="save">保存</button></div>';
+        '<button type="button" class="bw-btn" data-act="save">保存</button>' +
+        '<button type="button" class="bw-btn pri" data-act="save-submit">保存并提交</button></div>';
     } else {
       html += '<p class="bw-cmt-note">' + escapeHtml(comment.note || "") + "</p>";
       html += '<div class="bw-cmt-pop-actions">' +
@@ -750,7 +796,7 @@
       return '<button type="button" class="bw-cmt-item" data-cmt-id="' + escapeHtml(c.id) + '">' +
         '<span class="bw-cmt-item-num">#' + c.num + "</span>" +
         '<span class="bw-cmt-item-body"><b>' + escapeHtml(c.note || "（无文字）") + "</b>" +
-        "<small>" + escapeHtml(c.page || "") + (c.selector ? " · " + escapeHtml(c.selector) : "") + "</small></span>" +
+        "<small>" + escapeHtml(pageLabel(c)) + " · " + escapeHtml(humanLocation(c, 28)) + "</small></span>" +
         '<span class="bw-cmt-item-st">' + (c.status === "resolved" ? "已解决" : "待修改") + "</span></button>";
     }).join("");
   }
@@ -892,14 +938,17 @@
     window.addEventListener("resize", function () {
       placeBanner();
       renderPins();
-      if (ACTIVE_ID) renderPop();
+      updateToggleChrome();
+      if (!ACTIVE_ID || isMobilePop() || popEditingFocused()) return;
+      var pop = $("bwCmtPop");
+      var pinEl = qs('.bw-cmt-pin[data-cmt-id="' + ACTIVE_ID + '"]');
+      if (pop && !pop.hidden) clampPop(pop, pinEl);
     });
     window.addEventListener("scroll", function () {
-      if (ACTIVE_ID) {
-        var pinEl = qs('.bw-cmt-pin[data-cmt-id="' + ACTIVE_ID + '"]');
-        var pop = $("bwCmtPop");
-        if (pop && !pop.hidden) clampPop(pop, pinEl);
-      }
+      if (!ACTIVE_ID || isMobilePop() || popEditingFocused()) return;
+      var pinEl = qs('.bw-cmt-pin[data-cmt-id="' + ACTIVE_ID + '"]');
+      var pop = $("bwCmtPop");
+      if (pop && !pop.hidden) clampPop(pop, pinEl);
     }, { passive: true });
     window.addEventListener("hashchange", function () { setTimeout(sync, 30); });
     window.addEventListener("popstate", function () { setTimeout(sync, 30); });
