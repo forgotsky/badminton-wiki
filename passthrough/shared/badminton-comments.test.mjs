@@ -55,14 +55,34 @@ test("issue title uses the 页面意见 prefix", () => {
   assert.match(title, /^\[页面意见\] 1 条界面修改建议 \(\d{4}-\d{2}-\d{2}\)$/)
 })
 
-test("markdown lists open comments with selector, viewport, and json metadata", () => {
+test("markdown lists open comments with selector and note in a compact line", () => {
   const md = api.buildMarkdown(sample)
-  assert.match(md, /共 \*\*1\*\* 条待修改意见/)
+  assert.match(md, /共 1 条待修改意见/)
   assert.match(md, /#bwExportNovicePdf/)
-  assert.match(md, /390x844/)
   assert.match(md, /按钮文案再短一点/)
-  assert.match(md, /```json/)
+  assert.match(md, /#1 · \/hub\/#tab=novice/)
   assert.doesNotMatch(md, /已修好/)
+  assert.doesNotMatch(md, /```json/)
+})
+
+test("ten Chinese comments keep the GitHub issue URL within 3000 characters", () => {
+  const many = Array.from({ length: 10 }, (_, i) => ({
+    id: "c" + (i + 1),
+    num: i + 1,
+    page: "/hub/#tab=archive",
+    tab: "archive",
+    viewport: "390x844",
+    xPct: 20 + i,
+    yPx: 180 + i * 12,
+    selector: "#bwWhoHub",
+    elementText: "我的黑金战绩卡",
+    note: "这里的按钮文案和间距需要再收紧一些，方便手机上查看",
+    status: "open",
+    createdAt: "2026-12-20T00:00:00.000Z",
+  }))
+  const url = api.buildIssueUrl(many)
+  assert.ok(url.length <= 3000, "url length " + url.length)
+  assert.match(url, /assignees=forgotsky/)
 })
 
 test("github issue url prefills title, label, assignee, and body", () => {

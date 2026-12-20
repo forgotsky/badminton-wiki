@@ -933,7 +933,8 @@ async function runViewport(browser, origin, viewport) {
         /复制链接/.test(progress) &&
         /管理员图钉评论系统/.test(progress) &&
         /评论模式按钮锁定与入口修复/.test(progress) &&
-        /评论弹层手机输入与文案收口/.test(progress),
+        /评论弹层手机输入与文案收口/.test(progress) &&
+        /评论导出复制与 GitHub 链接修复/.test(progress),
     )
 
     const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
@@ -1149,7 +1150,7 @@ async function runViewport(browser, origin, viewport) {
       window.__bwOpened = []
       window.open = (url) => {
         window.__bwOpened.push(String(url || ""))
-        return null
+        return { closed: false }
       }
     })
     if (!(await page.evaluate(() => document.body.classList.contains("bw-cmt-mode")))) {
@@ -1170,8 +1171,7 @@ async function runViewport(browser, origin, viewport) {
       "Markdown 含意见、selector，toast 提示已复制",
       `${toastCopy} | ${md.slice(0, 80)}`,
       /导出按钮再醒目一点/.test(md) &&
-        /#bwExportNovicePdf|#bwExportNovicePdf|selector/.test(md) &&
-        /```json/.test(md) &&
+        /#bwExportNovicePdf/.test(md) &&
         /已复制 1 条意见，直接粘贴发给 贲 即可/.test(toastCopy),
     )
 
@@ -1368,6 +1368,101 @@ async function runViewport(browser, origin, viewport) {
         drawerFits,
       )
       await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-drawer.png", fullPage: false })
+      const legacy = [
+        {
+          id: "legacy-1",
+          num: 1,
+          page: "/hub/#tab=archive",
+          tab: "archive",
+          viewport: "390x844",
+          xPct: 42.1,
+          yPx: 320,
+          yPct: 18.2,
+          selector: "#bwWhoHub",
+          elementText: "我的黑金战绩卡",
+          note: "旧评论仍要能导出",
+          status: "open",
+          createdAt: "2026-12-20T00:00:00.000Z",
+        },
+      ]
+      await page.evaluate((rows) => localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows)), legacy)
+      await page.reload({ waitUntil: "networkidle0" })
+      await page.waitForFunction(() => window.BWComments && document.getElementById("bwCmtToggle"), { timeout: 8000 })
+      const loaded = await page.evaluate(() => window.BWComments.readStore())
+      assertCase(
+        "管理员图钉评论",
+        "旧版本地评论无损载入",
+        "写入既有 yyjf_admin_comments_v1 后刷新",
+        "字段完整且 STORE_KEY 不变",
+        JSON.stringify(loaded[0] || {}),
+        loaded.length === 1 && loaded[0].id === "legacy-1" && loaded[0].note === "旧评论仍要能导出" && loaded[0].selector === "#bwWhoHub",
+      )
+
+      await page.click("#bwCmtToggle")
+      await sleep(80)
+      await page.click("#bwCmtOpenList")
+      await page.waitForSelector("#bwCmtCopy", { timeout: 8000 })
+      await page.click("#bwCmtCopy")
+      await sleep(200)
+      const exportState = await page.evaluate(() => {
+        const box = document.getElementById("bwCmtExportBox")
+        const ta = document.getElementById("bwCmtExportText")
+        const r = box ? box.getBoundingClientRect() : null
+        return {
+          hidden: !box || box.hidden,
+          text: ta ? ta.value : "",
+          right: r ? r.right : 999,
+          left: r ? r.left : -1,
+        }
+      })
+      await page.click("#bwCmtExportSelect")
+      await sleep(80)
+      const selected = await page.evaluate(() => {
+        const ta = document.getElementById("bwCmtExportText")
+        return ta ? ta.selectionEnd - ta.selectionStart : 0
+      })
+      assertCase(
+        "管理员图钉评论",
+        "复制后展开导出文本框",
+        "点击一键复制给贲并全选文本",
+        "导出框可见、不超出 390、全选成功",
+        JSON.stringify({ hidden: exportState.hidden, right: exportState.right, selected, len: exportState.text.length }),
+        !exportState.hidden &&
+          exportState.left >= 0 &&
+          exportState.right <= 390 &&
+          /旧评论仍要能导出/.test(exportState.text) &&
+          /#bwWhoHub/.test(exportState.text) &&
+          selected === exportState.text.length &&
+          selected > 0,
+      )
+      const tenUrl = await page.evaluate(() => {
+        const rows = Array.from({ length: 10 }, (_, i) => ({
+          id: "ten-" + i,
+          num: i + 1,
+          page: "/hub/#tab=archive",
+          tab: "archive",
+          viewport: "390x844",
+          xPct: 18 + i,
+          yPx: 200 + i * 10,
+          selector: "#bwWhoHub",
+          elementText: "我的黑金战绩卡",
+          note: "这里的按钮文案和间距需要再收紧一些，方便手机上查看",
+          status: "open",
+          createdAt: "2026-12-20T00:00:00.000Z",
+        }))
+        return window.BWComments.buildIssueUrl(rows)
+      })
+      assertCase(
+        "管理员图钉评论",
+        "十条中文意见链接不超过 3000",
+        "buildIssueUrl 生成 GitHub 预填链接",
+        "URL 长度 <= 3000",
+        "len=" + tenUrl.length,
+        tenUrl.length <= 3000 && /issues\/new\?/.test(tenUrl),
+      )
+      fs.mkdirSync("/opt/cursor/artifacts", { recursive: true })
+      await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-export.png", fullPage: false })
+
       const cons = errors.filter((e) => !/favicon|plausible|Download the React/i.test(e))
       assertCase("管理员图钉评论", "手机弹层实测无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
     })

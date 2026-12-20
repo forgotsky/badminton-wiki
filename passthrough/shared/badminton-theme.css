@@ -1596,6 +1596,33 @@ body.bw-cmt-mode .bw-toast { z-index: 9999; }
   gap: 8px;
   padding-top: 8px;
 }
+.bw-cmt-export {
+  margin-top: 8px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.bw-cmt-export[hidden] { display: none !important; }
+.bw-cmt-export textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 96px;
+  max-height: 160px;
+  box-sizing: border-box;
+  border: 1px solid var(--bw-line);
+  border-radius: 10px;
+  padding: 8px;
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+  overflow: auto;
+}
+.bw-cmt-export-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.bw-cmt-export-actions .bw-btn { flex: 1 1 0; }
 @media (max-width: 768px) {
   .bw-cmt-drawer {
     top: auto;
