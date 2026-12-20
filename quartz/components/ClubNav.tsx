@@ -45,7 +45,7 @@ const ClubNav: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
 ClubNav.css = `
 body.bw-has-tabbar, body { }
 @media (max-width: 768px) {
-  body { padding-bottom: 72px; }
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 `
 
