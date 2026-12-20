@@ -13,11 +13,31 @@
     return (n > 0 ? "+" : "") + n.toFixed(1);
   }
 
+  function fourthMedalSvg(size) {
+    var px = size || 22;
+    var h = Math.round(px * 1.22);
+    return '<svg class="bw-medal-4" viewBox="0 0 32 40" width="' + px + '" height="' + h + '" role="img" aria-label="殿军第四名奖牌" focusable="false">' +
+      '<path d="M7.2 1.4h6.1L16 12.6 18.7 1.4h6.1L19.4 16.2h-6.8L7.2 1.4z" fill="#0f766e"/>' +
+      '<path d="M8.6 1.4h3.3L16 11.2 13.4 1.4H8.6z" fill="#5eead4" opacity=".55"/>' +
+      '<path d="M20.1 1.4h3.3L19.2 16.2h-2.4L20.1 1.4z" fill="#115e59"/>' +
+      '<circle cx="16" cy="25.2" r="12.2" fill="#0f766e"/>' +
+      '<circle cx="16" cy="25.2" r="12.2" fill="none" stroke="#99f6e4" stroke-width="1.15"/>' +
+      '<circle cx="16" cy="25.2" r="9.35" fill="#115e59"/>' +
+      '<circle cx="16" cy="25.2" r="9.35" fill="none" stroke="#ccfbf1" stroke-width="1.05"/>' +
+      '<ellipse cx="12.4" cy="21.1" rx="4.1" ry="2.35" fill="#ecfdf5" opacity=".42"/>' +
+      '<text x="16" y="29.1" text-anchor="middle" fill="#f0fdfa" font-size="12.5" font-weight="800" font-family="ui-sans-serif,system-ui,sans-serif">4</text>' +
+      "</svg>";
+  }
+
+  function fourthMedalKicker() {
+    return fourthMedalSvg(20) + " 殿军";
+  }
+
   function rankBadge(rank) {
     if (rank === 1) return '<span class="bw-rank bw-rank-1" title="第1名">🥇</span>';
     if (rank === 2) return '<span class="bw-rank bw-rank-2" title="第2名">🥈</span>';
     if (rank === 3) return '<span class="bw-rank bw-rank-3" title="第3名">🥉</span>';
-    if (rank === 4) return '<span class="bw-rank bw-rank-4" title="第4名">4</span>';
+    if (rank === 4) return '<span class="bw-rank bw-rank-4" title="第4名 殿军">' + fourthMedalSvg(22) + "</span>";
     return '<span class="bw-rank">' + rank + "</span>";
   }
 
@@ -172,7 +192,7 @@
       card("gold", "🥇 冠军", champ) +
       card("silver", "🥈 亚军", runner) +
       card("bronze", "🥉 季军", third) +
-      card("teal", "深青「4」第四名", fourth) +
+      card("teal", fourthMedalKicker(), fourth) +
       "</div>";
   }
 
@@ -270,6 +290,8 @@
     galleryHtml: galleryHtml,
     bindGallery: bindGallery,
     groupStandings: groupStandings,
-    rankBadge: rankBadge
+    rankBadge: rankBadge,
+    fourthMedalSvg: fourthMedalSvg,
+    fourthMedalKicker: fourthMedalKicker
   };
 })(window);
