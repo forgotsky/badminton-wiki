@@ -23,6 +23,7 @@
     if (/planD-demo/.test(p)) return "pland";
     if (/nanbeidazhan/.test(p)) return "nanbei";
     if (/ab-tournament/.test(p)) return "ab";
+    if (/photo-gallery/.test(p)) return "gallery";
     return "other";
   }
 
@@ -194,7 +195,7 @@
   function activeMenuId() {
     var page = pageId();
     if (page === "hub") return currentTab();
-    if (page === "cards" || page === "ab") return "archive";
+    if (page === "cards" || page === "ab" || page === "gallery") return "archive";
     if (page === "pland" || page === "nanbei") return "modes";
     var hash = (location.hash || "");
     if (hash.indexOf("novice") >= 0) return "novice";

@@ -15,6 +15,7 @@ title: 羽翼渐丰羽毛球俱乐部
 - <a href="https://forgotsky.github.io/badminton-wiki/player-cards/">选手能力卡片</a> —— 全员实力榜、成长走势、赛事回顾。
 - <a href="https://forgotsky.github.io/badminton-wiki/player-cards/#event-2026-12-19">2026-12-19 组内对抗赛回顾</a>
 - <a href="https://forgotsky.github.io/badminton-wiki/player-cards/#event-2026-12-12">2026-12-12 无与伦比赛事回顾</a>
+- <a href="https://forgotsky.github.io/badminton-wiki/photo-gallery/">赛事相册 Pro</a> —— 图片直播、找自己、二维码海报与本机点赞收藏。
 
 ## 玩法
 
