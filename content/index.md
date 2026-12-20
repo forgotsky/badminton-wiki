@@ -32,7 +32,7 @@ title: 羽翼渐丰羽毛球俱乐部
 2. **第二步 · 自测找短板**：[[羽毛球七维评估]] —— 发接发 / 技术 / 步法 / 战术 / 体能 / 心理 / 实战，7 维打分找短板。
 3. **第三步 · 照表实操 + 45 集视频索引**：[[羽毛球训练课实操手册]] —— 每个技术「要领 → 错误 → 练法 → 过关标准」。视频分P 见 [[羽毛球技术体系#十七、对应视频索引（每个技术 → 精确到分钟）|技术体系·视频索引]]。
 
-组织者可打开 <a href="https://forgotsky.github.io/badminton-wiki/hub/#tab=novice">总览页新手专区</a>，使用「一键复制新手资料链接」发到微信群。
+组织者可打开 <a href="https://forgotsky.github.io/badminton-wiki/hub/#tab=novice">总览页新手专区</a>，下载《羽毛球入门百科3件套》PDF 发给球友。
 
 <p><a href="https://forgotsky.github.io/badminton-wiki/#novice">进入完整羽毛球百科（含 45 集肖杰教学笔记与全文搜索）</a></p>
 

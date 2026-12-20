@@ -82,14 +82,13 @@
   <section class="bw-part bw-novice" data-part="novice" id="novice">
     <span class="bw-kicker">新手资料</span>
     <h1>羽翼渐丰新手三步指南</h1>
-    <p class="bw-lead">给新加入的球友一份三步起步包。组织者可一键复制本区链接，发到微信群。</p>
+    <p class="bw-lead">给新加入的球友一份三步起步包，并可下载《羽毛球入门百科3件套》PDF。</p>
     <div class="bw-novice-club" id="bwNoviceClub">
       <b>羽翼渐丰羽毛球俱乐部</b>
       <span>近期赛事：2026-12-12 无与伦比 · 2026-12-19 组内对抗赛 · 当前能力卡片覆盖 81 名选手。</span>
     </div>
     <div class="bw-novice-actions bw-novice-actions-top">
-      <a class="bw-btn pri" id="bwExportNovicePdf" href="../badminton-data/yyjf-novice-guide.pdf" download="羽翼渐丰新手三步指南.pdf" target="_blank" rel="noopener">导出新手资料 PDF</a>
-      <button type="button" class="bw-btn" id="bwPrintNovice">打印页面</button>
+      <a class="bw-btn pri" id="bwExportNovicePdf" href="../badminton-data/yyjf-novice-guide.pdf" download="羽毛球入门百科3件套.pdf" target="_blank" rel="noopener">下载新手资料 PDF（羽毛球入门百科3件套）</a>
     </div>
     <div class="bw-steps">
       <article class="bw-step">
@@ -111,9 +110,6 @@
         <a href="../羽毛球训练课实操手册.html">打开训练课实操手册 →</a>
         <div style="margin-top:6px"><a href="../羽毛球技术体系.html#十七对应视频索引每个技术--精确到分钟">查看 45 集视频索引 →</a></div>
       </article>
-    </div>
-    <div class="bw-novice-actions">
-      <button type="button" class="bw-btn pri" id="bwCopyNovice">一键复制新手资料链接</button>
     </div>
     <div class="bw-novice-rule" id="bwNoviceRule">
       <b>场地与实力分规则</b>
@@ -283,7 +279,7 @@
                 <div class="bw-phase-kicker">Phase 2</div>
                 <h4>移动端分页与赛事回顾升级</h4>
                 <div class="bw-phase-bar" aria-hidden="true"><span style="width:100%"></span></div>
-                <p>已完成：四菜单分页、底部 TabBar、黑金战绩卡、赛事回顾与相册 Pro、管理员 6 卡工作台、新手资料真实 PDF 导出与全站 QA。</p>
+                <p>已完成：四菜单分页、底部 TabBar、黑金战绩卡、赛事回顾与相册 Pro、管理员 6 卡工作台、新手资料 Google Drive 原件《羽毛球入门百科3件套》PDF 与全站 QA。</p>
               </article>
               <article class="bw-phase next">
                 <div class="bw-phase-kicker">Phase 3</div>
@@ -297,7 +293,7 @@
               <section class="bw-todo-col p0">
                 <h5>P0（进行中 / 立刻要做）</h5>
                 <ul class="bw-roadmap">
-                  <li><span class="st doing">进行中</span> 修复「导出新手资料 PDF」并输出全站 7 模块实测文档（<code>docs/QA_TEST_REPORT.md</code>）</li>
+                  <li><span class="st done">已完成</span> 新手资料改为下载 Google Drive 原件《羽毛球入门百科3件套.pdf》，并清理「打印页面」「复制链接」按钮</li>
                   <li><span class="st wait">待确认</span> 微信小程序主体注册（个体户/企业）与工信部小程序备案（预计 1–3 周，建议尽早提交）</li>
                   <li><span class="st wait">待确认</span> 核实 <code>renewshuttle.cn</code> 国内 ICP 备案状态，为 <code>bm.renewshuttle.cn</code> 自建后端做准备</li>
                 </ul>
@@ -363,6 +359,10 @@
               <li>
                 <b>2026-12-20 · PDF 导出修复与全站 QA</b>
                 <span>修复「导出新手资料 PDF」使其在手机/微信浏览器与桌面端均可直接下载真实中文 PDF，并补齐全站 7 大模块实测报告 <code>docs/QA_TEST_REPORT.md</code>。</span>
+              </li>
+              <li>
+                <b>2026-12-20 · 新手资料换成 Google Drive 原件</b>
+                <span>新手资料 PDF 改为 Sky 提供的 Google Drive 原件《羽毛球入门百科3件套.pdf》（约 1.24 MB），下载文件名同步为该名称；新手页操作栏只保留这一个下载按钮，并移除「打印页面」「复制链接」。</span>
               </li>
             </ol>
           </section>
