@@ -1148,9 +1148,11 @@ async function runViewport(browser, origin, viewport) {
 
     await page.evaluate(() => {
       window.__bwOpened = []
-      window.open = (url) => {
+      window.__bwOpenArgs = []
+      window.open = (url, target, features) => {
         window.__bwOpened.push(String(url || ""))
-        return { closed: false }
+        window.__bwOpenArgs.push({ url: String(url || ""), target: target || "", features: features || "" })
+        return { closed: false, opener: window }
       }
     })
     if (!(await page.evaluate(() => document.body.classList.contains("bw-cmt-mode")))) {
@@ -1174,10 +1176,78 @@ async function runViewport(browser, origin, viewport) {
         /#bwExportNovicePdf/.test(md) &&
         /已复制 1 条意见，直接粘贴发给 贲 即可/.test(toastCopy),
     )
+    const exportReady = await page.evaluate(() => {
+      const box = document.getElementById("bwCmtExportBox")
+      const ta = document.getElementById("bwCmtExportText")
+      const status = document.getElementById("bwCmtExportStatus")
+      return {
+        open: !!(box && !box.hidden),
+        readonly: ta ? ta.hasAttribute("readonly") : true,
+        inputmode: ta ? ta.getAttribute("inputmode") : "",
+        status: status ? status.textContent : "",
+        copyAll: (document.getElementById("bwCmtExportSelect") || {}).textContent || "",
+        download: (document.getElementById("bwCmtExportDownload") || {}).textContent || "",
+        hide: (document.getElementById("bwCmtExportHide") || {}).textContent || "",
+      }
+    })
+    assertCase(
+      "管理员图钉评论",
+      "复制后导出框可同步拷贝",
+      "一键复制给贲后检查导出框",
+      "文本框可见、无 readonly、inputmode=none、按钮文案正确",
+      JSON.stringify(exportReady),
+      exportReady.open &&
+        !exportReady.readonly &&
+        exportReady.inputmode === "none" &&
+        exportReady.copyAll === "复制全部" &&
+        exportReady.download === "下载文本" &&
+        exportReady.hide === "收起" &&
+        /已复制|未能自动复制|拷贝/.test(exportReady.status + toastCopy),
+    )
+    fs.mkdirSync("/opt/cursor/artifacts", { recursive: true })
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/comment-" + (viewport.width === 390 ? "mobile" : "desktop") + "-export.png",
+      fullPage: false,
+    })
+    await page.click("#bwCmtExportSelect")
+    await sleep(80)
+    const copyAllState = await page.evaluate(() => {
+      const ta = document.getElementById("bwCmtExportText")
+      return {
+        selected: ta ? ta.selectionEnd - ta.selectionStart : 0,
+        len: ta ? ta.value.length : 0,
+        status: (document.getElementById("bwCmtExportStatus") || {}).textContent || "",
+      }
+    })
+    const downloadInfo = await page.evaluate(() => {
+      const clicks = []
+      const orig = HTMLAnchorElement.prototype.click
+      HTMLAnchorElement.prototype.click = function () {
+        clicks.push({ download: this.download || "", href: this.href || "" })
+      }
+      document.getElementById("bwCmtExportDownload").click()
+      HTMLAnchorElement.prototype.click = orig
+      return clicks[0] || null
+    })
+    assertCase(
+      "管理员图钉评论",
+      "复制全部与下载文本",
+      "点击复制全部后再点下载文本",
+      "全文被选中，下载文件名为 yyjf-comments-YYYYMMDD.txt",
+      JSON.stringify({ copyAllState, downloadInfo }),
+      copyAllState.selected === copyAllState.len &&
+        copyAllState.len > 0 &&
+        !!(downloadInfo && /^yyjf-comments-\d{8}\.txt$/.test(downloadInfo.download || "")),
+    )
 
     await page.click("#bwCmtSubmitGh")
     await sleep(200)
     const opened = await page.evaluate(() => (window.__bwOpened && window.__bwOpened[0]) || window.BWComments.lastIssueUrl || "")
+    const openArgs = await page.evaluate(() => (window.__bwOpenArgs && window.__bwOpenArgs[0]) || {})
+    const ghLink = await page.evaluate(() => {
+      const a = document.getElementById("bwCmtGhDirectLink")
+      return a ? { href: a.getAttribute("href") || "", target: a.getAttribute("target") || "", rel: a.getAttribute("rel") || "", text: a.textContent || "" } : null
+    })
     let issueOk = false
     try {
       const parsed = new URL(opened || issueUrl)
@@ -1187,7 +1257,8 @@ async function runViewport(browser, origin, viewport) {
         parsed.searchParams.get("labels") === "ui-feedback" &&
         parsed.searchParams.get("assignees") === "forgotsky" &&
         /导出按钮再醒目一点/.test(parsed.searchParams.get("body") || "") &&
-        /#bwExportNovicePdf/.test(parsed.searchParams.get("body") || "")
+        /#bwExportNovicePdf/.test(parsed.searchParams.get("body") || "") &&
+        (opened || issueUrl).length <= 1500
     } catch {
       issueOk = false
     }
@@ -1195,9 +1266,24 @@ async function runViewport(browser, origin, viewport) {
       "管理员图钉评论",
       "提交到 GitHub 意见单",
       "点击主按钮生成 issues/new 预填链接",
-      "URL 含 [页面意见]、ui-feedback、assignees=forgotsky 与图钉详情",
-      (opened || issueUrl).slice(0, 180),
+      "URL 含 [页面意见]、ui-feedback、assignees=forgotsky 与图钉详情，且不超过 1500",
+      (opened || issueUrl).slice(0, 180) + " len=" + (opened || issueUrl).length,
       issueOk,
+    )
+    assertCase(
+      "管理员图钉评论",
+      "GitHub 打开不用 noopener 双跳",
+      "拦截 window.open 参数并读取原生意见单链接",
+      "window.open(url, _blank) 且无 noopener，直接链接 href 可用",
+      JSON.stringify({ openArgs, ghLink }),
+      openArgs.target === "_blank" &&
+        !/noopener/.test(String(openArgs.features || "")) &&
+        ghLink &&
+        /直接打开 GitHub 意见单/.test(ghLink.text) &&
+        ghLink.target === "_blank" &&
+        /noopener/.test(ghLink.rel) &&
+        (ghLink.href || "").length <= 1500 &&
+        /issues\/new\?/.test(ghLink.href || ""),
     )
 
     if (await visible(page, "#bwCmtDrawer")) {
@@ -1237,8 +1323,23 @@ async function runViewport(browser, origin, viewport) {
     for (const pathName of pages) {
       await goto(page, origin, pathName)
       await page.waitForFunction(() => window.BWComments && document.body.classList.contains("bw-admin"), { timeout: 8000 })
-      const ready = await page.evaluate(() => !!document.getElementById("bwCmtToggle") && !!window.BWComments.buildIssueUrl)
-      assertCase("管理员图钉评论", `全站注入 ${pathName}`, `管理员打开 ${pathName}`, "评论脚本与入口可用", String(ready), ready)
+      const ready = await page.evaluate(() => {
+        const script = document.querySelector("script[data-bw-comments]")
+        return {
+          toggle: !!document.getElementById("bwCmtToggle"),
+          api: !!(window.BWComments && window.BWComments.buildIssueUrl),
+          src: script ? script.getAttribute("src") || script.src || "" : "",
+          max: window.BWComments ? window.BWComments.MAX_ISSUE_URL : 0,
+        }
+      })
+      assertCase(
+        "管理员图钉评论",
+        `全站注入 ${pathName}`,
+        `管理员打开 ${pathName}`,
+        "评论脚本与入口可用，且带 ?v=30",
+        JSON.stringify(ready),
+        ready.toggle && ready.api && /badminton-comments\.js\?v=30/.test(ready.src) && ready.max === 1500,
+      )
     }
 
     const cons = errors.filter((e) => !/favicon|plausible|Download the React/i.test(e))
@@ -1402,39 +1503,120 @@ async function runViewport(browser, origin, viewport) {
       await sleep(80)
       await page.click("#bwCmtOpenList")
       await page.waitForSelector("#bwCmtCopy", { timeout: 8000 })
+      await page.evaluate(() => {
+        window.__bwCopyCalls = []
+        const orig = document.execCommand.bind(document)
+        document.execCommand = function (cmd) {
+          window.__bwCopyCalls.push({ cmd: String(cmd || ""), t: Date.now() })
+          try { return orig(cmd) } catch { return false }
+        }
+      })
       await page.click("#bwCmtCopy")
       await sleep(200)
       const exportState = await page.evaluate(() => {
         const box = document.getElementById("bwCmtExportBox")
         const ta = document.getElementById("bwCmtExportText")
+        const status = document.getElementById("bwCmtExportStatus")
         const r = box ? box.getBoundingClientRect() : null
+        const buttons = ["#bwCmtExportSelect", "#bwCmtExportShare", "#bwCmtExportDownload", "#bwCmtGhDirectLink", "#bwCmtExportHide"].map((sel) => {
+          const el = document.querySelector(sel)
+          if (!el) return { sel, missing: true }
+          const s = getComputedStyle(el)
+          const b = el.getBoundingClientRect()
+          return {
+            sel,
+            text: (el.textContent || "").trim(),
+            hidden: el.hidden || s.display === "none",
+            left: b.left,
+            right: b.right,
+            width: b.width,
+          }
+        })
         return {
           hidden: !box || box.hidden,
           text: ta ? ta.value : "",
+          readonly: ta ? ta.hasAttribute("readonly") : true,
+          inputmode: ta ? ta.getAttribute("inputmode") : "",
+          status: status ? status.textContent : "",
+          toast: (document.getElementById("bwToast") || {}).textContent || "",
+          copyCalls: window.__bwCopyCalls || [],
+          shareType: typeof navigator.share,
           right: r ? r.right : 999,
           left: r ? r.left : -1,
+          buttons,
         }
       })
       await page.click("#bwCmtExportSelect")
       await sleep(80)
       const selected = await page.evaluate(() => {
         const ta = document.getElementById("bwCmtExportText")
-        return ta ? ta.selectionEnd - ta.selectionStart : 0
+        return {
+          selected: ta ? ta.selectionEnd - ta.selectionStart : 0,
+          status: (document.getElementById("bwCmtExportStatus") || {}).textContent || "",
+          copyCalls: window.__bwCopyCalls || [],
+        }
       })
+      const visibleButtons = exportState.buttons.filter((b) => !b.missing && !b.hidden)
+      const buttonsFit = visibleButtons.every((b) => b.left >= 0 && b.right <= 390)
+      const labelsOk =
+        exportState.buttons.some((b) => b.sel === "#bwCmtExportSelect" && b.text === "复制全部") &&
+        exportState.buttons.some((b) => b.sel === "#bwCmtExportShare" && b.text === "分享给 贲") &&
+        exportState.buttons.some((b) => b.sel === "#bwCmtExportDownload" && b.text === "下载文本") &&
+        exportState.buttons.some((b) => b.sel === "#bwCmtGhDirectLink" && /直接打开 GitHub 意见单/.test(b.text)) &&
+        exportState.buttons.some((b) => b.sel === "#bwCmtExportHide" && b.text === "收起")
+      const shareBtn = exportState.buttons.find((b) => b.sel === "#bwCmtExportShare")
+      const shareVisibleOk = exportState.shareType === "function" ? shareBtn && !shareBtn.hidden : shareBtn && shareBtn.hidden
       assertCase(
         "管理员图钉评论",
         "复制后展开导出文本框",
-        "点击一键复制给贲并全选文本",
-        "导出框可见、不超出 390、全选成功",
-        JSON.stringify({ hidden: exportState.hidden, right: exportState.right, selected, len: exportState.text.length }),
+        "点击一键复制给贲并复制全部",
+        "导出框可见、同步复制、按钮不超出 390",
+        JSON.stringify({
+          hidden: exportState.hidden,
+          right: exportState.right,
+          selected: selected.selected,
+          len: exportState.text.length,
+          readonly: exportState.readonly,
+          inputmode: exportState.inputmode,
+          copyCalls: exportState.copyCalls,
+          status: exportState.status,
+        }),
         !exportState.hidden &&
           exportState.left >= 0 &&
           exportState.right <= 390 &&
           /旧评论仍要能导出/.test(exportState.text) &&
           /#bwWhoHub/.test(exportState.text) &&
-          selected === exportState.text.length &&
-          selected > 0,
+          !exportState.readonly &&
+          exportState.inputmode === "none" &&
+          selected.selected === exportState.text.length &&
+          selected.selected > 0 &&
+          exportState.copyCalls.some((c) => c.cmd === "copy") &&
+          labelsOk &&
+          shareVisibleOk &&
+          buttonsFit &&
+          /已复制|未能自动复制|拷贝/.test(exportState.status + exportState.toast + selected.status),
       )
+
+      const downloadName = await page.evaluate(async () => {
+        const clicks = []
+        const orig = HTMLAnchorElement.prototype.click
+        HTMLAnchorElement.prototype.click = function () {
+          clicks.push({ download: this.download || "", href: this.href || "" })
+          return orig.call(this)
+        }
+        document.getElementById("bwCmtExportDownload").click()
+        HTMLAnchorElement.prototype.click = orig
+        return clicks[0] || null
+      })
+      assertCase(
+        "管理员图钉评论",
+        "下载文本生成日期文件名",
+        "点击下载文本",
+        "文件名为 yyjf-comments-YYYYMMDD.txt",
+        JSON.stringify(downloadName),
+        !!(downloadName && /^yyjf-comments-\d{8}\.txt$/.test(downloadName.download || "")),
+      )
+
       const tenUrl = await page.evaluate(() => {
         const rows = Array.from({ length: 10 }, (_, i) => ({
           id: "ten-" + i,
@@ -1452,13 +1634,14 @@ async function runViewport(browser, origin, viewport) {
         }))
         return window.BWComments.buildIssueUrl(rows)
       })
+      const loginLen = ("https://github.com/login?return_to=" + encodeURIComponent(tenUrl)).length
       assertCase(
         "管理员图钉评论",
-        "十条中文意见链接不超过 3000",
-        "buildIssueUrl 生成 GitHub 预填链接",
-        "URL 长度 <= 3000",
-        "len=" + tenUrl.length,
-        tenUrl.length <= 3000 && /issues\/new\?/.test(tenUrl),
+        "十条中文意见链接不超过 1500",
+        "buildIssueUrl 生成 GitHub 预填链接并计算登录跳转长度",
+        "URL 长度 <= 1500 且双重编码登录跳转 < 3000",
+        "len=" + tenUrl.length + " login=" + loginLen,
+        tenUrl.length <= 1500 && loginLen < 3000 && /issues\/new\?/.test(tenUrl),
       )
       fs.mkdirSync("/opt/cursor/artifacts", { recursive: true })
       await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-export.png", fullPage: false })
