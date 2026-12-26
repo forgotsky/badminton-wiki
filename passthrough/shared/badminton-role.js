@@ -793,6 +793,12 @@
   var PENDING_CMT_TOGGLE = false;
   var CMT_TOGGLE_BOUND = false;
 
+  function withCommentsVersion(url) {
+    var raw = String(url || "");
+    if (/[?&]v=30(?:&|$)/.test(raw)) return raw;
+    return raw + (raw.indexOf("?") >= 0 ? "&" : "?") + "v=30";
+  }
+
   function commentsSrc() {
     var tag = qs('script[src*="badminton-role.js"]');
     var src = "";
@@ -801,17 +807,17 @@
       try {
         var abs = new URL(src, location.href);
         abs.pathname = abs.pathname.replace(/badminton-role\.js$/i, "badminton-comments.js");
-        abs.search = "";
+        abs.search = "v=30";
         abs.hash = "";
         return abs.href;
       } catch (e) {
-        return src.replace(/badminton-role\.js.*$/i, "badminton-comments.js");
+        return withCommentsVersion(src.replace(/badminton-role\.js.*$/i, "badminton-comments.js"));
       }
     }
     try {
-      return new URL(assetBase() + "shared/badminton-comments.js", location.href).href;
+      return withCommentsVersion(new URL(assetBase() + "shared/badminton-comments.js", location.href).href);
     } catch (e2) {
-      return assetBase() + "shared/badminton-comments.js";
+      return withCommentsVersion(assetBase() + "shared/badminton-comments.js");
     }
   }
 
@@ -853,7 +859,7 @@
     s.onload = function () { syncComments(); };
     s.onerror = function () {
       try {
-        s.src = assetBase() + "shared/badminton-comments.js";
+        s.src = withCommentsVersion(assetBase() + "shared/badminton-comments.js");
       } catch (e) {}
     };
     document.head.appendChild(s);

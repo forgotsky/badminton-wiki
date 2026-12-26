@@ -1613,16 +1613,41 @@ body.bw-cmt-mode .bw-toast { z-index: 9999; }
   border-radius: 10px;
   padding: 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: 16px;
   resize: vertical;
   overflow: auto;
+  -webkit-user-select: text;
+  user-select: text;
 }
+.bw-cmt-export-status {
+  margin: 6px 0 0;
+  color: #14532d;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.bw-cmt-export-status[hidden] { display: none !important; }
 .bw-cmt-export-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
+  max-width: 100%;
 }
-.bw-cmt-export-actions .bw-btn { flex: 1 1 0; }
+.bw-cmt-export-actions .bw-btn,
+.bw-cmt-export-actions a.bw-btn {
+  flex: 1 1 calc(50% - 4px);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: 13px;
+}
+.bw-cmt-export-actions #bwCmtGhDirectLink {
+  flex: 1 1 100%;
+}
+#bwCmtExportShare[hidden] { display: none !important; }
 @media (max-width: 768px) {
   .bw-cmt-drawer {
     top: auto;
