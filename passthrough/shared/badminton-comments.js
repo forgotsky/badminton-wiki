@@ -5,7 +5,7 @@
   var STORE_KEY = "yyjf_admin_comments_v1";
   var FOCUS_KEY = "yyjf_admin_comment_focus";
   var ISSUE_BASE = "https://github.com/forgotsky/badminton-wiki/issues/new";
-  var MAX_ISSUE_URL = 1500;
+  var MAX_ISSUE_URL = 7000;
   var MODE = false;
   var DRAFT = null;
   var ACTIVE_ID = "";
@@ -248,7 +248,7 @@
       .replace(/"/g, "&quot;");
   }
 
-  function compactPinLine(c) {
+  function detailPinLine(c) {
     return "#" + (c.num || "") +
       " · " + (c.page || "") + " / " + (c.tab || "—") +
       " · 位置（" + (c.elementText || "—") + "）" +
@@ -257,7 +257,58 @@
       " · " + (c.note || "");
   }
 
+  function shortPageTag(c) {
+    var raw = String((c && c.page) || "");
+    raw = raw.replace(/^https?:\/\/[^/?#]+/i, "");
+    raw = raw.replace(/^\/+/, "");
+    raw = raw.replace(/^badminton-wiki\/+/i, "");
+    var hash = "";
+    var hashAt = raw.indexOf("#");
+    if (hashAt >= 0) {
+      hash = raw.slice(hashAt + 1);
+      raw = raw.slice(0, hashAt);
+    }
+    raw = raw.replace(/\/index\.html$/i, "").replace(/\/+$/g, "");
+    var tab = String((c && c.tab) || "");
+    if (!tab && hash) {
+      var tabMatch = hash.match(/(?:^|&)tab=([^&]+)/);
+      if (tabMatch) {
+        try { tab = decodeURIComponent(tabMatch[1]); } catch (e) { tab = tabMatch[1]; }
+      }
+    }
+    if (!raw || raw === "hub") return tab ? "hub/" + tab : "hub";
+    var segs = raw.split("/").filter(Boolean);
+    return segs.length ? segs[segs.length - 1] : raw;
+  }
+
+  function shortTarget(c) {
+    var sel = String((c && c.selector) || "");
+    var idHit = sel.match(/#([A-Za-z_][\w:-]*)/);
+    if (idHit) return "#" + idHit[1];
+    var label = String((c && c.elementText) || "").replace(/\s+/g, " ").trim();
+    if (!label) label = sel.replace(/\s+/g, " ").trim();
+    if (label.length > 16) label = label.slice(0, 16);
+    return label || "页面";
+  }
+
+  function compactPinLine(c) {
+    return "#" + (c.num || "") + ". [" + shortPageTag(c) + " | " + shortTarget(c) + "] " + (c.note || "");
+  }
+
   function buildMarkdown(list) {
+    var open = openComments(list || (typeof document !== "undefined" ? readStore() : []));
+    var lines = [];
+    lines.push("## 页面意见汇总");
+    lines.push("共 " + open.length + " 条待修改意见。");
+    lines.push("");
+    open.forEach(function (c) {
+      lines.push(detailPinLine(c));
+    });
+    lines.push("");
+    return lines.join("\n");
+  }
+
+  function buildIssueBody(list) {
     var open = openComments(list || (typeof document !== "undefined" ? readStore() : []));
     var lines = [];
     lines.push("## 页面意见汇总");
@@ -288,7 +339,7 @@
   function fitIssueBody(list) {
     var comments = list || [];
     var open = openComments(comments);
-    var full = buildMarkdown(comments);
+    var full = buildIssueBody(comments);
     if (issueUrlForBody(comments, full).length <= MAX_ISSUE_URL) return full;
     var note = "…其余意见已复制到剪贴板，请直接粘贴补充";
     var kept = [];
@@ -998,9 +1049,10 @@
     }
     var md = buildMarkdown(list);
     LAST_MARKDOWN = md;
+    var fullIssue = buildIssueBody(list);
     var fitted = fitIssueBody(list);
     var url = buildIssueUrl(list, fitted);
-    var truncated = url.length > MAX_ISSUE_URL || fitted !== md;
+    var truncated = issueUrlForBody(list, fullIssue).length > MAX_ISSUE_URL;
     LAST_ISSUE_URL = url;
     global.BWComments.lastIssueUrl = url;
     global.BWComments.lastMarkdown = md;
@@ -1142,6 +1194,7 @@
     readStore: readStore,
     writeStore: writeStore,
     buildMarkdown: buildMarkdown,
+    buildIssueBody: buildIssueBody,
     buildIssueTitle: buildIssueTitle,
     buildIssueUrl: buildIssueUrl,
     MAX_ISSUE_URL: MAX_ISSUE_URL,

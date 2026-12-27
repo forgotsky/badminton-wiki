@@ -795,8 +795,8 @@
 
   function withCommentsVersion(url) {
     var raw = String(url || "");
-    if (/[?&]v=30(?:&|$)/.test(raw)) return raw;
-    return raw + (raw.indexOf("?") >= 0 ? "&" : "?") + "v=30";
+    if (/[?&]v=31(?:&|$)/.test(raw)) return raw;
+    return raw + (raw.indexOf("?") >= 0 ? "&" : "?") + "v=31";
   }
 
   function commentsSrc() {
@@ -807,7 +807,7 @@
       try {
         var abs = new URL(src, location.href);
         abs.pathname = abs.pathname.replace(/badminton-role\.js$/i, "badminton-comments.js");
-        abs.search = "v=30";
+        abs.search = "v=31";
         abs.hash = "";
         return abs.href;
       } catch (e) {

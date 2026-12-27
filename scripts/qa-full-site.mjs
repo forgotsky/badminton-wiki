@@ -934,7 +934,8 @@ async function runViewport(browser, origin, viewport) {
         /管理员图钉评论系统/.test(progress) &&
         /评论模式按钮锁定与入口修复/.test(progress) &&
         /评论弹层手机输入与文案收口/.test(progress) &&
-        /评论导出复制与 GitHub 链接修复/.test(progress),
+        /评论导出复制与 GitHub 链接修复/.test(progress) &&
+        /GitHub 意见单容量与精简格式/.test(progress),
     )
 
     const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
@@ -1258,7 +1259,7 @@ async function runViewport(browser, origin, viewport) {
         parsed.searchParams.get("assignees") === "forgotsky" &&
         /导出按钮再醒目一点/.test(parsed.searchParams.get("body") || "") &&
         /#bwExportNovicePdf/.test(parsed.searchParams.get("body") || "") &&
-        (opened || issueUrl).length <= 1500
+        (opened || issueUrl).length <= 7000
     } catch {
       issueOk = false
     }
@@ -1266,7 +1267,7 @@ async function runViewport(browser, origin, viewport) {
       "管理员图钉评论",
       "提交到 GitHub 意见单",
       "点击主按钮生成 issues/new 预填链接",
-      "URL 含 [页面意见]、ui-feedback、assignees=forgotsky 与图钉详情，且不超过 1500",
+      "URL 含 [页面意见]、ui-feedback、assignees=forgotsky 与图钉详情，且不超过 7000",
       (opened || issueUrl).slice(0, 180) + " len=" + (opened || issueUrl).length,
       issueOk,
     )
@@ -1282,7 +1283,7 @@ async function runViewport(browser, origin, viewport) {
         /直接打开 GitHub 意见单/.test(ghLink.text) &&
         ghLink.target === "_blank" &&
         /noopener/.test(ghLink.rel) &&
-        (ghLink.href || "").length <= 1500 &&
+        (ghLink.href || "").length <= 7000 &&
         /issues\/new\?/.test(ghLink.href || ""),
     )
 
@@ -1336,9 +1337,9 @@ async function runViewport(browser, origin, viewport) {
         "管理员图钉评论",
         `全站注入 ${pathName}`,
         `管理员打开 ${pathName}`,
-        "评论脚本与入口可用，且带 ?v=30",
+        "评论脚本与入口可用，且带 ?v=31",
         JSON.stringify(ready),
-        ready.toggle && ready.api && /badminton-comments\.js\?v=30/.test(ready.src) && ready.max === 1500,
+        ready.toggle && ready.api && /badminton-comments\.js\?v=31/.test(ready.src) && ready.max === 7000,
       )
     }
 
@@ -1617,32 +1618,167 @@ async function runViewport(browser, origin, viewport) {
         !!(downloadName && /^yyjf-comments-\d{8}\.txt$/.test(downloadName.download || "")),
       )
 
-      const tenUrl = await page.evaluate(() => {
-        const rows = Array.from({ length: 10 }, (_, i) => ({
-          id: "ten-" + i,
-          num: i + 1,
-          page: "/hub/#tab=archive",
-          tab: "archive",
-          viewport: "390x844",
-          xPct: 18 + i,
-          yPx: 200 + i * 10,
-          selector: "#bwWhoHub",
-          elementText: "我的黑金战绩卡",
-          note: "这里的按钮文案和间距需要再收紧一些，方便手机上查看",
-          status: "open",
-          createdAt: "2026-12-20T00:00:00.000Z",
-        }))
-        return window.BWComments.buildIssueUrl(rows)
+      const packed = await page.evaluate(() => {
+        const pages = [
+          { page: "/badminton-wiki/hub/#tab=novice", tab: "novice", selector: "#bwExportNovicePdf", elementText: "下载新手资料 PDF（羽毛球入门百科3件套）" },
+          { page: "/player-cards/", tab: "", selector: ".bw-gold-card h2", elementText: "选手能力卡片标题过长需要缩短" },
+          { page: "/photo-gallery/", tab: "", selector: "#bwFindSelf", elementText: "找自己" },
+        ]
+        const notes = [
+          "按钮名称缩短",
+          "手机上这块间距再收紧一点",
+          "标题换行后挡住了下面的分数",
+          "找自己入口在相册页不够醒目",
+          "分队结果卡片在窄屏上被裁切",
+          "报名名单导入后性别列显示不全",
+          "导出对阵表按钮文案改短一些",
+          "底部 TabBar 挡住了最后一行内容",
+          "管理员工作台卡片在横屏时挤在一起",
+          "评论图钉颜色和页面按钮太接近",
+          "复制意见后请给出更明确的成功提示",
+          "新手资料下载文件名保持原件名称",
+          "历史档案筛选切换后滚动位置丢失",
+          "能力卡片雷达图在手机上字号偏小",
+          "相册二维码海报保存后边缘被裁掉",
+        ]
+        function rows(count) {
+          return Array.from({ length: count }, (_, i) => {
+            const meta = pages[i % pages.length]
+            return {
+              id: "pack-" + (i + 1),
+              num: i + 1,
+              page: meta.page,
+              tab: meta.tab,
+              viewport: "390x844",
+              xPct: 18 + i,
+              yPx: 200 + i * 10,
+              selector: meta.selector,
+              elementText: meta.elementText,
+              note: notes[i],
+              status: "open",
+              createdAt: "2026-12-27T00:00:00.000Z",
+            }
+          })
+        }
+        function inspect(count) {
+          const list = rows(count)
+          const url = window.BWComments.buildIssueUrl(list)
+          const body = new URL(url).searchParams.get("body") || ""
+          const missing = []
+          for (let i = 1; i <= count; i++) {
+            if (body.indexOf("#" + i + ". [") < 0 || body.indexOf(notes[i - 1]) < 0) missing.push(i)
+          }
+          return {
+            url,
+            len: url.length,
+            truncated: body.indexOf("其余意见") >= 0,
+            missing,
+            max: window.BWComments.MAX_ISSUE_URL,
+          }
+        }
+        return { seven: inspect(7), fifteen: inspect(15) }
       })
-      const loginLen = ("https://github.com/login?return_to=" + encodeURIComponent(tenUrl)).length
       assertCase(
         "管理员图钉评论",
-        "十条中文意见链接不超过 1500",
-        "buildIssueUrl 生成 GitHub 预填链接并计算登录跳转长度",
-        "URL 长度 <= 1500 且双重编码登录跳转 < 3000",
-        "len=" + tenUrl.length + " login=" + loginLen,
-        tenUrl.length <= 1500 && loginLen < 3000 && /issues\/new\?/.test(tenUrl),
+        "七条中文意见完整写入 GitHub 链接",
+        "buildIssueUrl 生成 7 条真实中文意见预填链接",
+        "URL <= 7000，正文含 #1–#7 且无截断",
+        "len=" + packed.seven.len + " missing=" + packed.seven.missing.join(",") + " truncated=" + packed.seven.truncated,
+        packed.seven.max === 7000 &&
+          packed.seven.len <= 7000 &&
+          !packed.seven.truncated &&
+          packed.seven.missing.length === 0 &&
+          /issues\/new\?/.test(packed.seven.url),
       )
+      assertCase(
+        "管理员图钉评论",
+        "十五条中文意见完整写入 GitHub 链接",
+        "buildIssueUrl 生成 15 条真实中文意见预填链接",
+        "URL <= 7000，正文含 #1–#15 且无截断",
+        "len=" + packed.fifteen.len + " missing=" + packed.fifteen.missing.join(",") + " truncated=" + packed.fifteen.truncated,
+        packed.fifteen.max === 7000 &&
+          packed.fifteen.len <= 7000 &&
+          !packed.fifteen.truncated &&
+          packed.fifteen.missing.length === 0 &&
+          /issues\/new\?/.test(packed.fifteen.url),
+      )
+      const curlStatus = (url) => {
+        const r = spawnSync("curl", ["-sI", "-o", "/dev/null", "-w", "%{http_code}", url], { encoding: "utf8" })
+        return String(r.stdout || "").trim()
+      }
+      const sevenStatus = curlStatus(packed.seven.url)
+      const fifteenStatus = curlStatus(packed.fifteen.url)
+      assertCase(
+        "管理员图钉评论",
+        "GitHub 接受 7/15 条意见预填链接",
+        "curl -sI 请求 GitHub issues/new",
+        "HTTP 302 或 200，且不是 414/400",
+        "seven=" + sevenStatus + " fifteen=" + fifteenStatus,
+        (sevenStatus === "302" || sevenStatus === "200") && (fifteenStatus === "302" || fifteenStatus === "200"),
+      )
+
+      const sevenRows = Array.from({ length: 7 }, (_, i) => ({
+        id: "seed7-" + (i + 1),
+        num: i + 1,
+        page: "/hub/#tab=novice",
+        tab: "novice",
+        viewport: "390x844",
+        xPct: 22 + i,
+        yPx: 240 + i * 14,
+        selector: i % 2 === 0 ? "#bwExportNovicePdf" : ".bw-gold-card h2",
+        elementText: i % 2 === 0 ? "下载新手资料 PDF（羽毛球入门百科3件套）" : "选手能力卡片",
+        note: ["按钮名称缩短", "手机上这块间距再收紧一点", "标题换行后挡住了下面的分数", "找自己入口在相册页不够醒目", "分队结果卡片在窄屏上被裁切", "报名名单导入后性别列显示不全", "导出对阵表按钮文案改短一些"][i],
+        status: "open",
+        createdAt: "2026-12-27T00:00:00.000Z",
+      }))
+      await page.evaluate((rows) => localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows)), sevenRows)
+      await page.reload({ waitUntil: "networkidle0" })
+      await page.waitForFunction(() => window.BWComments && document.getElementById("bwCmtToggle"), { timeout: 8000 })
+      await page.click("#bwCmtToggle")
+      await sleep(80)
+      await page.click("#bwCmtOpenList")
+      await page.waitForSelector("#bwCmtSubmitGh", { timeout: 8000 })
+      await page.evaluate(() => {
+        window.__bwOpened = []
+        window.open = (url) => {
+          window.__bwOpened.push(String(url || ""))
+          return { closed: false, opener: window }
+        }
+      })
+      await page.click("#bwCmtSubmitGh")
+      await sleep(200)
+      const seeded = await page.evaluate(() => {
+        const href = (document.getElementById("bwCmtGhDirectLink") || {}).href || window.BWComments.lastIssueUrl || ""
+        const stored = JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]")
+        let body = ""
+        try { body = new URL(href).searchParams.get("body") || "" } catch {}
+        const missing = []
+        for (let i = 1; i <= 7; i++) {
+          if (body.indexOf("#" + i + ". [") < 0) missing.push(i)
+        }
+        return {
+          href,
+          len: href.length,
+          stored: stored.length,
+          truncated: body.indexOf("其余意见") >= 0,
+          missing,
+          notes: stored.map((c) => c.note),
+        }
+      })
+      assertCase(
+        "管理员图钉评论",
+        "七条已存中文意见完整进入 GitHub 直达链接",
+        "写入 7 条 yyjf_admin_comments_v1 后打开抽屉并提交",
+        "存储仍为 7 条，直达链接含全部意见且无截断",
+        JSON.stringify({ len: seeded.len, stored: seeded.stored, truncated: seeded.truncated, missing: seeded.missing }),
+        seeded.stored === 7 &&
+          seeded.len <= 7000 &&
+          !seeded.truncated &&
+          seeded.missing.length === 0 &&
+          /按钮名称缩短/.test(seeded.notes.join("")),
+      )
+      fs.mkdirSync("/opt/cursor/artifacts", { recursive: true })
+      await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-seven-github.png", fullPage: false })
       fs.mkdirSync("/opt/cursor/artifacts", { recursive: true })
       await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-export.png", fullPage: false })
 
