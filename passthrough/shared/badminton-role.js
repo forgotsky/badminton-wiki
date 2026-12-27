@@ -3,6 +3,7 @@
   "use strict";
 
   var ROLE_KEY = "bw-admin-role";
+  var PASS_KEY = "bw-admin-passcode";
   var WHO_KEY = "bw-whoami";
   var ADMIN_HASH = "0d7cf35645cb32b2c862789dd2e999ffadcb1d510136dfb99e3641571e79f3fa";
   var ROSTER_KEY = "yyjf_shared_roster_csv";
@@ -51,10 +52,34 @@
     try { return localStorage.getItem(ROLE_KEY) === "admin"; } catch (e) { return false; }
   }
 
+  function getAdminPasscode() {
+    try { return sessionStorage.getItem(PASS_KEY) || ""; } catch (e) { return ""; }
+  }
+
+  function setAdminPasscode(pass) {
+    try {
+      if (pass) sessionStorage.setItem(PASS_KEY, String(pass));
+      else sessionStorage.removeItem(PASS_KEY);
+    } catch (e) {}
+  }
+
+  function clearAdminPasscode() {
+    try { sessionStorage.removeItem(PASS_KEY); } catch (e) {}
+  }
+
+  function verifyAdminPasscode(pass) {
+    return sha256Hex(String(pass || "")).then(function (hex) {
+      return hex === ADMIN_HASH;
+    });
+  }
+
   function setAdmin(on) {
     try {
       if (on) localStorage.setItem(ROLE_KEY, "admin");
-      else localStorage.removeItem(ROLE_KEY);
+      else {
+        localStorage.removeItem(ROLE_KEY);
+        clearAdminPasscode();
+      }
     } catch (e) {}
     applyRole();
     document.dispatchEvent(new CustomEvent("bw-role-change", { detail: { admin: !!on } }));
@@ -415,8 +440,9 @@
   function closeAdminModal() { closeModal($("bwAdminModal")); }
   function tryUnlock() {
     var val = $("bwAdminPass").value || "";
-    sha256Hex(val).then(function (hex) {
-      if (hex === ADMIN_HASH) {
+    verifyAdminPasscode(val).then(function (ok) {
+      if (ok) {
+        setAdminPasscode(val);
         setAdmin(true);
         closeAdminModal();
         toast("已进入管理员模式");
@@ -795,8 +821,8 @@
 
   function withCommentsVersion(url) {
     var raw = String(url || "");
-    if (/[?&]v=32(?:&|$)/.test(raw)) return raw;
-    return raw + (raw.indexOf("?") >= 0 ? "&" : "?") + "v=32";
+    if (/[?&]v=33(?:&|$)/.test(raw)) return raw;
+    return raw + (raw.indexOf("?") >= 0 ? "&" : "?") + "v=33";
   }
 
   function commentsSrc() {
@@ -807,7 +833,7 @@
       try {
         var abs = new URL(src, location.href);
         abs.pathname = abs.pathname.replace(/badminton-role\.js$/i, "badminton-comments.js");
-        abs.search = "v=32";
+        abs.search = "v=33";
         abs.hash = "";
         return abs.href;
       } catch (e) {
@@ -926,6 +952,10 @@
   global.BWRole = {
     isAdmin: isAdmin,
     setAdmin: setAdmin,
+    getAdminPasscode: getAdminPasscode,
+    setAdminPasscode: setAdminPasscode,
+    clearAdminPasscode: clearAdminPasscode,
+    verifyAdminPasscode: verifyAdminPasscode,
     whoami: whoami,
     setWhoami: setWhoami,
     loadRatings: loadRatings,

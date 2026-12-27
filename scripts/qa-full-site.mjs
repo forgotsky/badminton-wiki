@@ -142,6 +142,30 @@ async function withPage(browser, viewport, fn) {
   page.on("console", (msg) => {
     if (msg.type() === "error") errors.push(msg.text())
   })
+  await page.evaluateOnNewDocument(() => {
+    const orig = window.fetch.bind(window)
+    window.__bwFeedbackMock = {
+      status: 201,
+      body: { ok: true, number: 35, html_url: "https://github.com/forgotsky/badminton-wiki/issues/35" },
+    }
+    window.__bwFeedbackLast = null
+    window.fetch = async (url, opts) => {
+      if (String(url).indexOf("/api/badminton-feedback") >= 0) {
+        window.__bwFeedbackLast = {
+          url: String(url),
+          method: (opts && opts.method) || "GET",
+          headers: (opts && opts.headers) || {},
+          body: (opts && opts.body) || "",
+        }
+        const mock = window.__bwFeedbackMock || { status: 201, body: { ok: true, number: 35 } }
+        return new Response(JSON.stringify(mock.body || {}), {
+          status: mock.status || 201,
+          headers: { "Content-Type": "application/json" },
+        })
+      }
+      return orig(url, opts)
+    }
+  })
   await page.setViewport({
     width: viewport.width,
     height: viewport.height,
@@ -172,7 +196,12 @@ async function safeClick(page, sel) {
 }
 
 async function goto(page, origin, pathName) {
-  const res = await page.goto(origin + pathName, { waitUntil: "networkidle0", timeout: 30000 })
+  let res
+  try {
+    res = await page.goto(origin + pathName, { waitUntil: "networkidle0", timeout: 8000 })
+  } catch (err) {
+    res = await page.goto(origin + pathName, { waitUntil: "load", timeout: 30000 })
+  }
   await page.waitForSelector(".bw-topbar, .bw-tabbar, body", { timeout: 10000 })
   await sleep(250)
   return res
@@ -276,7 +305,10 @@ async function enableAdmin(page, origin) {
   if (!page.url().startsWith("http")) {
     await goto(page, origin, "/hub/")
   }
-  await page.evaluate(() => localStorage.setItem("bw-admin-role", "admin"))
+  await page.evaluate(() => {
+    localStorage.setItem("bw-admin-role", "admin")
+    sessionStorage.setItem("bw-admin-passcode", "qa-admin-pass")
+  })
 }
 
 async function runViewport(browser, origin, viewport) {
@@ -1231,15 +1263,6 @@ async function runViewport(browser, origin, viewport) {
     await page.click('#bwCmtPop [data-act="toggle"]')
     await sleep(120)
 
-    await page.evaluate(() => {
-      window.__bwOpened = []
-      window.__bwOpenArgs = []
-      window.open = (url, target, features) => {
-        window.__bwOpened.push(String(url || ""))
-        window.__bwOpenArgs.push({ url: String(url || ""), target: target || "", features: features || "" })
-        return { closed: false, opener: window }
-      }
-    })
     if (!(await page.evaluate(() => document.body.classList.contains("bw-cmt-mode")))) {
       await page.click("#bwCmtToggle")
       await sleep(80)
@@ -1247,7 +1270,7 @@ async function runViewport(browser, origin, viewport) {
     if (!(await visible(page, "#bwCmtDrawer"))) await page.click("#bwCmtOpenList")
     await page.waitForSelector("#bwCmtSubmitGh", { timeout: 8000 })
     const md = await page.evaluate(() => window.BWComments.buildMarkdown(window.BWComments.readStore()))
-    const issueUrl = await page.evaluate(() => window.BWComments.buildIssueUrl(window.BWComments.readStore()))
+    const payload = await page.evaluate(() => window.BWComments.buildFeedbackPayload(window.BWComments.readStore()))
     const drawerActions = await page.evaluate(() => {
       const drawer = document.getElementById("bwCmtDrawer")
       const buttons = Array.from(drawer.querySelectorAll(".bw-cmt-drawer-actions .bw-btn")).map((el) => ({
@@ -1299,42 +1322,59 @@ async function runViewport(browser, origin, viewport) {
     })
 
     await page.click("#bwCmtSubmitGh")
-    await sleep(200)
-    const opened = await page.evaluate(() => (window.__bwOpened && window.__bwOpened[0]) || window.BWComments.lastIssueUrl || "")
-    const openArgs = await page.evaluate(() => (window.__bwOpenArgs && window.__bwOpenArgs[0]) || {})
-    const lastIssueUrl = await page.evaluate(() => window.BWComments.lastIssueUrl || "")
-    let issueOk = false
-    try {
-      const parsed = new URL(opened || issueUrl)
-      issueOk =
-        parsed.origin + parsed.pathname === "https://github.com/forgotsky/badminton-wiki/issues/new" &&
-        /^\[页面意见\]/.test(parsed.searchParams.get("title") || "") &&
-        parsed.searchParams.get("labels") === "ui-feedback" &&
-        parsed.searchParams.get("assignees") === "forgotsky" &&
-        /导出按钮再醒目一点/.test(parsed.searchParams.get("body") || "") &&
-        /#bwExportNovicePdf/.test(parsed.searchParams.get("body") || "") &&
-        (opened || issueUrl).length <= 7000
-    } catch {
-      issueOk = false
-    }
+    await page.waitForFunction(() => {
+      const banner = document.getElementById("bwCmtSubmitBanner")
+      return banner && !banner.hidden && /已自动提交到 GitHub：Issue #35/.test(banner.innerText || "")
+    }, { timeout: 8000 })
+    const submitted = await page.evaluate(() => {
+      const last = window.__bwFeedbackLast || {}
+      let body = {}
+      try { body = JSON.parse(last.body || "{}") } catch {}
+      const stored = JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]")
+      const banner = document.getElementById("bwCmtSubmitBanner")
+      const link = banner ? banner.querySelector("a") : null
+      return {
+        url: last.url || "",
+        method: last.method || "",
+        auth: (last.headers && (last.headers["X-Admin-Auth"] || last.headers["x-admin-auth"])) || "",
+        title: body.title || "",
+        issueBody: body.body || "",
+        stored,
+        banner: banner ? banner.innerText : "",
+        href: link ? link.getAttribute("href") : "",
+        target: link ? link.getAttribute("target") : "",
+        rel: link ? link.getAttribute("rel") : "",
+        payloadTitle: window.BWComments.buildFeedbackPayload([{ status: "open", num: 1, note: "x", page: "/hub/", selector: "#a" }]).title,
+      }
+    })
+    const issueOk =
+      submitted.url === "https://kp.renewshuttle.cn/api/badminton-feedback" &&
+      submitted.method === "POST" &&
+      submitted.auth === "qa-admin-pass" &&
+      /^\[页面意见\]/.test(submitted.title) &&
+      /导出按钮再醒目一点/.test(submitted.issueBody) &&
+      /#bwExportNovicePdf/.test(submitted.issueBody) &&
+      submitted.stored.every((c) => c.status === "resolved" && c.issueNumber === 35) &&
+      /已自动提交到 GitHub：Issue #35/.test(submitted.banner) &&
+      submitted.href === "https://github.com/forgotsky/badminton-wiki/issues/35" &&
+      submitted.target === "_blank" &&
+      /noopener/.test(submitted.rel || "")
     assertCase(
       "管理员图钉评论",
       "提交到 GitHub 意见单",
-      "点击主按钮生成 issues/new 预填链接",
-      "URL 含 [页面意见]、ui-feedback、assignees=forgotsky 与图钉详情，且不超过 7000",
-      (opened || issueUrl).slice(0, 180) + " len=" + (opened || issueUrl).length,
-      issueOk,
+      "点击主按钮 POST 自有反馈接口",
+      "请求含完整意见正文，成功后标记已解决并显示 Issue #35 链接",
+      JSON.stringify({ title: submitted.title, auth: submitted.auth, banner: submitted.banner, n: submitted.stored.length }),
+      issueOk && /导出按钮再醒目一点/.test(payload.body || "") && /#bwExportNovicePdf/.test(md),
     )
     assertCase(
       "管理员图钉评论",
-      "GitHub 打开不用 noopener 双跳",
-      "拦截 window.open 参数并读取 lastIssueUrl",
-      "window.open(url, _blank) 且无 noopener，预填链接可用",
-      JSON.stringify({ openArgs, lastIssueUrl: lastIssueUrl.slice(0, 80), len: lastIssueUrl.length }),
-      openArgs.target === "_blank" &&
-        !/noopener/.test(String(openArgs.features || "")) &&
-        lastIssueUrl.length <= 7000 &&
-        /issues\/new\?/.test(lastIssueUrl),
+      "意见单不再打开 GitHub 超长链接",
+      "提交后检查 lastFeedback 与页面地址",
+      "停留在本站，并通过自有 HTTPS 接口建 Issue",
+      page.url() + " " + JSON.stringify(submitted.url),
+      !/github\.com\/forgotsky\/badminton-wiki\/issues\/new/.test(page.url()) &&
+        submitted.url === "https://kp.renewshuttle.cn/api/badminton-feedback",
     )
 
     if (await visible(page, "#bwCmtDrawer")) {
@@ -1378,18 +1418,18 @@ async function runViewport(browser, origin, viewport) {
         const script = document.querySelector("script[data-bw-comments]")
         return {
           toggle: !!document.getElementById("bwCmtToggle"),
-          api: !!(window.BWComments && window.BWComments.buildIssueUrl),
+          api: !!(window.BWComments && window.BWComments.buildFeedbackPayload && window.BWComments.FEEDBACK_URL),
           src: script ? script.getAttribute("src") || script.src || "" : "",
-          max: window.BWComments ? window.BWComments.MAX_ISSUE_URL : 0,
+          endpoint: window.BWComments ? window.BWComments.FEEDBACK_URL : "",
         }
       })
       assertCase(
         "管理员图钉评论",
         `全站注入 ${pathName}`,
         `管理员打开 ${pathName}`,
-        "评论脚本与入口可用，且带 ?v=32",
+        "评论脚本与入口可用，且带 ?v=33",
         JSON.stringify(ready),
-        ready.toggle && ready.api && /badminton-comments\.js\?v=32/.test(ready.src) && ready.max === 7000,
+        ready.toggle && ready.api && /badminton-comments\.js\?v=33/.test(ready.src) && ready.endpoint === "https://kp.renewshuttle.cn/api/badminton-feedback",
       )
     }
 
@@ -1616,6 +1656,13 @@ async function runViewport(browser, origin, viewport) {
           "历史档案筛选切换后滚动位置丢失",
           "能力卡片雷达图在手机上字号偏小",
           "相册二维码海报保存后边缘被裁掉",
+          "组内对抗赛比分输入框高度不够",
+          "南北大战分队规则说明再写清楚一点",
+          "顶栏评论按钮和登录按钮间距再拉开",
+          "意见列表筛选切换后请保持当前页",
+          "提交到 GitHub 后请保留全部中文意见",
+          "手机提交意见单不要再跳到超长链接",
+          "二十一条中文意见也要完整进入意见单正文",
         ]
         function rows(count) {
           return Array.from({ length: count }, (_, i) => {
@@ -1638,59 +1685,50 @@ async function runViewport(browser, origin, viewport) {
         }
         function inspect(count) {
           const list = rows(count)
-          const url = window.BWComments.buildIssueUrl(list)
-          const body = new URL(url).searchParams.get("body") || ""
+          const payload = window.BWComments.buildFeedbackPayload(list)
+          const body = payload.body || ""
           const missing = []
           for (let i = 1; i <= count; i++) {
             if (body.indexOf("#" + i + ". [") < 0 || body.indexOf(notes[i - 1]) < 0) missing.push(i)
           }
           return {
-            url,
-            len: url.length,
+            title: payload.title || "",
+            len: body.length,
             truncated: body.indexOf("其余意见") >= 0,
             missing,
-            max: window.BWComments.MAX_ISSUE_URL,
+            endpoint: window.BWComments.FEEDBACK_URL,
           }
         }
-        return { seven: inspect(7), fifteen: inspect(15) }
+        return { seven: inspect(7), fifteen: inspect(15), twenty: inspect(22) }
       })
       assertCase(
         "管理员图钉评论",
-        "七条中文意见完整写入 GitHub 链接",
-        "buildIssueUrl 生成 7 条真实中文意见预填链接",
-        "URL <= 7000，正文含 #1–#7 且无截断",
+        "七条中文意见完整写入反馈正文",
+        "buildFeedbackPayload 生成 7 条真实中文意见",
+        "正文含 #1–#7 且无截断",
         "len=" + packed.seven.len + " missing=" + packed.seven.missing.join(",") + " truncated=" + packed.seven.truncated,
-        packed.seven.max === 7000 &&
-          packed.seven.len <= 7000 &&
+        packed.seven.endpoint === "https://kp.renewshuttle.cn/api/badminton-feedback" &&
           !packed.seven.truncated &&
           packed.seven.missing.length === 0 &&
-          /issues\/new\?/.test(packed.seven.url),
+          /^\[页面意见\]/.test(packed.seven.title),
       )
       assertCase(
         "管理员图钉评论",
-        "十五条中文意见完整写入 GitHub 链接",
-        "buildIssueUrl 生成 15 条真实中文意见预填链接",
-        "URL <= 7000，正文含 #1–#15 且无截断",
+        "十五条中文意见完整写入反馈正文",
+        "buildFeedbackPayload 生成 15 条真实中文意见",
+        "正文含 #1–#15 且无截断",
         "len=" + packed.fifteen.len + " missing=" + packed.fifteen.missing.join(",") + " truncated=" + packed.fifteen.truncated,
-        packed.fifteen.max === 7000 &&
-          packed.fifteen.len <= 7000 &&
-          !packed.fifteen.truncated &&
+        !packed.fifteen.truncated &&
           packed.fifteen.missing.length === 0 &&
-          /issues\/new\?/.test(packed.fifteen.url),
+          /^\[页面意见\]/.test(packed.fifteen.title),
       )
-      const curlStatus = (url) => {
-        const r = spawnSync("curl", ["-sI", "-o", "/dev/null", "-w", "%{http_code}", url], { encoding: "utf8" })
-        return String(r.stdout || "").trim()
-      }
-      const sevenStatus = curlStatus(packed.seven.url)
-      const fifteenStatus = curlStatus(packed.fifteen.url)
       assertCase(
         "管理员图钉评论",
-        "GitHub 接受 7/15 条意见预填链接",
-        "curl -sI 请求 GitHub issues/new",
-        "HTTP 302 或 200，且不是 414/400",
-        "seven=" + sevenStatus + " fifteen=" + fifteenStatus,
-        (sevenStatus === "302" || sevenStatus === "200") && (fifteenStatus === "302" || fifteenStatus === "200"),
+        "二十条以上中文意见零截断",
+        "buildFeedbackPayload 生成超过 15 条意见",
+        "正文完整且无其余意见截断提示",
+        "len=" + packed.twenty.len + " missing=" + packed.twenty.missing.join(",") + " truncated=" + packed.twenty.truncated,
+        !packed.twenty.truncated && packed.twenty.missing.length === 0,
       )
 
       const sevenRows = Array.from({ length: 7 }, (_, i) => ({
@@ -1714,28 +1752,25 @@ async function runViewport(browser, origin, viewport) {
       await sleep(80)
       await page.click("#bwCmtOpenList")
       await page.waitForSelector("#bwCmtSubmitGh", { timeout: 8000 })
-      await page.evaluate(() => {
-        window.__bwOpened = []
-        window.open = (url) => {
-          window.__bwOpened.push(String(url || ""))
-          return { closed: false, opener: window }
-        }
-      })
       await page.click("#bwCmtSubmitGh")
-      await sleep(200)
+      await page.waitForFunction(() => {
+        const banner = document.getElementById("bwCmtSubmitBanner")
+        return banner && !banner.hidden && /Issue #35/.test(banner.innerText || "")
+      }, { timeout: 8000 })
       const seeded = await page.evaluate(() => {
-        const href = window.BWComments.lastIssueUrl || ((window.__bwOpened && window.__bwOpened[0]) || "")
-        const stored = JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]")
+        const last = window.__bwFeedbackLast || {}
         let body = ""
-        try { body = new URL(href).searchParams.get("body") || "" } catch {}
+        try { body = JSON.parse(last.body || "{}").body || "" } catch {}
+        const stored = JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]")
         const missing = []
         for (let i = 1; i <= 7; i++) {
           if (body.indexOf("#" + i + ". [") < 0) missing.push(i)
         }
         return {
-          href,
-          len: href.length,
+          url: last.url || "",
+          len: body.length,
           stored: stored.length,
+          resolved: stored.every((c) => c.status === "resolved"),
           truncated: body.indexOf("其余意见") >= 0,
           missing,
           notes: stored.map((c) => c.note),
@@ -1743,12 +1778,13 @@ async function runViewport(browser, origin, viewport) {
       })
       assertCase(
         "管理员图钉评论",
-        "七条已存中文意见完整进入 GitHub 直达链接",
+        "七条已存中文意见完整进入反馈正文",
         "写入 7 条 yyjf_admin_comments_v1 后打开抽屉并提交",
-        "存储仍为 7 条，直达链接含全部意见且无截断",
+        "存储仍为 7 条且已解决，反馈正文含全部意见且无截断",
         JSON.stringify({ len: seeded.len, stored: seeded.stored, truncated: seeded.truncated, missing: seeded.missing }),
         seeded.stored === 7 &&
-          seeded.len <= 7000 &&
+          seeded.resolved &&
+          seeded.url === "https://kp.renewshuttle.cn/api/badminton-feedback" &&
           !seeded.truncated &&
           seeded.missing.length === 0 &&
           /按钮名称缩短/.test(seeded.notes.join("")),

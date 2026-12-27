@@ -2,7 +2,6 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import vm from "node:vm"
-import { spawnSync } from "node:child_process"
 
 const code = fs.readFileSync(new URL("./badminton-comments.js", import.meta.url), "utf8")
 const roleCode = fs.readFileSync(new URL("./badminton-role.js", import.meta.url), "utf8")
@@ -84,6 +83,8 @@ const REALISTIC_NOTES = [
   "顶栏评论按钮和登录按钮间距再拉开",
   "意见列表筛选切换后请保持当前页",
   "提交到 GitHub 后请保留全部中文意见",
+  "手机提交意见单不要再跳到 GitHub 超长链接",
+  "二十一条中文意见也要完整进入意见单正文",
 ]
 
 function realisticChineseComments(count) {
@@ -106,29 +107,18 @@ function realisticChineseComments(count) {
   })
 }
 
-function decodedIssueBody(url) {
-  return new URL(url).searchParams.get("body") || ""
-}
-
-function assertAllCommentsFit(count) {
+function assertAllCommentsInBody(count) {
   const rows = realisticChineseComments(count)
-  const url = api.buildIssueUrl(rows)
-  const body = decodedIssueBody(url)
-  assert.ok(url.length <= 7000, count + "-comment url length " + url.length)
+  const payload = api.buildFeedbackPayload(rows)
+  const body = payload.body
+  assert.match(payload.title, /^\[页面意见\] /)
   assert.equal(body.includes("其余意见"), false)
+  assert.doesNotMatch(body, /issues\/new/)
   for (let i = 1; i <= count; i++) {
     assert.match(body, new RegExp("#" + i + "\\. \\["))
     assert.equal(body.includes(rows[i - 1].note), true, "missing note #" + i)
   }
-  return { url, body, length: url.length }
-}
-
-function githubHeadStatus(issueUrl) {
-  const result = spawnSync("curl", ["-sI", "-o", "/dev/null", "-w", "%{http_code}", issueUrl], {
-    encoding: "utf8",
-  })
-  assert.equal(result.status, 0, result.stderr || "curl failed")
-  return Number(String(result.stdout || "").trim())
+  return { payload, body, length: body.length }
 }
 
 test("issue title uses the 页面意见 prefix", () => {
@@ -146,45 +136,38 @@ test("markdown lists open comments with selector and note in a compact line", ()
   assert.doesNotMatch(md, /```json/)
 })
 
-test("MAX_ISSUE_URL is 7000", () => {
-  assert.equal(api.MAX_ISSUE_URL, 7000)
-  assert.match(code, /var MAX_ISSUE_URL = 7000;/)
+test("feedback relay URL is the Sky HTTPS endpoint", () => {
+  assert.equal(api.FEEDBACK_URL, "https://kp.renewshuttle.cn/api/badminton-feedback")
+  assert.match(code, /https:\/\/kp\.renewshuttle\.cn\/api\/badminton-feedback/)
+  assert.doesNotMatch(code, /MAX_ISSUE_URL/)
+  assert.doesNotMatch(code, /issues\/new/)
+  assert.doesNotMatch(code, /window\.open\(/)
 })
 
-test("GitHub issue body uses compact page tags and omits coordinates", () => {
+test("GitHub issue body uses compact page tags, timestamps, and omits coordinates", () => {
   const body = api.buildIssueBody(sample)
   assert.match(body, /#1\. \[hub\/novice \| #bwExportNovicePdf\] 按钮文案再短一点/)
+  assert.match(body, /提交日期：\d{4}-\d{2}-\d{2}/)
+  assert.match(body, /时间：2026-12-20 00:00:00 UTC/)
   assert.doesNotMatch(body, /42\.2%|320px|\/badminton-wiki\//)
   assert.doesNotMatch(body, /#tab=novice/)
   const md = api.buildMarkdown(sample)
   assert.match(md, /42\.2%\/320px|#bwExportNovicePdf/)
 })
 
-test("seven realistic Chinese comments fit in one GitHub issue URL without truncation", () => {
-  const fitted = assertAllCommentsFit(7)
-  assert.match(fitted.url, /assignees=forgotsky/)
+test("seven realistic Chinese comments stay fully in the feedback body", () => {
+  const fitted = assertAllCommentsInBody(7)
   assert.equal(api.buildIssueBody(realisticChineseComments(7)), fitted.body)
 })
 
-test("fifteen realistic Chinese comments fit in one GitHub issue URL without truncation", () => {
-  const fitted = assertAllCommentsFit(15)
-  assert.match(fitted.url, /assignees=forgotsky/)
+test("fifteen realistic Chinese comments stay fully in the feedback body", () => {
+  assertAllCommentsInBody(15)
 })
 
-test("twenty realistic Chinese comments stay within 7000 URL characters", () => {
-  assertAllCommentsFit(20)
-})
-
-test("github issue url prefills title, label, assignee, and compact body", () => {
-  const url = api.buildIssueUrl(sample)
-  assert.equal(url.startsWith("https://github.com/forgotsky/badminton-wiki/issues/new?"), true)
-  const parsed = new URL(url)
-  assert.match(parsed.searchParams.get("title") || "", /^\[页面意见\]/)
-  assert.equal(parsed.searchParams.get("labels"), "ui-feedback")
-  assert.equal(parsed.searchParams.get("assignees"), "forgotsky")
-  assert.match(parsed.searchParams.get("body") || "", /#bwExportNovicePdf/)
-  assert.match(parsed.searchParams.get("body") || "", /\[hub\/novice \| #bwExportNovicePdf\]/)
-  assert.ok(url.length <= 7000, "url length " + url.length)
+test("twenty-plus realistic Chinese comments have zero truncation", () => {
+  const fitted = assertAllCommentsInBody(22)
+  assert.ok(fitted.length > 700, "body should keep the full markdown, got " + fitted.length)
+  assert.equal(fitted.body.includes(REALISTIC_NOTES[21]), true)
 })
 
 test("comment drawer keeps only GitHub submit and clear-resolved actions", () => {
@@ -204,18 +187,27 @@ test("comment drawer keeps only GitHub submit and clear-resolved actions", () =>
   assert.doesNotMatch(code, /下载文本/)
 })
 
-test("GitHub submit opens a blank tab without noopener", () => {
-  assert.match(code, /win = window\.open\(url, "_blank"\)/)
-  assert.doesNotMatch(code, /window\.open\([^)]*noopener/)
-  assert.match(code, /win\.opener = null/)
-  assert.match(code, /if \(win\) \{/)
-  assert.match(code, /location\.href = url/)
-  assert.match(code, /lastIssueUrl = url/)
+test("GitHub submit POSTs JSON with the raw admin passcode header", () => {
+  assert.match(code, /fetch\(FEEDBACK_URL, \{/)
+  assert.match(code, /method: "POST"/)
+  assert.match(code, /"Content-Type": "application\/json"/)
+  assert.match(code, /"X-Admin-Auth": passcode/)
+  assert.match(code, /JSON\.stringify\(payload\)/)
+  assert.match(code, /当前没有待提交的意见/)
+  assert.match(code, /提交中…/)
+  assert.match(code, /已自动提交到 GitHub：Issue #/)
+  assert.match(code, /管理员口令验证失败，请重新输入/)
+  assert.match(code, /服务器暂未配置 Token，请稍后再试/)
+  assert.match(code, /提交失败，请检查网络后重试/)
+  assert.match(code, /id="bwCmtPassInput"/)
+  assert.match(code, /type="password"/)
+  assert.doesNotMatch(code, /window\.prompt/)
+  assert.match(code, /target="_blank" rel="noopener"/)
 })
 
-test("comments script cache-buster is v=32", () => {
-  assert.match(roleCode, /abs\.search = "v=32"/)
-  assert.match(roleCode, /\?v=32|"v=32"/)
+test("comments script cache-buster is v=33", () => {
+  assert.match(roleCode, /abs\.search = "v=33"/)
+  assert.match(roleCode, /\?v=33|"v=33"/)
   assert.match(roleCode, /withCommentsVersion/)
 })
 
@@ -227,14 +219,4 @@ test("archive tab label is 赛事战绩", () => {
 test("storage key stays yyjf_admin_comments_v1", () => {
   assert.equal(api.STORE_KEY, "yyjf_admin_comments_v1")
   assert.match(code, /var STORE_KEY = "yyjf_admin_comments_v1"/)
-})
-
-test("live GitHub accepts 7-comment and 15-comment issue URLs", () => {
-  for (const count of [7, 15]) {
-    const { url, length } = assertAllCommentsFit(count)
-    const status = githubHeadStatus(url)
-    assert.ok(status === 302 || status === 200, count + "-comment GitHub status " + status + " len=" + length)
-    assert.notEqual(status, 414)
-    assert.notEqual(status, 400)
-  }
 })

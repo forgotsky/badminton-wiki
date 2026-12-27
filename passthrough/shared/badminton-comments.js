@@ -4,8 +4,8 @@
 
   var STORE_KEY = "yyjf_admin_comments_v1";
   var FOCUS_KEY = "yyjf_admin_comment_focus";
-  var ISSUE_BASE = "https://github.com/forgotsky/badminton-wiki/issues/new";
-  var MAX_ISSUE_URL = 7000;
+  var FEEDBACK_URL = "https://kp.renewshuttle.cn/api/badminton-feedback";
+  var SUBMIT_LABEL = "提交到 GitHub 意见单";
   var MODE = false;
   var DRAFT = null;
   var ACTIVE_ID = "";
@@ -13,8 +13,9 @@
   var FILTER_SCOPE = "page";
   var FILTER_STATUS = "open";
   var BOUND = false;
-  var LAST_ISSUE_URL = "";
+  var SUBMITTING = false;
   var LAST_MARKDOWN = "";
+  var LAST_FEEDBACK = null;
 
   function $(id) { return document.getElementById(id); }
   function qs(sel, root) { return (root || document).querySelector(sel); }
@@ -308,14 +309,23 @@
     return lines.join("\n");
   }
 
+  function commentStamp(c) {
+    var raw = String((c && c.createdAt) || "").trim();
+    if (!raw) return "";
+    return raw.replace("T", " ").replace(/\.\d+Z$/, " UTC").replace(/Z$/, " UTC");
+  }
+
   function buildIssueBody(list) {
     var open = openComments(list || (typeof document !== "undefined" ? readStore() : []));
     var lines = [];
     lines.push("## 页面意见汇总");
     lines.push("共 " + open.length + " 条待修改意见。");
+    lines.push("提交日期：" + todayStamp());
     lines.push("");
     open.forEach(function (c) {
       lines.push(compactPinLine(c));
+      var stamp = commentStamp(c);
+      if (stamp) lines.push("时间：" + stamp);
     });
     lines.push("");
     return lines.join("\n");
@@ -326,49 +336,45 @@
     return "[页面意见] " + n + " 条界面修改建议 (" + todayStamp() + ")";
   }
 
-  function issueUrlForBody(list, body) {
-    var comments = list || [];
-    var title = buildIssueTitle(comments);
-    return ISSUE_BASE +
-      "?title=" + encodeURIComponent(title) +
-      "&labels=" + encodeURIComponent("ui-feedback") +
-      "&assignees=" + encodeURIComponent("forgotsky") +
-      "&body=" + encodeURIComponent(body);
-  }
-
-  function fitIssueBody(list) {
-    var comments = list || [];
-    var open = openComments(comments);
-    var full = buildIssueBody(comments);
-    if (issueUrlForBody(comments, full).length <= MAX_ISSUE_URL) return full;
-    var note = "…其余意见已复制到剪贴板，请直接粘贴补充";
-    var kept = [];
-    for (var i = 0; i < open.length; i++) {
-      var trial = ["## 页面意见汇总", "共 " + open.length + " 条待修改意见。", ""].concat(kept, [compactPinLine(open[i]), "", note]).join("\n");
-      if (issueUrlForBody(comments, trial).length > MAX_ISSUE_URL) break;
-      kept.push(compactPinLine(open[i]));
-    }
-    var body = ["## 页面意见汇总", "共 " + open.length + " 条待修改意见。", ""].concat(kept, ["", note]).join("\n");
-    while (body.length && issueUrlForBody(comments, body).length > MAX_ISSUE_URL) {
-      body = body.slice(0, Math.max(0, body.length - 20));
-    }
-    return body;
-  }
-
-  function buildIssueUrl(list, bodyText) {
+  function buildFeedbackPayload(list) {
     var comments = list || (typeof document !== "undefined" ? readStore() : []);
-    var body = bodyText != null ? bodyText : fitIssueBody(comments);
-    var url = issueUrlForBody(comments, body);
-    if (url.length > MAX_ISSUE_URL && bodyText == null) {
-      url = issueUrlForBody(comments, fitIssueBody(comments));
-    }
-    return url;
+    return {
+      title: buildIssueTitle(comments),
+      body: buildIssueBody(comments)
+    };
   }
 
-  function copyTextNow(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).catch(function () {});
+  function getAdminPasscode() {
+    if (global.BWRole && typeof global.BWRole.getAdminPasscode === "function") {
+      return global.BWRole.getAdminPasscode() || "";
     }
+    try { return sessionStorage.getItem("bw-admin-passcode") || ""; } catch (e) { return ""; }
+  }
+
+  function setAdminPasscode(pass) {
+    if (global.BWRole && typeof global.BWRole.setAdminPasscode === "function") {
+      global.BWRole.setAdminPasscode(pass);
+      return;
+    }
+    try {
+      if (pass) sessionStorage.setItem("bw-admin-passcode", String(pass));
+      else sessionStorage.removeItem("bw-admin-passcode");
+    } catch (e) {}
+  }
+
+  function clearAdminPasscode() {
+    if (global.BWRole && typeof global.BWRole.clearAdminPasscode === "function") {
+      global.BWRole.clearAdminPasscode();
+      return;
+    }
+    try { sessionStorage.removeItem("bw-admin-passcode"); } catch (e) {}
+  }
+
+  function verifyAdminPasscode(pass) {
+    if (global.BWRole && typeof global.BWRole.verifyAdminPasscode === "function") {
+      return global.BWRole.verifyAdminPasscode(pass);
+    }
+    return Promise.resolve(false);
   }
 
   function ensureRoot() {
@@ -400,11 +406,23 @@
           '<button type="button" data-status="resolved">已解决</button>' +
         "</div>" +
         '<div class="bw-cmt-list" id="bwCmtList"></div>' +
+        '<div class="bw-cmt-submit-banner" id="bwCmtSubmitBanner" hidden></div>' +
         '<div class="bw-cmt-drawer-actions">' +
           '<button type="button" class="bw-btn pri" id="bwCmtSubmitGh">提交到 GitHub 意见单</button>' +
           '<button type="button" class="bw-btn" id="bwCmtClearResolved">清空已解决</button>' +
         "</div>" +
-      "</aside>";
+      "</aside>" +
+      '<div class="bw-modal bw-cmt-pass-modal" id="bwCmtPassModal">' +
+        '<div class="box" role="dialog" aria-modal="true" aria-labelledby="bwCmtPassTitle">' +
+          '<button type="button" class="bw-modal-close" id="bwCmtPassClose" aria-label="关闭">✕</button>' +
+          '<h2 id="bwCmtPassTitle">确认管理员口令</h2>' +
+          "<p>提交意见单需要管理员口令。口令只保存在本次浏览器会话中。</p>" +
+          '<input type="password" id="bwCmtPassInput" autocomplete="current-password" placeholder="管理员口令">' +
+          '<p class="err" id="bwCmtPassErr"></p>' +
+          '<div class="row"><button type="button" class="bw-btn" id="bwCmtPassCancel">取消</button>' +
+          '<button type="button" class="bw-btn pri" id="bwCmtPassOk">确认并提交</button></div>' +
+        "</div>" +
+      "</div>";
     document.body.appendChild(root);
     $("bwCmtOverlay").addEventListener("click", onOverlayClick, true);
     $("bwCmtOpenList").onclick = function (e) { e.preventDefault(); openDrawer(); };
@@ -413,6 +431,16 @@
     $("bwCmtMask").onclick = closeDrawer;
     $("bwCmtSubmitGh").onclick = submitGithub;
     $("bwCmtClearResolved").onclick = clearResolved;
+    $("bwCmtPassCancel").onclick = closePassModal;
+    $("bwCmtPassClose").onclick = closePassModal;
+    $("bwCmtPassModal").addEventListener("click", function (e) {
+      if (e.target === $("bwCmtPassModal")) closePassModal();
+    });
+    $("bwCmtPassOk").onclick = confirmPassAndSubmit;
+    $("bwCmtPassInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") confirmPassAndSubmit();
+      if (e.key === "Escape") closePassModal();
+    });
     qs(".bw-cmt-filters", root).addEventListener("click", function (e) {
       var btn = e.target.closest("button");
       if (!btn) return;
@@ -884,38 +912,172 @@
     setTimeout(function () { highlightPin(id); }, 80);
   }
 
-  function submitGithub() {
+  function setSubmitBusy(busy) {
+    var btn = $("bwCmtSubmitGh");
+    SUBMITTING = !!busy;
+    if (!btn) return;
+    btn.disabled = !!busy;
+    btn.textContent = busy ? "提交中…" : SUBMIT_LABEL;
+  }
+
+  function setSubmitBanner(kind, html) {
+    var banner = $("bwCmtSubmitBanner");
+    if (!banner) return;
+    if (!html) {
+      banner.hidden = true;
+      banner.className = "bw-cmt-submit-banner";
+      banner.innerHTML = "";
+      return;
+    }
+    banner.hidden = false;
+    banner.className = "bw-cmt-submit-banner" + (kind ? " " + kind : "");
+    banner.innerHTML = html;
+  }
+
+  function openPassModal() {
+    ensureRoot();
+    var modal = $("bwCmtPassModal");
+    var input = $("bwCmtPassInput");
+    var err = $("bwCmtPassErr");
+    if (err) err.textContent = "";
+    if (input) input.value = "";
+    if (global.BWRole && typeof global.BWRole.openModal === "function") global.BWRole.openModal(modal);
+    else if (modal) modal.classList.add("on");
+    if (input) setTimeout(function () { input.focus(); }, 30);
+  }
+
+  function closePassModal() {
+    var modal = $("bwCmtPassModal");
+    if (global.BWRole && typeof global.BWRole.closeModal === "function") global.BWRole.closeModal(modal);
+    else if (modal) modal.classList.remove("on");
+  }
+
+  function passModalOpen() {
+    var modal = $("bwCmtPassModal");
+    return !!(modal && modal.classList.contains("on"));
+  }
+
+  function confirmPassAndSubmit() {
+    var input = $("bwCmtPassInput");
+    var err = $("bwCmtPassErr");
+    var val = (input && input.value) || "";
+    if (!val) {
+      if (err) err.textContent = "请输入管理员口令";
+      return;
+    }
+    verifyAdminPasscode(val).then(function (ok) {
+      if (!ok) {
+        if (err) err.textContent = "口令不正确";
+        return;
+      }
+      setAdminPasscode(val);
+      closePassModal();
+      postFeedback(val);
+    }).catch(function () {
+      if (err) err.textContent = "当前浏览器无法校验口令";
+    });
+  }
+
+  function markSubmitted(issueNumber, htmlUrl) {
+    var list = readStore();
+    var stamp = new Date().toISOString();
+    list.forEach(function (c) {
+      if (!c || c.status === "resolved") return;
+      c.status = "resolved";
+      c.issueNumber = issueNumber;
+      c.issueUrl = htmlUrl || "";
+      c.submittedAt = stamp;
+    });
+    writeStore(list);
+  }
+
+  function friendlySubmitError(status, data) {
+    if (status === 429) return "提交过于频繁，请稍后再试";
+    if (status === 503) {
+      if (data && data.error === "server_token_not_configured") return "服务器暂未配置 Token，请稍后再试";
+      return "服务器暂时不可用，请稍后再试";
+    }
+    return "提交失败，请检查网络后重试";
+  }
+
+  function postFeedback(passcode) {
     var list = readStore();
     var open = openComments(list);
     if (!open.length) {
-      toast("没有待修改意见");
+      toast("当前没有待提交的意见");
+      setSubmitBusy(false);
       return;
     }
-    var md = buildMarkdown(list);
-    LAST_MARKDOWN = md;
-    var fullIssue = buildIssueBody(list);
-    var fitted = fitIssueBody(list);
-    var url = buildIssueUrl(list, fitted);
-    var truncated = issueUrlForBody(list, fullIssue).length > MAX_ISSUE_URL;
-    LAST_ISSUE_URL = url;
-    global.BWComments.lastIssueUrl = url;
-    global.BWComments.lastMarkdown = md;
-    if (truncated) {
-      copyTextNow(fullIssue);
-      toast("意见单链接过长，完整内容已复制，请粘贴到 Issue 正文");
+    var payload = buildFeedbackPayload(list);
+    LAST_MARKDOWN = payload.body;
+    if (global.BWComments) global.BWComments.lastMarkdown = payload.body;
+    setSubmitBusy(true);
+    setSubmitBanner("", "");
+    fetch(FEEDBACK_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Auth": passcode
+      },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        return { status: res.status, data: data || {} };
+      });
+    }).then(function (result) {
+      var status = result.status;
+      var data = result.data || {};
+      LAST_FEEDBACK = { status: status, data: data, payload: payload };
+      if (global.BWComments) global.BWComments.lastFeedback = LAST_FEEDBACK;
+      if (status === 201 && data.ok && data.number) {
+        var href = String(data.html_url || "");
+        markSubmitted(data.number, href);
+        var link = href
+          ? ' <a href="' + escapeHtml(href) + '" target="_blank" rel="noopener">查看 Issue #' + escapeHtml(String(data.number)) + "</a>"
+          : "";
+        setSubmitBanner("ok", "已自动提交到 GitHub：Issue #" + escapeHtml(String(data.number)) + link);
+        toast("已自动提交到 GitHub：Issue #" + data.number);
+        FILTER_STATUS = "resolved";
+        renderAll();
+        setSubmitBusy(false);
+        return;
+      }
+      if (status === 401) {
+        clearAdminPasscode();
+        setSubmitBanner("err", "管理员口令验证失败，请重新输入");
+        toast("管理员口令验证失败，请重新输入");
+        setSubmitBusy(false);
+        openPassModal();
+        return;
+      }
+      var msg = friendlySubmitError(status, data);
+      setSubmitBanner("err", escapeHtml(msg));
+      toast(msg);
+      setSubmitBusy(false);
+    }).catch(function () {
+      var msg = "提交失败，请检查网络后重试";
+      LAST_FEEDBACK = { status: 0, data: { ok: false, error: "network" }, payload: payload };
+      if (global.BWComments) global.BWComments.lastFeedback = LAST_FEEDBACK;
+      setSubmitBanner("err", msg);
+      toast(msg);
+      setSubmitBusy(false);
+    });
+  }
+
+  function submitGithub() {
+    if (SUBMITTING) return;
+    var list = readStore();
+    var open = openComments(list);
+    if (!open.length) {
+      toast("当前没有待提交的意见");
+      return;
     }
-    var win = null;
-    try {
-      win = window.open(url, "_blank");
-    } catch (e) {
-      win = null;
+    var pass = getAdminPasscode();
+    if (!pass) {
+      openPassModal();
+      return;
     }
-    if (win) {
-      try { win.opener = null; } catch (e2) {}
-    } else {
-      location.href = url;
-    }
-    if (!truncated) toast("已打开 GitHub 意见单");
+    postFeedback(pass);
   }
 
   function clearResolved() {
@@ -935,6 +1097,10 @@
 
   function onKey(ev) {
     if (ev.key === "Escape") {
+      if (passModalOpen()) {
+        closePassModal();
+        return;
+      }
       if ($("bwCmtDrawer") && !$("bwCmtDrawer").hidden) {
         closeDrawer();
         return;
@@ -993,6 +1159,7 @@
     document.body.classList.toggle("bw-cmt-admin", admin);
     if (!admin) {
       exitMode();
+      closePassModal();
       closeDrawer();
       closePop();
       renderPins();
@@ -1022,15 +1189,16 @@
     buildMarkdown: buildMarkdown,
     buildIssueBody: buildIssueBody,
     buildIssueTitle: buildIssueTitle,
-    buildIssueUrl: buildIssueUrl,
-    MAX_ISSUE_URL: MAX_ISSUE_URL,
+    buildFeedbackPayload: buildFeedbackPayload,
+    FEEDBACK_URL: FEEDBACK_URL,
     uniqueSelector: uniqueSelector,
     enterMode: enterMode,
     exitMode: exitMode,
     toggleMode: toggleMode,
     openDrawer: openDrawer,
-    lastIssueUrl: "",
-    lastMarkdown: ""
+    submitGithub: submitGithub,
+    lastMarkdown: "",
+    lastFeedback: null
   };
 
   if (typeof document !== "undefined") {
