@@ -187,7 +187,7 @@
 
   function menuItems() {
     var items = [
-      { id: "archive", label: "历史档案" },
+      { id: "archive", label: "赛事战绩" },
       { id: "modes", label: "玩法" },
       { id: "novice", label: "新手资料" }
     ];
@@ -795,8 +795,8 @@
 
   function withCommentsVersion(url) {
     var raw = String(url || "");
-    if (/[?&]v=31(?:&|$)/.test(raw)) return raw;
-    return raw + (raw.indexOf("?") >= 0 ? "&" : "?") + "v=31";
+    if (/[?&]v=32(?:&|$)/.test(raw)) return raw;
+    return raw + (raw.indexOf("?") >= 0 ? "&" : "?") + "v=32";
   }
 
   function commentsSrc() {
@@ -807,7 +807,7 @@
       try {
         var abs = new URL(src, location.href);
         abs.pathname = abs.pathname.replace(/badminton-role\.js$/i, "badminton-comments.js");
-        abs.search = "v=31";
+        abs.search = "v=32";
         abs.hash = "";
         return abs.href;
       } catch (e) {

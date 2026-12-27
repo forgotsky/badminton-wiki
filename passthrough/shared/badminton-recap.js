@@ -30,14 +30,14 @@
   }
 
   function fourthMedalKicker() {
-    return fourthMedalSvg(20) + " 殿军";
+    return "🏅 殿军";
   }
 
   function rankBadge(rank) {
     if (rank === 1) return '<span class="bw-rank bw-rank-1" title="第1名">🥇</span>';
     if (rank === 2) return '<span class="bw-rank bw-rank-2" title="第2名">🥈</span>';
     if (rank === 3) return '<span class="bw-rank bw-rank-3" title="第3名">🥉</span>';
-    if (rank === 4) return '<span class="bw-rank bw-rank-4" title="第4名 殿军">' + fourthMedalSvg(22) + "</span>";
+    if (rank === 4) return '<span class="bw-rank bw-rank-4" title="第4名">🏅</span>';
     return '<span class="bw-rank">' + rank + "</span>";
   }
 

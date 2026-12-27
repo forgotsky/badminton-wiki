@@ -300,9 +300,9 @@ async function runViewport(browser, origin, viewport) {
       "全局导航与角色切换",
       "球友底部 3 栏",
       "读取 .bw-tabbar 标签",
-      "历史档案、玩法、新手资料",
+      "赛事战绩、玩法、新手资料",
       tabs.join(" / "),
-      tabs.length === 3 && tabs[0].includes("历史档案") && tabs[1].includes("玩法") && tabs[2].includes("新手资料"),
+      tabs.length === 3 && tabs[0].includes("赛事战绩") && tabs[1].includes("玩法") && tabs[2].includes("新手资料"),
     )
 
     for (const tab of ["archive", "modes", "novice"]) {
@@ -331,9 +331,9 @@ async function runViewport(browser, origin, viewport) {
       "全局导航与角色切换",
       "管理员底部 4 栏",
       "读取管理员 TabBar",
-      "历史档案、玩法、新手资料、管理员",
+      "赛事战绩、玩法、新手资料、管理员",
       tabsAdmin.join(" / "),
-      tabsAdmin.length === 4 && tabsAdmin[3].includes("管理员"),
+      tabsAdmin.length === 4 && tabsAdmin[0].includes("赛事战绩") && tabsAdmin[3].includes("管理员"),
     )
 
     await page.click("#bwRoleBtn")
@@ -348,6 +348,8 @@ async function runViewport(browser, origin, viewport) {
   // ---------- 2. Archive + player cards ----------
   await withPage(browser, viewport, async (page, errors) => {
     await goto(page, origin, "/hub/#tab=archive")
+    const archiveKicker = await text(page, "#part-archive .bw-kicker")
+    assertCase("赛事战绩与选手能力卡片", "赛事战绩标签与旧 hash", "打开 #tab=archive 读取标题", "显示赛事战绩且旧 hash 仍可用", archiveKicker, archiveKicker.includes("赛事战绩"))
     await bindZhao(page)
     const card = await text(page, "[data-bw-who]")
     const cardOk =
@@ -357,7 +359,7 @@ async function runViewport(browser, origin, viewport) {
       (card.includes("-6.01") || card.includes("-6.0")) &&
       (card.includes("-2.15") || card.includes("-2.2") || card.includes("-2.1"))
     assertCase(
-      "历史档案与选手能力卡片",
+      "赛事战绩与选手能力卡片",
       "黑金战绩卡赵留阳",
       "绑定赵留阳后读取黑金卡",
       "#62 / 81，r = -6.01，Δr = -2.15",
@@ -370,17 +372,17 @@ async function runViewport(browser, origin, viewport) {
     await search.type("Linda")
     await sleep(250)
     const suggest = await text(page, "#bwHubSearchList")
-    assertCase("历史档案与选手能力卡片", "总览搜索切换选手", "搜索 Linda", "建议列表出现 Linda", suggest, /Linda/.test(suggest))
+    assertCase("赛事战绩与选手能力卡片", "总览搜索切换选手", "搜索 Linda", "建议列表出现 Linda", suggest, /Linda/.test(suggest))
 
     await goto(page, origin, "/player-cards/")
     await page.waitForSelector("#lt tbody tr", { timeout: 10000 })
     const rows = await page.$$eval("#lt tbody tr", (trs) => trs.length)
-    assertCase("历史档案与选手能力卡片", "实力排行 81 人", "打开 /player-cards/ 统计排名表行数", "81 人", String(rows), rows === 81)
+    assertCase("赛事战绩与选手能力卡片", "实力排行 81 人", "打开 /player-cards/ 统计排名表行数", "81 人", String(rows), rows === 81)
 
     await page.type("#lq", "赵留阳")
     await sleep(200)
     const filtered = await page.$$eval("#lt tbody tr", (trs) => trs.map((tr) => tr.innerText).join(" | "))
-    assertCase("历史档案与选手能力卡片", "排名搜索过滤", "在排名表搜索赵留阳", "仅剩赵留阳相关行", filtered, /赵留阳/.test(filtered) && filtered.split("|").length <= 3)
+    assertCase("赛事战绩与选手能力卡片", "排名搜索过滤", "在排名表搜索赵留阳", "仅剩赵留阳相关行", filtered, /赵留阳/.test(filtered) && filtered.split("|").length <= 3)
 
     await page.$eval("#lq", (el) => {
       el.value = ""
@@ -389,54 +391,86 @@ async function runViewport(browser, origin, viewport) {
     const badges = await page.$$eval("#rank .badge", (els) => els.map((e) => e.textContent))
     const hasHi = badges.some((b) => b.includes("高手场"))
     const hasLo = badges.some((b) => b.includes("新手场"))
-    assertCase("历史档案与选手能力卡片", "高手场/新手场标签", "检查排名与卡片徽章", "同时出现高手场与新手场", `高手场=${hasHi} 新手场=${hasLo}`, hasHi && hasLo)
+    assertCase("赛事战绩与选手能力卡片", "高手场/新手场标签", "检查排名与卡片徽章", "同时出现高手场与新手场", `高手场=${hasHi} 新手场=${hasLo}`, hasHi && hasLo)
+
+    const rankBadges = await page.$$eval("#lt tbody tr", (trs) =>
+      trs.slice(0, 4).map((tr) => {
+        const badge = tr.querySelector(".bw-rank")
+        const r = badge ? badge.getBoundingClientRect() : null
+        return {
+          rank: (tr.querySelector("td") || {}).textContent || "",
+          cls: badge ? badge.className : "",
+          w: r ? Math.round(r.width) : 0,
+          h: r ? Math.round(r.height) : 0,
+          weight: badge ? getComputedStyle(badge).fontWeight : "",
+        }
+      }),
+    )
+    const rank4Ok =
+      rankBadges.length === 4 &&
+      rankBadges.every((b, i) => b.cls.includes("bw-rank-" + (i + 1)) && b.w >= 26 && b.h >= 26 && Number(b.weight) >= 700) &&
+      Math.abs(rankBadges[3].w - rankBadges[0].w) <= 4 &&
+      Math.abs(rankBadges[3].h - rankBadges[0].h) <= 4
+    assertCase(
+      "赛事战绩与选手能力卡片",
+      "实力榜前四名徽章一致",
+      "读取全员实力榜第 1–4 名徽章尺寸与样式",
+      "第 4 名徽章与 1–3 名同样的圆形徽章、字重和尺寸",
+      JSON.stringify(rankBadges),
+      rank4Ok,
+    )
 
     await page.click('.pc-tabs button[data-p="recap"]')
     await sleep(300)
     const recapTitle = await text(page, "#event-2026-12-19 h2")
-    assertCase("历史档案与选手能力卡片", "默认 12/19 赛事回顾", "打开赛事回顾分页", "显示 2026-12-19 组内对抗赛", recapTitle, /2026-12-19/.test(recapTitle))
+    assertCase("赛事战绩与选手能力卡片", "默认 12/19 赛事回顾", "打开赛事回顾分页", "显示 2026-12-19 组内对抗赛", recapTitle, /2026-12-19/.test(recapTitle))
 
     await page.click('#recapSwitch button[data-d="2026-12-12"]')
     await sleep(250)
     const recap12 = await text(page, "#event-2026-12-12 h2")
-    assertCase("历史档案与选手能力卡片", "切换 12/12 回顾", "点击 2026-12-12", "显示无与伦比回顾", recap12, /2026-12-12/.test(recap12))
+    assertCase("赛事战绩与选手能力卡片", "切换 12/12 回顾", "点击 2026-12-12", "显示无与伦比回顾", recap12, /2026-12-12/.test(recap12))
 
     await page.click('#recapSwitch button[data-d="2026-12-19"]')
     await sleep(250)
     await page.type("#recapSearch", "赵留阳")
     await sleep(300)
     const hits = await page.$$eval("tr.bw-hit, .bw-hit", (els) => els.length)
-    assertCase("历史档案与选手能力卡片", "赛事回顾内联搜索", "搜索赵留阳", "出现高亮相关场次", "hits=" + hits, hits > 0)
+    assertCase("赛事战绩与选手能力卡片", "赛事回顾内联搜索", "搜索赵留阳", "出现高亮相关场次", "hits=" + hits, hits > 0)
 
     const medalsA = await page.$$eval("#standA .bw-rank-1, #standA .bw-rank-2, #standA .bw-rank-3, #standA .bw-rank-4", (els) => els.length)
-    assertCase("历史档案与选手能力卡片", "A 组排名奖牌", "查看 A 组积分榜前 4 名徽章", "至少 4 枚奖牌/丝带", "count=" + medalsA, medalsA >= 4)
+    assertCase("赛事战绩与选手能力卡片", "A 组排名奖牌", "查看 A 组积分榜前 4 名徽章", "至少 4 枚奖牌/丝带", "count=" + medalsA, medalsA >= 4)
 
     if (viewport.width <= 768) {
       await page.click('#groupToggle button[data-g="B"]')
       await sleep(200)
     }
     const medalsB = await page.$$eval("#standB .bw-rank-1, #standB .bw-rank-2, #standB .bw-rank-3, #standB .bw-rank-4", (els) => els.length)
-    assertCase("历史档案与选手能力卡片", "B 组排名奖牌", "查看 B 组积分榜前 4 名徽章", "至少 4 枚奖牌/丝带", "count=" + medalsB, medalsB >= 4)
+    assertCase("赛事战绩与选手能力卡片", "B 组排名奖牌", "查看 B 组积分榜前 4 名徽章", "至少 4 枚奖牌/丝带", "count=" + medalsB, medalsB >= 4)
 
     const ko = await page.evaluate(() => document.body.innerText)
     const koOk = /八进四/.test(ko) && /半决赛/.test(ko) && /最终结果/.test(ko)
-    assertCase("历史档案与选手能力卡片", "淘汰赛时间线", "检查四阶段文案", "含八进四、半决赛、最终结果", koOk ? "四阶段齐全" : "缺少阶段", koOk)
+    assertCase("赛事战绩与选手能力卡片", "淘汰赛时间线", "检查四阶段文案", "含八进四、半决赛、最终结果", koOk ? "四阶段齐全" : "缺少阶段", koOk)
 
-    const medalCards = await page.$$eval(".bw-medal", (els) => els.map((e) => e.innerText))
-    const fourth = await page.$(".bw-medal.teal .bw-medal-4, .bw-medal-4")
+    const medalCards = await page.$$eval(".bw-medal", (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim()))
+    const fourth = medalCards.find((t) => t.includes("殿军")) || ""
     assertCase(
-      "历史档案与选手能力卡片",
+      "赛事战绩与选手能力卡片",
       "冠亚季殿 4 枚奖牌卡",
-      "检查 .bw-medal 与第 4 名丝带奖牌",
-      "4 张奖牌卡且含殿军丝带",
-      medalCards.join(" || ") + " fourth=" + !!fourth,
-      medalCards.length >= 4 && !!fourth && medalCards.some((t) => t.includes("殿军") || t.includes("冠军")),
+      "检查 .bw-medal 与第 4 名奖牌卡",
+      "4 张奖牌卡，殿军卡使用与冠亚季一致的奖牌样式",
+      medalCards.join(" || "),
+      medalCards.length >= 4 &&
+        medalCards.some((t) => t.includes("冠军")) &&
+        medalCards.some((t) => t.includes("亚军")) &&
+        medalCards.some((t) => t.includes("季军")) &&
+        /🏅/.test(fourth) &&
+        /殿军/.test(fourth),
     )
 
     const cta = await boxes(page, ".bw-gallery-cta .bw-btn, .bw-gallery-cta a")
     const overlapCta = anyOverlap(cta)
     assertCase(
-      "历史档案与选手能力卡片",
+      "赛事战绩与选手能力卡片",
       "进入相册 Pro 按钮无重叠",
       "测量相册入口按钮包围盒",
       "按钮互不重叠且可见",
@@ -445,10 +479,10 @@ async function runViewport(browser, origin, viewport) {
     )
 
     const galleryText = await text(page, "#match-gallery")
-    assertCase("历史档案与选手能力卡片", "赛事相册集只读展示", "读取赛事精彩相册集", "出现赛前大合影/领奖合影占位或照片", galleryText.slice(0, 80), /赛前大合影/.test(galleryText) && /相册/.test(galleryText))
+    assertCase("赛事战绩与选手能力卡片", "赛事相册集只读展示", "读取赛事精彩相册集", "出现赛前大合影/领奖合影占位或照片", galleryText.slice(0, 80), /赛前大合影/.test(galleryText) && /相册/.test(galleryText))
 
     const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
-    assertCase("历史档案与选手能力卡片", "能力卡片页无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
+    assertCase("赛事战绩与选手能力卡片", "能力卡片页无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
   })
 
   // album upload sync as admin
@@ -464,7 +498,7 @@ async function runViewport(browser, origin, viewport) {
     await sleep(400)
     const synced = await page.$eval("#match-gallery", (el) => !!el.querySelector("img"))
     assertCase(
-      "历史档案与选手能力卡片",
+      "赛事战绩与选手能力卡片",
       "管理员上传相册并同步回顾",
       "管理员上传赛前合影后打开赛事回顾",
       "回顾页相册出现已上传图片",
@@ -684,8 +718,21 @@ async function runViewport(browser, origin, viewport) {
       /第三步/.test(novice) &&
       /高手场/.test(novice) &&
       /新手场/.test(novice) &&
-      /羽翼渐丰羽毛球俱乐部/.test(novice)
-    assertCase("新手资料", "三步指南内容完整", "打开 #tab=novice 读取正文", "含三步、场地规则与俱乐部信息", novice.replace(/\s+/g, " ").slice(0, 160), complete)
+      /下载新手百科 PDF/.test(novice)
+    const noviceGone = await page.evaluate(() => ({
+      club: !!document.getElementById("bwNoviceClub"),
+      pack: !!document.querySelector("#novice .bw-pack"),
+      packText: /外部资料包|网盘链接位已预留/.test(document.getElementById("novice").innerText || ""),
+    }))
+    assertCase("新手资料", "三步指南内容完整", "打开 #tab=novice 读取正文", "含三步、场地规则与下载新手百科 PDF", novice.replace(/\s+/g, " ").slice(0, 160), complete)
+    assertCase(
+      "新手资料",
+      "去掉俱乐部卡与外部资料包",
+      "检查 #bwNoviceClub 与 .bw-pack",
+      "两块内容都不出现",
+      JSON.stringify(noviceGone),
+      !noviceGone.club && !noviceGone.pack && !noviceGone.packText,
+    )
 
     const extraWiki = await page.$$eval("#novice a", (as) =>
       as.map((a) => a.getAttribute("href") || "").filter((h) => /百科|读书笔记|#novice/.test(h) && !/羽毛球技术体系|七维评估|训练课/.test(h)),
@@ -703,7 +750,7 @@ async function runViewport(browser, origin, viewport) {
       href + " / " + download + " / " + btnLabel,
       /yyjf-novice-guide\.pdf/.test(href) &&
         download.includes("羽毛球入门百科3件套.pdf") &&
-        /羽毛球入门百科3件套/.test(btnLabel),
+        btnLabel === "下载新手百科 PDF",
     )
 
     const noviceButtons = await page.$$eval("#novice button, #novice a.bw-btn, #novice .bw-novice-actions a, #novice .bw-novice-actions button", (els) =>
@@ -871,6 +918,25 @@ async function runViewport(browser, origin, viewport) {
 
     await page.click('.bw-admin-card[data-tool="gender"]')
     await sleep(400)
+    const genderBtns = await page.$$eval("#adminHub [data-tool='gender'] .bw-btn", (els) => els.map((el) => (el.textContent || "").trim()))
+    const genderFit = await page.$$eval("#adminHub [data-tool='gender'] .bw-btn", (els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect()
+        return { text: (el.textContent || "").trim(), left: r.left, right: r.right, width: r.width }
+      }),
+    )
+    assertCase(
+      "管理员工作台",
+      "性别补录按钮短文案",
+      "读取保存/导出/复制按钮",
+      "保存补录、导出名单、复制清单，且不含 csv 文件名",
+      genderBtns.join(" | "),
+      genderBtns.includes("保存补录") &&
+        genderBtns.includes("导出名单") &&
+        genderBtns.includes("复制清单") &&
+        genderBtns.every((t) => !/\.csv|players/i.test(t)) &&
+        genderFit.every((b) => b.left >= 0 && b.right <= viewport.width + 1),
+    )
     const genderLead = await text(page, "#bwGenderLead")
     const firstSelect = await page.$("#bwGenderList select")
     if (firstSelect) {
@@ -892,6 +958,23 @@ async function runViewport(browser, origin, viewport) {
     await page.click('.bw-admin-card[data-tool="data"]')
     await sleep(200)
     const items = await page.$$eval("#bwDataList .bw-data-item", (els) => els.length)
+    const dataBtns = await page.$$eval("#bwDataList .bw-btn, #bwDataList a.bw-btn", (els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect()
+        return { text: (el.textContent || "").trim(), left: r.left, right: r.right }
+      }),
+    )
+    assertCase(
+      "管理员工作台",
+      "原始数据按钮不含文件名",
+      "读取原始数据预览与下载按钮文案",
+      "按钮为在线预览/下载等短文案，不含 csv/json/py 文件名",
+      dataBtns.map((b) => b.text).join(" | "),
+      dataBtns.length >= 12 &&
+        dataBtns.every((b) => /^(在线预览|下载)( JSON|脚本)?$/.test(b.text)) &&
+        dataBtns.every((b) => !/\.(csv|json|py)/i.test(b.text)) &&
+        dataBtns.every((b) => b.left >= 0 && b.right <= viewport.width + 1),
+    )
     for (let n = 1; n <= 6; n++) {
       const btn = await page.$(`#bwDataList .bw-data-item:nth-child(${n}) [data-preview]`)
       if (btn) {
@@ -935,7 +1018,8 @@ async function runViewport(browser, origin, viewport) {
         /评论模式按钮锁定与入口修复/.test(progress) &&
         /评论弹层手机输入与文案收口/.test(progress) &&
         /评论导出复制与 GitHub 链接修复/.test(progress) &&
-        /GitHub 意见单容量与精简格式/.test(progress),
+        /GitHub 意见单容量与精简格式/.test(progress) &&
+        /Issue #33 界面收口与评论抽屉精简/.test(progress),
     )
 
     const cons = errors.filter((e) => !/favicon|plausible/i.test(e))
@@ -1161,94 +1245,64 @@ async function runViewport(browser, origin, viewport) {
       await sleep(80)
     }
     if (!(await visible(page, "#bwCmtDrawer"))) await page.click("#bwCmtOpenList")
-    await page.waitForSelector("#bwCmtCopy", { timeout: 8000 })
+    await page.waitForSelector("#bwCmtSubmitGh", { timeout: 8000 })
     const md = await page.evaluate(() => window.BWComments.buildMarkdown(window.BWComments.readStore()))
     const issueUrl = await page.evaluate(() => window.BWComments.buildIssueUrl(window.BWComments.readStore()))
-    await page.click("#bwCmtCopy")
-    await sleep(200)
-    const toastCopy = await text(page, "#bwToast")
-    assertCase(
-      "管理员图钉评论",
-      "一键复制给贲",
-      "生成结构化 Markdown 并复制",
-      "Markdown 含意见、selector，toast 提示已复制",
-      `${toastCopy} | ${md.slice(0, 80)}`,
-      /导出按钮再醒目一点/.test(md) &&
-        /#bwExportNovicePdf/.test(md) &&
-        /已复制 1 条意见，直接粘贴发给 贲 即可/.test(toastCopy),
-    )
-    const exportReady = await page.evaluate(() => {
-      const box = document.getElementById("bwCmtExportBox")
-      const ta = document.getElementById("bwCmtExportText")
-      const status = document.getElementById("bwCmtExportStatus")
+    const drawerActions = await page.evaluate(() => {
+      const drawer = document.getElementById("bwCmtDrawer")
+      const buttons = Array.from(drawer.querySelectorAll(".bw-cmt-drawer-actions .bw-btn")).map((el) => ({
+        id: el.id || "",
+        text: (el.textContent || "").trim(),
+      }))
       return {
-        open: !!(box && !box.hidden),
-        readonly: ta ? ta.hasAttribute("readonly") : true,
-        inputmode: ta ? ta.getAttribute("inputmode") : "",
-        status: status ? status.textContent : "",
-        copyAll: (document.getElementById("bwCmtExportSelect") || {}).textContent || "",
-        download: (document.getElementById("bwCmtExportDownload") || {}).textContent || "",
-        hide: (document.getElementById("bwCmtExportHide") || {}).textContent || "",
+        buttons,
+        copy: !!document.getElementById("bwCmtCopy"),
+        exportBox: !!document.getElementById("bwCmtExportBox"),
+        exportText: !!document.getElementById("bwCmtExportText"),
+        share: !!document.getElementById("bwCmtExportShare"),
+        download: !!document.getElementById("bwCmtExportDownload"),
+        hide: !!document.getElementById("bwCmtExportHide"),
+        ghLink: !!document.getElementById("bwCmtGhDirectLink"),
+        text: drawer ? drawer.innerText : "",
       }
     })
     assertCase(
       "管理员图钉评论",
-      "复制后导出框可同步拷贝",
-      "一键复制给贲后检查导出框",
-      "文本框可见、无 readonly、inputmode=none、按钮文案正确",
-      JSON.stringify(exportReady),
-      exportReady.open &&
-        !exportReady.readonly &&
-        exportReady.inputmode === "none" &&
-        exportReady.copyAll === "复制全部" &&
-        exportReady.download === "下载文本" &&
-        exportReady.hide === "收起" &&
-        /已复制|未能自动复制|拷贝/.test(exportReady.status + toastCopy),
+      "评论抽屉只保留提交与清空",
+      "打开意见抽屉检查操作按钮",
+      "仅有提交到 GitHub 意见单与清空已解决，无复制/分享/下载/导出框",
+      JSON.stringify(drawerActions.buttons) + " extra=" + JSON.stringify({
+        copy: drawerActions.copy,
+        exportBox: drawerActions.exportBox,
+        download: drawerActions.download,
+      }),
+      drawerActions.buttons.length === 2 &&
+        drawerActions.buttons[0].id === "bwCmtSubmitGh" &&
+        drawerActions.buttons[0].text === "提交到 GitHub 意见单" &&
+        drawerActions.buttons[1].id === "bwCmtClearResolved" &&
+        drawerActions.buttons[1].text === "清空已解决" &&
+        !drawerActions.copy &&
+        !drawerActions.exportBox &&
+        !drawerActions.exportText &&
+        !drawerActions.share &&
+        !drawerActions.download &&
+        !drawerActions.hide &&
+        !drawerActions.ghLink &&
+        !/一键复制给|复制全部|分享给|下载文本|直接打开 GitHub/.test(drawerActions.text) &&
+        /导出按钮再醒目一点/.test(md) &&
+        /#bwExportNovicePdf/.test(md),
     )
     fs.mkdirSync("/opt/cursor/artifacts", { recursive: true })
     await page.screenshot({
-      path: "/opt/cursor/artifacts/comment-" + (viewport.width === 390 ? "mobile" : "desktop") + "-export.png",
+      path: "/opt/cursor/artifacts/comment-" + (viewport.width === 390 ? "mobile" : "desktop") + "-drawer.png",
       fullPage: false,
     })
-    await page.click("#bwCmtExportSelect")
-    await sleep(80)
-    const copyAllState = await page.evaluate(() => {
-      const ta = document.getElementById("bwCmtExportText")
-      return {
-        selected: ta ? ta.selectionEnd - ta.selectionStart : 0,
-        len: ta ? ta.value.length : 0,
-        status: (document.getElementById("bwCmtExportStatus") || {}).textContent || "",
-      }
-    })
-    const downloadInfo = await page.evaluate(() => {
-      const clicks = []
-      const orig = HTMLAnchorElement.prototype.click
-      HTMLAnchorElement.prototype.click = function () {
-        clicks.push({ download: this.download || "", href: this.href || "" })
-      }
-      document.getElementById("bwCmtExportDownload").click()
-      HTMLAnchorElement.prototype.click = orig
-      return clicks[0] || null
-    })
-    assertCase(
-      "管理员图钉评论",
-      "复制全部与下载文本",
-      "点击复制全部后再点下载文本",
-      "全文被选中，下载文件名为 yyjf-comments-YYYYMMDD.txt",
-      JSON.stringify({ copyAllState, downloadInfo }),
-      copyAllState.selected === copyAllState.len &&
-        copyAllState.len > 0 &&
-        !!(downloadInfo && /^yyjf-comments-\d{8}\.txt$/.test(downloadInfo.download || "")),
-    )
 
     await page.click("#bwCmtSubmitGh")
     await sleep(200)
     const opened = await page.evaluate(() => (window.__bwOpened && window.__bwOpened[0]) || window.BWComments.lastIssueUrl || "")
     const openArgs = await page.evaluate(() => (window.__bwOpenArgs && window.__bwOpenArgs[0]) || {})
-    const ghLink = await page.evaluate(() => {
-      const a = document.getElementById("bwCmtGhDirectLink")
-      return a ? { href: a.getAttribute("href") || "", target: a.getAttribute("target") || "", rel: a.getAttribute("rel") || "", text: a.textContent || "" } : null
-    })
+    const lastIssueUrl = await page.evaluate(() => window.BWComments.lastIssueUrl || "")
     let issueOk = false
     try {
       const parsed = new URL(opened || issueUrl)
@@ -1274,17 +1328,13 @@ async function runViewport(browser, origin, viewport) {
     assertCase(
       "管理员图钉评论",
       "GitHub 打开不用 noopener 双跳",
-      "拦截 window.open 参数并读取原生意见单链接",
-      "window.open(url, _blank) 且无 noopener，直接链接 href 可用",
-      JSON.stringify({ openArgs, ghLink }),
+      "拦截 window.open 参数并读取 lastIssueUrl",
+      "window.open(url, _blank) 且无 noopener，预填链接可用",
+      JSON.stringify({ openArgs, lastIssueUrl: lastIssueUrl.slice(0, 80), len: lastIssueUrl.length }),
       openArgs.target === "_blank" &&
         !/noopener/.test(String(openArgs.features || "")) &&
-        ghLink &&
-        /直接打开 GitHub 意见单/.test(ghLink.text) &&
-        ghLink.target === "_blank" &&
-        /noopener/.test(ghLink.rel) &&
-        (ghLink.href || "").length <= 7000 &&
-        /issues\/new\?/.test(ghLink.href || ""),
+        lastIssueUrl.length <= 7000 &&
+        /issues\/new\?/.test(lastIssueUrl),
     )
 
     if (await visible(page, "#bwCmtDrawer")) {
@@ -1337,9 +1387,9 @@ async function runViewport(browser, origin, viewport) {
         "管理员图钉评论",
         `全站注入 ${pathName}`,
         `管理员打开 ${pathName}`,
-        "评论脚本与入口可用，且带 ?v=31",
+        "评论脚本与入口可用，且带 ?v=32",
         JSON.stringify(ready),
-        ready.toggle && ready.api && /badminton-comments\.js\?v=31/.test(ready.src) && ready.max === 7000,
+        ready.toggle && ready.api && /badminton-comments\.js\?v=32/.test(ready.src) && ready.max === 7000,
       )
     }
 
@@ -1439,7 +1489,9 @@ async function runViewport(browser, origin, viewport) {
           open: drawer && !drawer.hidden,
           text: drawer ? drawer.innerText : "",
           gh: !!document.getElementById("bwCmtSubmitGh"),
+          clear: !!document.getElementById("bwCmtClearResolved"),
           copy: !!document.getElementById("bwCmtCopy"),
+          exportBox: !!document.getElementById("bwCmtExportBox"),
           saved: JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]").some((c) => /手机键盘弹出时不要闪烁/.test(c.note || "")),
         }
       })
@@ -1449,7 +1501,7 @@ async function runViewport(browser, origin, viewport) {
         "点击保存并提交",
         "评论已保存且抽屉显示笔记与提交按钮",
         drawerState.text.replace(/\s+/g, " ").slice(0, 140),
-        drawerState.open && drawerState.saved && drawerState.gh && drawerState.copy && /手机键盘弹出时不要闪烁/.test(drawerState.text) && !/nth-of-type/.test(drawerState.text),
+        drawerState.open && drawerState.saved && drawerState.gh && drawerState.clear && !drawerState.copy && !drawerState.exportBox && /手机键盘弹出时不要闪烁/.test(drawerState.text) && !/nth-of-type/.test(drawerState.text),
       )
       const drawerFit = await page.evaluate(() => {
         const sels = ["#bwCmtDrawer", "#bwCmtDrawerClose", ".bw-cmt-item", "#bwCmtSubmitGh"]
@@ -1503,119 +1555,43 @@ async function runViewport(browser, origin, viewport) {
       await page.click("#bwCmtToggle")
       await sleep(80)
       await page.click("#bwCmtOpenList")
-      await page.waitForSelector("#bwCmtCopy", { timeout: 8000 })
-      await page.evaluate(() => {
-        window.__bwCopyCalls = []
-        const orig = document.execCommand.bind(document)
-        document.execCommand = function (cmd) {
-          window.__bwCopyCalls.push({ cmd: String(cmd || ""), t: Date.now() })
-          try { return orig(cmd) } catch { return false }
-        }
-      })
-      await page.click("#bwCmtCopy")
-      await sleep(200)
-      const exportState = await page.evaluate(() => {
-        const box = document.getElementById("bwCmtExportBox")
-        const ta = document.getElementById("bwCmtExportText")
-        const status = document.getElementById("bwCmtExportStatus")
-        const r = box ? box.getBoundingClientRect() : null
-        const buttons = ["#bwCmtExportSelect", "#bwCmtExportShare", "#bwCmtExportDownload", "#bwCmtGhDirectLink", "#bwCmtExportHide"].map((sel) => {
-          const el = document.querySelector(sel)
-          if (!el) return { sel, missing: true }
-          const s = getComputedStyle(el)
-          const b = el.getBoundingClientRect()
-          return {
-            sel,
-            text: (el.textContent || "").trim(),
-            hidden: el.hidden || s.display === "none",
-            left: b.left,
-            right: b.right,
-            width: b.width,
-          }
+      await page.waitForSelector("#bwCmtSubmitGh", { timeout: 8000 })
+      const mobileDrawer = await page.evaluate(() => {
+        const drawer = document.getElementById("bwCmtDrawer")
+        const buttons = Array.from((drawer || document).querySelectorAll(".bw-cmt-drawer-actions .bw-btn")).map((el) => {
+          const r = el.getBoundingClientRect()
+          return { id: el.id || "", text: (el.textContent || "").trim(), left: r.left, right: r.right }
         })
         return {
-          hidden: !box || box.hidden,
-          text: ta ? ta.value : "",
-          readonly: ta ? ta.hasAttribute("readonly") : true,
-          inputmode: ta ? ta.getAttribute("inputmode") : "",
-          status: status ? status.textContent : "",
-          toast: (document.getElementById("bwToast") || {}).textContent || "",
-          copyCalls: window.__bwCopyCalls || [],
-          shareType: typeof navigator.share,
-          right: r ? r.right : 999,
-          left: r ? r.left : -1,
           buttons,
+          copy: !!document.getElementById("bwCmtCopy"),
+          exportBox: !!document.getElementById("bwCmtExportBox"),
+          exportText: !!document.getElementById("bwCmtExportText"),
+          download: !!document.getElementById("bwCmtExportDownload"),
+          share: !!document.getElementById("bwCmtExportShare"),
+          hide: !!document.getElementById("bwCmtExportHide"),
+          ghLink: !!document.getElementById("bwCmtGhDirectLink"),
+          text: drawer ? drawer.innerText : "",
         }
-      })
-      await page.click("#bwCmtExportSelect")
-      await sleep(80)
-      const selected = await page.evaluate(() => {
-        const ta = document.getElementById("bwCmtExportText")
-        return {
-          selected: ta ? ta.selectionEnd - ta.selectionStart : 0,
-          status: (document.getElementById("bwCmtExportStatus") || {}).textContent || "",
-          copyCalls: window.__bwCopyCalls || [],
-        }
-      })
-      const visibleButtons = exportState.buttons.filter((b) => !b.missing && !b.hidden)
-      const buttonsFit = visibleButtons.every((b) => b.left >= 0 && b.right <= 390)
-      const labelsOk =
-        exportState.buttons.some((b) => b.sel === "#bwCmtExportSelect" && b.text === "复制全部") &&
-        exportState.buttons.some((b) => b.sel === "#bwCmtExportShare" && b.text === "分享给 贲") &&
-        exportState.buttons.some((b) => b.sel === "#bwCmtExportDownload" && b.text === "下载文本") &&
-        exportState.buttons.some((b) => b.sel === "#bwCmtGhDirectLink" && /直接打开 GitHub 意见单/.test(b.text)) &&
-        exportState.buttons.some((b) => b.sel === "#bwCmtExportHide" && b.text === "收起")
-      const shareBtn = exportState.buttons.find((b) => b.sel === "#bwCmtExportShare")
-      const shareVisibleOk = exportState.shareType === "function" ? shareBtn && !shareBtn.hidden : shareBtn && shareBtn.hidden
-      assertCase(
-        "管理员图钉评论",
-        "复制后展开导出文本框",
-        "点击一键复制给贲并复制全部",
-        "导出框可见、同步复制、按钮不超出 390",
-        JSON.stringify({
-          hidden: exportState.hidden,
-          right: exportState.right,
-          selected: selected.selected,
-          len: exportState.text.length,
-          readonly: exportState.readonly,
-          inputmode: exportState.inputmode,
-          copyCalls: exportState.copyCalls,
-          status: exportState.status,
-        }),
-        !exportState.hidden &&
-          exportState.left >= 0 &&
-          exportState.right <= 390 &&
-          /旧评论仍要能导出/.test(exportState.text) &&
-          /#bwWhoHub/.test(exportState.text) &&
-          !exportState.readonly &&
-          exportState.inputmode === "none" &&
-          selected.selected === exportState.text.length &&
-          selected.selected > 0 &&
-          exportState.copyCalls.some((c) => c.cmd === "copy") &&
-          labelsOk &&
-          shareVisibleOk &&
-          buttonsFit &&
-          /已复制|未能自动复制|拷贝/.test(exportState.status + exportState.toast + selected.status),
-      )
-
-      const downloadName = await page.evaluate(async () => {
-        const clicks = []
-        const orig = HTMLAnchorElement.prototype.click
-        HTMLAnchorElement.prototype.click = function () {
-          clicks.push({ download: this.download || "", href: this.href || "" })
-          return orig.call(this)
-        }
-        document.getElementById("bwCmtExportDownload").click()
-        HTMLAnchorElement.prototype.click = orig
-        return clicks[0] || null
       })
       assertCase(
         "管理员图钉评论",
-        "下载文本生成日期文件名",
-        "点击下载文本",
-        "文件名为 yyjf-comments-YYYYMMDD.txt",
-        JSON.stringify(downloadName),
-        !!(downloadName && /^yyjf-comments-\d{8}\.txt$/.test(downloadName.download || "")),
+        "手机抽屉无复制分享下载",
+        "打开旧评论抽屉检查操作区",
+        "仅提交到 GitHub 意见单与清空已解决，按钮不超出 390",
+        JSON.stringify(mobileDrawer),
+        mobileDrawer.buttons.length === 2 &&
+          mobileDrawer.buttons[0].text === "提交到 GitHub 意见单" &&
+          mobileDrawer.buttons[1].text === "清空已解决" &&
+          mobileDrawer.buttons.every((b) => b.left >= 0 && b.right <= 390) &&
+          !mobileDrawer.copy &&
+          !mobileDrawer.exportBox &&
+          !mobileDrawer.exportText &&
+          !mobileDrawer.download &&
+          !mobileDrawer.share &&
+          !mobileDrawer.hide &&
+          !mobileDrawer.ghLink &&
+          /旧评论仍要能导出/.test(mobileDrawer.text),
       )
 
       const packed = await page.evaluate(() => {
@@ -1748,7 +1724,7 @@ async function runViewport(browser, origin, viewport) {
       await page.click("#bwCmtSubmitGh")
       await sleep(200)
       const seeded = await page.evaluate(() => {
-        const href = (document.getElementById("bwCmtGhDirectLink") || {}).href || window.BWComments.lastIssueUrl || ""
+        const href = window.BWComments.lastIssueUrl || ((window.__bwOpened && window.__bwOpened[0]) || "")
         const stored = JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]")
         let body = ""
         try { body = new URL(href).searchParams.get("body") || "" } catch {}
@@ -1780,7 +1756,7 @@ async function runViewport(browser, origin, viewport) {
       fs.mkdirSync("/opt/cursor/artifacts", { recursive: true })
       await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-seven-github.png", fullPage: false })
       fs.mkdirSync("/opt/cursor/artifacts", { recursive: true })
-      await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-export.png", fullPage: false })
+      await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-drawer-clean.png", fullPage: false })
 
       const cons = errors.filter((e) => !/favicon|plausible|Download the React/i.test(e))
       assertCase("管理员图钉评论", "手机弹层实测无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)

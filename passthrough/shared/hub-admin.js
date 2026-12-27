@@ -406,9 +406,21 @@
     var list = $("bwDataList");
     if (!list) return;
     list.innerHTML = DATA_FILES.map(function (item) {
+      var multi = item.files.length > 1;
       var actions = item.files.map(function (f) {
-        return '<button type="button" class="bw-btn pri" data-preview="' + f.name + '">在线预览 ' + f.name + "</button>" +
-          '<a class="bw-btn" download="' + f.name + '" href="' + f.href + '">下载 ' + f.name + "</a>";
+        var previewLabel = "在线预览";
+        var downloadLabel = "下载";
+        if (multi) {
+          if (f.kind === "json") {
+            previewLabel = "在线预览 JSON";
+            downloadLabel = "下载 JSON";
+          } else if (/\.py$/i.test(f.name)) {
+            previewLabel = "在线预览脚本";
+            downloadLabel = "下载脚本";
+          }
+        }
+        return '<button type="button" class="bw-btn pri" data-preview="' + f.name + '">' + previewLabel + "</button>" +
+          '<a class="bw-btn" download="' + f.name + '" href="' + f.href + '">' + downloadLabel + "</a>";
       }).join("");
       return '<li class="bw-data-item"><h4>' + item.n + ". " + item.title + "</h4><p>" + item.desc +
         '</p><div class="bw-data-actions">' + actions + "</div></li>";

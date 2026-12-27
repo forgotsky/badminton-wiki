@@ -13,7 +13,7 @@
 
 <main class="bw-hub">
   <section class="bw-part on" data-part="archive" id="part-archive">
-    <span class="bw-kicker">历史档案</span>
+    <span class="bw-kicker">赛事战绩</span>
     <h1>羽翼渐丰羽毛球俱乐部</h1>
     <p class="bw-lead">先看自己的黑金战绩卡，再打开选手能力卡片和历次赛事记录。</p>
     <div id="bwWhoHub" data-bw-who></div>
@@ -62,7 +62,7 @@
   <section class="bw-part" data-part="modes" id="part-modes">
     <span class="bw-kicker">玩法</span>
     <h1>三种分队玩法</h1>
-    <p class="bw-lead">手机上一次只看一种玩法。点进去后可用步骤切换，不再和历史档案、新手资料堆在同一条长页里。</p>
+    <p class="bw-lead">手机上一次只看一种玩法。点进去后可用步骤切换，不再和赛事战绩、新手资料堆在同一条长页里。</p>
     <div class="bw-grid3">
       <a class="bw-tool" href="../planD-demo/">
         <h3>无与伦比分队演示</h3>
@@ -83,12 +83,8 @@
     <span class="bw-kicker">新手资料</span>
     <h1>羽翼渐丰新手三步指南</h1>
     <p class="bw-lead">给新加入的球友一份三步起步包，并可下载《羽毛球入门百科3件套》PDF。</p>
-    <div class="bw-novice-club" id="bwNoviceClub">
-      <b>羽翼渐丰羽毛球俱乐部</b>
-      <span>近期赛事：2026-12-12 无与伦比 · 2026-12-19 组内对抗赛 · 当前能力卡片覆盖 81 名选手。</span>
-    </div>
     <div class="bw-novice-actions bw-novice-actions-top">
-      <a class="bw-btn pri" id="bwExportNovicePdf" href="../badminton-data/yyjf-novice-guide.pdf" download="羽毛球入门百科3件套.pdf" target="_blank" rel="noopener">下载新手资料 PDF（羽毛球入门百科3件套）</a>
+      <a class="bw-btn pri" id="bwExportNovicePdf" href="../badminton-data/yyjf-novice-guide.pdf" download="羽毛球入门百科3件套.pdf" target="_blank" rel="noopener">下载新手百科 PDF</a>
     </div>
     <div class="bw-steps">
       <article class="bw-step">
@@ -114,9 +110,6 @@
     <div class="bw-novice-rule" id="bwNoviceRule">
       <b>场地与实力分规则</b>
       <p>个人最新实力分 <code>r &gt; 0</code> 进入<strong>高手场</strong>；<code>r ≤ 0</code> 进入<strong>新手场</strong>。分队时按单元平均 r 的正负切场地：平均 r &gt; 0 为高手场，平均 r ≤ 0 为新手场。</p>
-    </div>
-    <div class="bw-pack">
-      <b>外部资料包</b> · 网盘链接位已预留。组织者稍后把班级共享盘地址配到这里即可，当前不影响上面三步阅读。
     </div>
   </section>
 
@@ -242,10 +235,10 @@
         <div class="bw-admin-tool" data-tool="gender" hidden>
           <p id="bwGenderLead">正在读取仍为「未知」的选手…</p>
           <div id="bwGenderList"></div>
-          <div class="bw-novice-actions">
-            <button type="button" class="bw-btn pri" id="bwGenderSave">保存性别补录</button>
-            <button type="button" class="bw-btn" id="bwGenderExport">导出更新后的 players.csv</button>
-            <button type="button" class="bw-btn" id="bwGenderCopy">复制补全清单</button>
+          <div class="bw-novice-actions bw-gender-actions">
+            <button type="button" class="bw-btn pri" id="bwGenderSave">保存补录</button>
+            <button type="button" class="bw-btn" id="bwGenderExport">导出名单</button>
+            <button type="button" class="bw-btn" id="bwGenderCopy">复制清单</button>
           </div>
           <div class="bw-admin-msg" id="bwGenderMsg"></div>
         </div>
@@ -296,6 +289,7 @@
                   <li><span class="st done">已完成</span> 新手资料改为下载 Google Drive 原件《羽毛球入门百科3件套.pdf》，并清理「打印页面」「复制链接」按钮</li>
                   <li><span class="st done">已完成</span> 修复手机评论「复制全部 / 分享 / 下载」与 GitHub 意见单提交，意见单链接限制在 1500 字符内</li>
                   <li><span class="st done">已完成</span> 提升 GitHub 意见单链接容量到 7000 字符，并压缩意见单正文，使 7–20 条中文意见一次提交不被截断</li>
+                  <li><span class="st done">已完成</span> 完成 Issue #33 的 7 项界面收口，并清理评论抽屉里多余的复制 / 分享 / 下载按钮</li>
                   <li><span class="st wait">待确认</span> 微信小程序主体注册（个体户/企业）与工信部小程序备案（预计 1–3 周，建议尽早提交）</li>
                   <li><span class="st wait">待确认</span> 核实 <code>renewshuttle.cn</code> 国内 ICP 备案状态，为 <code>bm.renewshuttle.cn</code> 自建后端做准备</li>
                 </ul>
@@ -389,6 +383,10 @@
               <li>
                 <b>2026-12-27 · GitHub 意见单容量与精简格式</b>
                 <span>GitHub 意见单预填链接上限提升到 7000 字符；正文改为短页面标签、目标选择器和完整意见，7–20 条中文意见可一次提交且不再截断。本机评论仍保存在 <code>yyjf_admin_comments_v1</code>。</span>
+              </li>
+              <li>
+                <b>2026-12-27 · Issue #33 界面收口与评论抽屉精简</b>
+                <span>完成 Issue #33 的 7 项界面修改：新手 PDF 按钮缩短为「下载新手百科 PDF」，去掉外部资料包与俱乐部信息卡，总览「历史档案」更名为「赛事战绩」（#tab=archive 仍可用），实力榜第 4 名徽章与 1–3 名对齐，管理员原始数据与性别补录按钮改为短文案。评论抽屉只保留「提交到 GitHub 意见单」和「清空已解决」，意见单上限仍为 7000 字符，本机存储仍为 <code>yyjf_admin_comments_v1</code>。</span>
               </li>
             </ol>
           </section>

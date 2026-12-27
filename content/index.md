@@ -7,11 +7,11 @@ title: 羽翼渐丰羽毛球俱乐部
 
 # 🏸 羽翼渐丰羽毛球俱乐部
 
-> 手机上用底部四个入口切换：历史档案、玩法、新手资料。管理员解锁后才会看到第四项。
+> 手机上用底部四个入口切换：赛事战绩、玩法、新手资料。管理员解锁后才会看到第四项。
 
-## 历史档案
+## 赛事战绩
 
-- <a href="https://forgotsky.github.io/badminton-wiki/hub/#tab=archive">俱乐部总览 · 历史档案</a> —— 黑金战绩卡、选手能力卡片、2026-12-19 与 2026-12-12 赛事记录。
+- <a href="https://forgotsky.github.io/badminton-wiki/hub/#tab=archive">俱乐部总览 · 赛事战绩</a> —— 黑金战绩卡、选手能力卡片、2026-12-19 与 2026-12-12 赛事记录。
 - <a href="https://forgotsky.github.io/badminton-wiki/player-cards/">选手能力卡片</a> —— 全员实力榜、成长走势、赛事回顾。
 - <a href="https://forgotsky.github.io/badminton-wiki/player-cards/#event-2026-12-19">2026-12-19 组内对抗赛回顾</a>
 - <a href="https://forgotsky.github.io/badminton-wiki/player-cards/#event-2026-12-12">2026-12-12 无与伦比赛事回顾</a>

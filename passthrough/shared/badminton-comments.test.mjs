@@ -187,46 +187,41 @@ test("github issue url prefills title, label, assignee, and compact body", () =>
   assert.ok(url.length <= 7000, "url length " + url.length)
 })
 
-test("export textarea is selectable and copy runs synchronously before clipboard", () => {
-  assert.match(code, /id="bwCmtExportText" inputmode="none"/)
-  assert.doesNotMatch(code, /id="bwCmtExportText"[^>]*readonly/)
-  assert.match(code, /function syncCopyFromTextarea\(ta\)/)
-  assert.match(code, /ta\.focus\(\{ preventScroll: true \}\)/)
-  assert.match(code, /ta\.setSelectionRange\(0, \(ta\.value \|\| ""\)\.length\)/)
-  assert.match(code, /document\.execCommand\("copy"\)/)
-  const copyFn = code.slice(code.indexOf("function copyMarkdownNow"), code.indexOf("function downloadStamp"))
-  const syncAt = copyFn.indexOf("syncCopyFromTextarea")
-  const clipAt = copyFn.indexOf("navigator.clipboard.writeText")
-  assert.ok(syncAt >= 0 && clipAt > syncAt, "clipboard writeText must run after synchronous copy")
-  assert.match(code, /showExportBox\(md, false\)/)
+test("comment drawer keeps only GitHub submit and clear-resolved actions", () => {
+  assert.match(code, /id="bwCmtSubmitGh">提交到 GitHub 意见单</)
+  assert.match(code, /id="bwCmtClearResolved">清空已解决</)
+  assert.doesNotMatch(code, /id="bwCmtCopy"/)
+  assert.doesNotMatch(code, /一键复制给 贲/)
+  assert.doesNotMatch(code, /id="bwCmtExportBox"/)
+  assert.doesNotMatch(code, /id="bwCmtExportText"/)
+  assert.doesNotMatch(code, /id="bwCmtExportSelect"/)
+  assert.doesNotMatch(code, /id="bwCmtExportShare"/)
+  assert.doesNotMatch(code, /id="bwCmtExportDownload"/)
+  assert.doesNotMatch(code, /id="bwCmtGhDirectLink"/)
+  assert.doesNotMatch(code, /id="bwCmtExportHide"/)
+  assert.doesNotMatch(code, /复制全部/)
+  assert.doesNotMatch(code, /分享给 贲/)
+  assert.doesNotMatch(code, /下载文本/)
 })
 
-test("export box includes copy, share, download, GitHub link, and hide actions", () => {
-  assert.match(code, /id="bwCmtExportSelect">复制全部</)
-  assert.match(code, /id="bwCmtExportShare"[^>]*>分享给 贲</)
-  assert.match(code, /id="bwCmtExportDownload">下载文本</)
-  assert.match(code, /id="bwCmtGhDirectLink"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/)
-  assert.match(code, />直接打开 GitHub 意见单</)
-  assert.match(code, /id="bwCmtExportHide">收起</)
-  assert.match(code, /id="bwCmtExportStatus"/)
-  assert.match(code, /navigator\.share\(\{ title: "羽翼渐丰页面意见", text: text \}\)/)
-  assert.match(code, /yyjf-comments-" \+ downloadStamp\(\) \+ "\.txt"/)
-  assert.match(code, /typeof navigator\.share === "function"/)
-})
-
-test("GitHub submit opens a blank tab without noopener and keeps a native link", () => {
+test("GitHub submit opens a blank tab without noopener", () => {
   assert.match(code, /win = window\.open\(url, "_blank"\)/)
   assert.doesNotMatch(code, /window\.open\([^)]*noopener/)
   assert.match(code, /win\.opener = null/)
   assert.match(code, /if \(win\) \{/)
   assert.match(code, /location\.href = url/)
-  assert.match(code, /setGhDirectLink\(url\)/)
+  assert.match(code, /lastIssueUrl = url/)
 })
 
-test("comments script cache-buster is v=31", () => {
-  assert.match(roleCode, /abs\.search = "v=31"/)
-  assert.match(roleCode, /\?v=31|"v=31"/)
+test("comments script cache-buster is v=32", () => {
+  assert.match(roleCode, /abs\.search = "v=32"/)
+  assert.match(roleCode, /\?v=32|"v=32"/)
   assert.match(roleCode, /withCommentsVersion/)
+})
+
+test("archive tab label is 赛事战绩", () => {
+  assert.match(roleCode, /\{ id: "archive", label: "赛事战绩" \}/)
+  assert.match(code, /if \(tab === "archive"\) return "赛事战绩"/)
 })
 
 test("storage key stays yyjf_admin_comments_v1", () => {

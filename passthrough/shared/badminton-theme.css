@@ -483,16 +483,6 @@ nav.tabs button.on { color: var(--bw-green-800) !important; }
 .bw-step p { margin: 0 0 8px; color: var(--bw-muted); font-size: 13.5px; }
 .bw-step a { color: var(--bw-green-800); font-weight: 700; text-decoration: none; }
 .bw-novice-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
-.bw-pack {
-  margin-top: 12px;
-  border: 1px dashed #c5d4c6;
-  border-radius: 12px;
-  padding: 10px 12px;
-  color: var(--bw-muted);
-  font-size: 13px;
-  background: #f8fbf8;
-}
-.bw-pack b { color: var(--bw-ink); }
 .bw-wiki-banner {
   display: block;
   margin-top: 16px;
@@ -780,7 +770,21 @@ nav.tabs button.on { color: var(--bw-green-800) !important; }
 }
 .bw-data-item h4 { margin: 0 0 4px; color: var(--bw-green-900); font-size: 15px; }
 .bw-data-item p { margin: 0 0 8px; color: var(--bw-muted); font-size: 13px; }
-.bw-data-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bw-data-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bw-data-actions .bw-btn,
+.bw-data-actions a.bw-btn {
+  min-width: 76px;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+}
+.bw-gender-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bw-gender-actions .bw-btn {
+  min-width: 88px;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+}
 .bw-data-preview {
   margin-top: 12px;
   border: 1px solid var(--bw-line);
@@ -1130,17 +1134,7 @@ body.bw-admin #adminHub.bw-part.on { display: block !important; }
 .bw-rank-1 { background: #fde68a; color: #92400e; }
 .bw-rank-2 { background: #e5e7eb; color: #374151; }
 .bw-rank-3 { background: #f3d2b3; color: #9a3412; }
-.bw-rank-4 {
-  background: transparent;
-  color: #0f766e;
-  min-width: 28px;
-  height: 30px;
-}
-.bw-rank-4 .bw-medal-4,
-.bw-medal .kicker .bw-medal-4 {
-  display: block;
-  flex: 0 0 auto;
-}
+.bw-rank-4 { background: #ccfbf1; color: #0f766e; }
 .bw-medal .kicker {
   display: flex;
   align-items: center;
@@ -1596,58 +1590,6 @@ body.bw-cmt-mode .bw-toast { z-index: 9999; }
   gap: 8px;
   padding-top: 8px;
 }
-.bw-cmt-export {
-  margin-top: 8px;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-.bw-cmt-export[hidden] { display: none !important; }
-.bw-cmt-export textarea {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  min-height: 96px;
-  max-height: 160px;
-  box-sizing: border-box;
-  border: 1px solid var(--bw-line);
-  border-radius: 10px;
-  padding: 8px;
-  font: inherit;
-  font-size: 16px;
-  resize: vertical;
-  overflow: auto;
-  -webkit-user-select: text;
-  user-select: text;
-}
-.bw-cmt-export-status {
-  margin: 6px 0 0;
-  color: #14532d;
-  font-size: 12px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.bw-cmt-export-status[hidden] { display: none !important; }
-.bw-cmt-export-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-  max-width: 100%;
-}
-.bw-cmt-export-actions .bw-btn,
-.bw-cmt-export-actions a.bw-btn {
-  flex: 1 1 calc(50% - 4px);
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-  padding-left: 8px;
-  padding-right: 8px;
-  font-size: 13px;
-}
-.bw-cmt-export-actions #bwCmtGhDirectLink {
-  flex: 1 1 100%;
-}
-#bwCmtExportShare[hidden] { display: none !important; }
 @media (max-width: 768px) {
   .bw-cmt-drawer {
     top: auto;
@@ -1676,7 +1618,6 @@ body.bw-cmt-mode .bw-toast { z-index: 9999; }
 
 /* Printable 新手资料 PDF */
 .bw-novice-actions-top { margin: 0 0 14px; }
-.bw-novice-club,
 .bw-novice-rule {
   background: #fff;
   border: 1px solid var(--bw-line);
@@ -1684,9 +1625,7 @@ body.bw-cmt-mode .bw-toast { z-index: 9999; }
   padding: 12px 14px;
   margin: 0 0 14px;
 }
-.bw-novice-club b,
 .bw-novice-rule b { display: block; color: #14532d; margin-bottom: 4px; }
-.bw-novice-club span,
 .bw-novice-rule p { margin: 0; color: var(--bw-muted); line-height: 1.6; }
 .bw-novice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media print {

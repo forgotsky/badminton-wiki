@@ -23,6 +23,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:7px 8px;border-bottom:1px solid #dce5dc;text-align:center;white-space:nowrap}
 th{background:#eef3ee;color:#444;font-weight:600}
 td.name,th.name{text-align:left}
+td.rank{vertical-align:middle}
+td.rank .bw-rank{vertical-align:middle}
 .scroll{overflow:auto;max-height:560px;border:1px solid #dce5dc;border-radius:10px}
 .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;line-height:18px}
 .b-up{background:#ecfdf3;color:#15803d}.b-dn{background:#fef2f2;color:#b91c1c}.b-flat{background:#eef0f4;color:#555}
@@ -77,6 +79,10 @@ function gbadge(g){ return g==='女' ? '<span class="g-f">♀</span>' : g==='男
 function statusBadge(p){ return p.status==='回归' ? '<span class="badge b-ret">回归</span>' : p.status==='新秀' ? '<span class="badge b-new">12/19 新秀</span>' : '<span class="badge b-old">'+esc(p.status)+'</span>'; }
 function deltaBadge(p){ if(p.delta_r===null||p.delta_r===undefined) return '<span class="badge b-flat">—</span>'; const c = p.delta_r>0.05?'b-up':p.delta_r<-0.05?'b-dn':'b-flat'; const a = p.delta_r>0.05?'▲':p.delta_r<-0.05?'▼':''; return '<span class="badge '+c+'">'+a+' '+f1(p.delta_r)+'</span>'; }
 function courtBadge(p){ return '<span class="badge '+(p.court==='高手场'?'b-hi':'b-lo')+'">'+p.court+'</span>'; }
+function rankCell(rank){
+  if (window.BWRecap && typeof BWRecap.rankBadge === 'function') return BWRecap.rankBadge(rank);
+  return String(rank);
+}
 function h(p,d){ return p.history[d]; }
 function ev(p,d){ const x = p.history[d]; return (x && x.played) ? x : null; }
 function growthSVG(p, W, H, big){
@@ -111,7 +117,7 @@ function rankPage(){
     const q = document.getElementById('lq').value.trim().toLowerCase();
     document.querySelector('#lt tbody').innerHTML = ranked.filter(p=>!q || p.name.toLowerCase().includes(q)).map(p=>{
       const e=ev(p,D1);
-      return '<tr class="plink" data-n="'+esc(p.name)+'" style="cursor:pointer"><td>'+p.rank_latest+'</td><td class="name"><b>'+esc(p.name)+'</b></td><td><b>'+f1(p.r_latest)+'</b></td><td>'+deltaBadge(p)+'</td><td>'+courtBadge(p)+'</td><td>'+(e? e.match_wins+'-'+e.match_losses : '未参加')+'</td></tr>';
+      return '<tr class="plink" data-n="'+esc(p.name)+'" style="cursor:pointer"><td class="rank">'+rankCell(p.rank_latest)+'</td><td class="name"><b>'+esc(p.name)+'</b></td><td><b>'+f1(p.r_latest)+'</b></td><td>'+deltaBadge(p)+'</td><td>'+courtBadge(p)+'</td><td>'+(e? e.match_wins+'-'+e.match_losses : '未参加')+'</td></tr>';
     }).join('');
   }
   document.getElementById('lq').oninput = drawTable;
