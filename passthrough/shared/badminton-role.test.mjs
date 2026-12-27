@@ -84,33 +84,46 @@ function loadRole() {
   return { api: sandbox.BWRole, localStorage, sessionStorage, code }
 }
 
-test("admin passcode helpers cache and clear sessionStorage", () => {
+test("admin passcode helpers cache in localStorage and clear on logout", () => {
   const { api, sessionStorage, localStorage } = loadRole()
   assert.equal(typeof api.getAdminPasscode, "function")
   assert.equal(typeof api.setAdminPasscode, "function")
   assert.equal(typeof api.clearAdminPasscode, "function")
   assert.equal(api.getAdminPasscode(), "")
-  api.setAdminPasscode("session-pass")
-  assert.equal(sessionStorage.getItem("bw-admin-passcode"), "session-pass")
-  assert.equal(api.getAdminPasscode(), "session-pass")
-  api.setAdminPasscode("session-pass")
+  api.setAdminPasscode("local-pass")
+  assert.equal(localStorage.getItem("bw-admin-passcode"), "local-pass")
+  assert.equal(sessionStorage.getItem("bw-admin-passcode"), null)
+  assert.equal(api.getAdminPasscode(), "local-pass")
   localStorage.setItem("bw-admin-role", "admin")
   try { api.setAdmin(false) } catch {}
   assert.equal(localStorage.getItem("bw-admin-role"), null)
+  assert.equal(localStorage.getItem("bw-admin-passcode"), null)
   assert.equal(sessionStorage.getItem("bw-admin-passcode"), null)
   assert.equal(api.getAdminPasscode(), "")
 })
 
-test("logout clears cached passcode even if role flag is already gone", () => {
-  const { api, sessionStorage } = loadRole()
-  api.setAdminPasscode("keep-until-logout")
+test("legacy sessionStorage passcode is still readable until logout", () => {
+  const { api, sessionStorage, localStorage } = loadRole()
+  sessionStorage.setItem("bw-admin-passcode", "legacy-session-pass")
+  assert.equal(api.getAdminPasscode(), "legacy-session-pass")
   api.clearAdminPasscode()
+  assert.equal(sessionStorage.getItem("bw-admin-passcode"), null)
+  assert.equal(localStorage.getItem("bw-admin-passcode"), null)
+})
+
+test("logout clears cached passcode from both storages even if role flag is already gone", () => {
+  const { api, sessionStorage, localStorage } = loadRole()
+  api.setAdminPasscode("keep-until-logout")
+  sessionStorage.setItem("bw-admin-passcode", "stale-session-pass")
+  api.clearAdminPasscode()
+  assert.equal(localStorage.getItem("bw-admin-passcode"), null)
   assert.equal(sessionStorage.getItem("bw-admin-passcode"), null)
 })
 
 test("verifyAdminPasscode accepts only the raw passcode hash match", async () => {
   const { api, code } = loadRole()
-  assert.match(code, /sessionStorage\.setItem\(PASS_KEY/)
+  assert.match(code, /localStorage\.setItem\(PASS_KEY/)
+  assert.match(code, /localStorage\.removeItem\(PASS_KEY\)/)
   assert.match(code, /sessionStorage\.removeItem\(PASS_KEY\)/)
   assert.match(code, /setAdminPasscode\(val\)/)
   assert.equal(await api.verifyAdminPasscode("definitely-wrong-passcode"), false)

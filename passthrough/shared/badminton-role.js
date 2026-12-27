@@ -53,18 +53,30 @@
   }
 
   function getAdminPasscode() {
-    try { return sessionStorage.getItem(PASS_KEY) || ""; } catch (e) { return ""; }
+    try {
+      var fromLocal = localStorage.getItem(PASS_KEY);
+      if (fromLocal) return fromLocal;
+    } catch (e) {}
+    try { return sessionStorage.getItem(PASS_KEY) || ""; } catch (e2) { return ""; }
   }
 
   function setAdminPasscode(pass) {
+    var val = pass ? String(pass) : "";
     try {
-      if (pass) sessionStorage.setItem(PASS_KEY, String(pass));
-      else sessionStorage.removeItem(PASS_KEY);
+      if (val) localStorage.setItem(PASS_KEY, val);
+      else localStorage.removeItem(PASS_KEY);
+      try { sessionStorage.removeItem(PASS_KEY); } catch (eSession) {}
+      return;
     } catch (e) {}
+    try {
+      if (val) sessionStorage.setItem(PASS_KEY, val);
+      else sessionStorage.removeItem(PASS_KEY);
+    } catch (e2) {}
   }
 
   function clearAdminPasscode() {
-    try { sessionStorage.removeItem(PASS_KEY); } catch (e) {}
+    try { localStorage.removeItem(PASS_KEY); } catch (e) {}
+    try { sessionStorage.removeItem(PASS_KEY); } catch (e2) {}
   }
 
   function verifyAdminPasscode(pass) {
@@ -821,8 +833,8 @@
 
   function withCommentsVersion(url) {
     var raw = String(url || "");
-    if (/[?&]v=33(?:&|$)/.test(raw)) return raw;
-    return raw + (raw.indexOf("?") >= 0 ? "&" : "?") + "v=33";
+    if (/[?&]v=34(?:&|$)/.test(raw)) return raw;
+    return raw + (raw.indexOf("?") >= 0 ? "&" : "?") + "v=34";
   }
 
   function commentsSrc() {
@@ -833,7 +845,7 @@
       try {
         var abs = new URL(src, location.href);
         abs.pathname = abs.pathname.replace(/badminton-role\.js$/i, "badminton-comments.js");
-        abs.search = "v=33";
+        abs.search = "v=34";
         abs.hash = "";
         return abs.href;
       } catch (e) {

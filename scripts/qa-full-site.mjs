@@ -307,7 +307,8 @@ async function enableAdmin(page, origin) {
   }
   await page.evaluate(() => {
     localStorage.setItem("bw-admin-role", "admin")
-    sessionStorage.setItem("bw-admin-passcode", "qa-admin-pass")
+    localStorage.setItem("bw-admin-passcode", "qa-admin-pass")
+    sessionStorage.removeItem("bw-admin-passcode")
   })
 }
 
@@ -1427,14 +1428,104 @@ async function runViewport(browser, origin, viewport) {
         "管理员图钉评论",
         `全站注入 ${pathName}`,
         `管理员打开 ${pathName}`,
-        "评论脚本与入口可用，且带 ?v=33",
+        "评论脚本与入口可用，且带 ?v=34",
         JSON.stringify(ready),
-        ready.toggle && ready.api && /badminton-comments\.js\?v=33/.test(ready.src) && ready.endpoint === "https://kp.renewshuttle.cn/api/badminton-feedback",
+        ready.toggle && ready.api && /badminton-comments\.js\?v=34/.test(ready.src) && ready.endpoint === "https://kp.renewshuttle.cn/api/badminton-feedback",
       )
     }
 
     const cons = errors.filter((e) => !/favicon|plausible|Download the React/i.test(e))
     assertCase("管理员图钉评论", "评论流程无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
+  })
+
+  await withPage(browser, viewport, async (page, errors) => {
+    await enableAdmin(page, origin)
+    await page.evaluate(() => {
+      sessionStorage.removeItem("bw-admin-passcode")
+      localStorage.removeItem("bw-admin-passcode")
+      localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify([{
+        id: "mode-pass-1",
+        num: 1,
+        page: "/hub/#tab=novice",
+        tab: "novice",
+        viewport: "390x844",
+        xPct: 30,
+        yPx: 220,
+        selector: "#bwExportNovicePdf",
+        elementText: "下载新手百科 PDF",
+        note: "评论模式里确认口令后应能提交",
+        status: "open",
+        createdAt: "2026-12-27T00:00:00.000Z",
+      }]))
+    })
+    await goto(page, origin, "/hub/#tab=novice")
+    await page.reload({ waitUntil: "networkidle0" })
+    await page.waitForFunction(() => window.BWComments && window.BWRole && document.getElementById("bwCmtToggle"), { timeout: 8000 })
+    await page.evaluate(() => {
+      window.__bwFeedbackMock = {
+        status: 201,
+        body: { ok: true, number: 36, html_url: "https://github.com/forgotsky/badminton-wiki/issues/36" },
+      }
+      window.BWRole.verifyAdminPasscode = (pass) => Promise.resolve(String(pass) === "typed-admin-pass")
+    })
+    await page.click("#bwCmtToggle")
+    await sleep(150)
+    await page.click("#bwCmtOpenList")
+    await page.waitForSelector("#bwCmtDrawer:not([hidden]) #bwCmtSubmitGh", { timeout: 8000 })
+    const beforeSubmit = await page.evaluate(() => ({
+      mode: document.body.classList.contains("bw-cmt-mode"),
+      label: (document.getElementById("bwCmtToggle") || {}).innerText || "",
+      pass: window.BWRole.getAdminPasscode(),
+      drawer: !document.getElementById("bwCmtDrawer").hidden,
+    }))
+    await page.click("#bwCmtSubmitGh")
+    await page.waitForSelector("#bwCmtPassModal.on #bwCmtPassInput", { timeout: 8000 })
+    await page.click("#bwCmtPassInput")
+    await page.type("#bwCmtPassInput", "typed-admin-pass")
+    await page.click("#bwCmtPassOk")
+    await page.waitForFunction(() => {
+      const banner = document.getElementById("bwCmtSubmitBanner")
+      return banner && !banner.hidden && /已自动提交到 GitHub：Issue #36/.test(banner.innerText || "")
+    }, { timeout: 8000 })
+    const submitted = await page.evaluate(() => {
+      const last = window.__bwFeedbackLast || {}
+      const banner = document.getElementById("bwCmtSubmitBanner")
+      return {
+        mode: document.body.classList.contains("bw-cmt-mode"),
+        url: last.url || "",
+        method: last.method || "",
+        auth: (last.headers && (last.headers["X-Admin-Auth"] || last.headers["x-admin-auth"])) || "",
+        banner: banner ? banner.innerText : "",
+        pass: localStorage.getItem("bw-admin-passcode"),
+        stored: JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]"),
+      }
+    })
+    const passOk =
+      beforeSubmit.mode &&
+      /评论中/.test(beforeSubmit.label) &&
+      !beforeSubmit.pass &&
+      beforeSubmit.drawer &&
+      submitted.mode &&
+      submitted.url === "https://kp.renewshuttle.cn/api/badminton-feedback" &&
+      submitted.method === "POST" &&
+      submitted.auth === "typed-admin-pass" &&
+      submitted.pass === "typed-admin-pass" &&
+      /已自动提交到 GitHub：Issue #36/.test(submitted.banner) &&
+      submitted.stored.every((c) => c.status === "resolved" && c.issueNumber === 36)
+    assertCase(
+      "管理员图钉评论",
+      "评论模式口令弹窗可点击确认并提交",
+      "保持评论中打开抽屉，无会话口令时点提交，输入口令后点击「确认并提交」",
+      "模拟 POST 发出且出现 201 成功横幅",
+      JSON.stringify({ beforeSubmit, submitted }),
+      passOk,
+    )
+    if (viewport.width === 390) {
+      fs.mkdirSync("/opt/cursor/artifacts", { recursive: true })
+      await page.screenshot({ path: "/opt/cursor/artifacts/comment-mobile-mode-pass-submit-success.png", fullPage: false })
+    }
+    const cons = errors.filter((e) => !/favicon|plausible|Download the React/i.test(e))
+    assertCase("管理员图钉评论", "评论模式口令提交无控制台报错", "收集控制台错误", "无报错", cons.join(" | ") || "无", cons.length === 0)
   })
 
   if (viewport.width === 390) {

@@ -199,16 +199,26 @@ test("GitHub submit POSTs JSON with the raw admin passcode header", () => {
   assert.match(code, /管理员口令验证失败，请重新输入/)
   assert.match(code, /服务器暂未配置 Token，请稍后再试/)
   assert.match(code, /提交失败，请检查网络后重试/)
+  assert.match(code, /提交失败（服务端转发 GitHub 异常：/)
+  assert.match(code, /确认后将记住在本机，退出管理员时自动清除。/)
+  assert.doesNotMatch(code, /口令只保存在本次浏览器会话中/)
   assert.match(code, /id="bwCmtPassInput"/)
   assert.match(code, /type="password"/)
   assert.doesNotMatch(code, /window\.prompt/)
   assert.match(code, /target="_blank" rel="noopener"/)
 })
 
-test("comments script cache-buster is v=33", () => {
-  assert.match(roleCode, /abs\.search = "v=33"/)
-  assert.match(roleCode, /\?v=33|"v=33"/)
+test("comments script cache-buster is v=34", () => {
+  assert.match(roleCode, /abs\.search = "v=34"/)
+  assert.match(roleCode, /\?v=34|"v=34"/)
   assert.match(roleCode, /withCommentsVersion/)
+})
+
+test("comment mode click whitelist includes the passcode modal", () => {
+  assert.match(code, /function onDocClick\(ev\) \{[\s\S]*#bwCmtPassModal, \.bw-modal/)
+  assert.match(code, /function dropPin\(ev, forcedTarget\) \{[\s\S]*#bwCmtPassModal, \.bw-modal/)
+  assert.match(code, /function onOverlayClick\(ev\) \{[\s\S]*passModalOpen\(\)/)
+  assert.match(code, /function onOverlayClick\(ev\) \{[\s\S]*#bwCmtPassModal, \.bw-modal/)
 })
 
 test("archive tab label is 赛事战绩", () => {

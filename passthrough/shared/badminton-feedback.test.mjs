@@ -26,10 +26,10 @@ const FIXTURE = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>feedback fixture</title>
-<link rel="stylesheet" href="/shared/badminton-theme.css?v=33">
+<link rel="stylesheet" href="/shared/badminton-theme.css?v=34">
 </head>
 <body>
-<script src="/shared/badminton-role.js?v=33"></script>
+<script src="/shared/badminton-role.js?v=34"></script>
 </body>
 </html>`
 
@@ -121,7 +121,8 @@ async function withAdminPage(browser, origin, fn) {
   await page.goto(origin + "/hub/", { waitUntil: "networkidle0" })
   await page.evaluate(() => {
     localStorage.setItem("bw-admin-role", "admin")
-    sessionStorage.setItem("bw-admin-passcode", "unit-admin-pass")
+    localStorage.setItem("bw-admin-passcode", "unit-admin-pass")
+    sessionStorage.removeItem("bw-admin-passcode")
     localStorage.setItem("yyjf_admin_comments_v1", "[]")
   })
   await page.reload({ waitUntil: "networkidle0" })
@@ -148,7 +149,7 @@ test("direct POST submission covers 201 / 401 / 503 and session passcode", { tim
     await withAdminPage(browser, origin, async (page, posted) => {
       const cached = await page.evaluate(() => ({
         role: localStorage.getItem("bw-admin-role"),
-        pass: sessionStorage.getItem("bw-admin-passcode"),
+        pass: localStorage.getItem("bw-admin-passcode"),
         helper: window.BWRole.getAdminPasscode(),
       }))
       assert.equal(cached.role, "admin")
@@ -213,7 +214,7 @@ test("direct POST submission covers 201 / 401 / 503 and session passcode", { tim
       await page.click("#bwCmtSubmitGh")
       await page.waitForSelector("#bwCmtPassModal.on", { timeout: 8000 })
       const denied = await page.evaluate(() => ({
-        pass: sessionStorage.getItem("bw-admin-passcode"),
+        pass: localStorage.getItem("bw-admin-passcode") || sessionStorage.getItem("bw-admin-passcode"),
         helper: window.BWRole.getAdminPasscode(),
         banner: (document.getElementById("bwCmtSubmitBanner") || {}).innerText || "",
         modal: document.getElementById("bwCmtPassModal").classList.contains("on"),
@@ -245,7 +246,7 @@ test("direct POST submission covers 201 / 401 / 503 and session passcode", { tim
         banner: (document.getElementById("bwCmtSubmitBanner") || {}).innerText || "",
         disabled: document.getElementById("bwCmtSubmitGh").disabled,
         label: document.getElementById("bwCmtSubmitGh").textContent,
-        pass: sessionStorage.getItem("bw-admin-passcode"),
+        pass: localStorage.getItem("bw-admin-passcode"),
       }))
       assert.equal(posted.length, 1)
       assert.equal(failed.stored.every((c) => c.status === "open"), true)
@@ -258,6 +259,7 @@ test("direct POST submission covers 201 / 401 / 503 and session passcode", { tim
     await withAdminPage(browser, origin, async (page) => {
       await page.evaluate(() => {
         sessionStorage.removeItem("bw-admin-passcode")
+        localStorage.removeItem("bw-admin-passcode")
         localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify([{
           id: "need-pass",
           num: 1,
@@ -279,7 +281,7 @@ test("direct POST submission covers 201 / 401 / 503 and session passcode", { tim
       await page.waitForFunction(() => /口令不正确/.test((document.getElementById("bwCmtPassErr") || {}).textContent || ""), { timeout: 8000 })
       const wrong = await page.evaluate(() => ({
         err: document.getElementById("bwCmtPassErr").textContent,
-        pass: sessionStorage.getItem("bw-admin-passcode"),
+        pass: localStorage.getItem("bw-admin-passcode") || sessionStorage.getItem("bw-admin-passcode"),
         prompt: typeof window.prompt,
       }))
       assert.equal(wrong.err, "口令不正确")
@@ -289,11 +291,307 @@ test("direct POST submission covers 201 / 401 / 503 and session passcode", { tim
       await page.waitForFunction(() => localStorage.getItem("bw-admin-role") !== "admin", { timeout: 8000 })
       const loggedOut = await page.evaluate(() => ({
         role: localStorage.getItem("bw-admin-role"),
-        pass: sessionStorage.getItem("bw-admin-passcode"),
+        localPass: localStorage.getItem("bw-admin-passcode"),
+        sessionPass: sessionStorage.getItem("bw-admin-passcode"),
+        helper: window.BWRole.getAdminPasscode(),
       }))
       assert.equal(loggedOut.role, null)
-      assert.equal(loggedOut.pass, null)
+      assert.equal(loggedOut.localPass, null)
+      assert.equal(loggedOut.sessionPass, null)
+      assert.equal(loggedOut.helper, "")
     })
+  } finally {
+    await browser.close()
+    server.close()
+  }
+})
+
+test("comment mode passcode confirm button click submits mocked feedback", { timeout: 90000 }, async (t) => {
+  if (!CHROME) {
+    t.skip("Chrome is required for feedback submission tests")
+    return
+  }
+  const { server, origin } = await startServer()
+  const browser = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: true,
+    args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
+  })
+  const viewports = [
+    { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
+    { name: "desktop", width: 1280, height: 800, isMobile: false, hasTouch: false },
+  ]
+  try {
+    for (const viewport of viewports) {
+      const page = await browser.newPage()
+      await page.setViewport(viewport)
+      const posted = []
+      await page.setRequestInterception(true)
+      page.on("request", (req) => {
+        if (req.url().indexOf("/api/badminton-feedback") >= 0) {
+          if (req.method() === "OPTIONS") {
+            req.respond({
+              status: 204,
+              headers: {
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type, X-Admin-Auth",
+                "Access-Control-Allow-Methods": "POST, OPTIONS",
+              },
+              body: "",
+            })
+            return
+          }
+          posted.push({
+            url: req.url(),
+            method: req.method(),
+            headers: req.headers(),
+            body: req.postData() || "",
+          })
+          req.respond({
+            status: 201,
+            contentType: "application/json",
+            headers: { "Access-Control-Allow-Origin": "*" },
+            body: JSON.stringify({ ok: true, number: 36, html_url: "https://github.com/forgotsky/badminton-wiki/issues/36" }),
+          })
+          return
+        }
+        req.continue()
+      })
+      try {
+        await page.goto(origin + "/hub/", { waitUntil: "networkidle0" })
+        await page.evaluate((rows) => {
+          localStorage.setItem("bw-admin-role", "admin")
+          sessionStorage.removeItem("bw-admin-passcode")
+          localStorage.removeItem("bw-admin-passcode")
+          localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows))
+        }, sampleComments(2))
+        await page.reload({ waitUntil: "networkidle0" })
+        await page.waitForFunction(() => window.BWComments && window.BWRole && document.getElementById("bwCmtToggle"), { timeout: 8000 })
+        await page.evaluate(() => {
+          window.BWRole.verifyAdminPasscode = (pass) => Promise.resolve(String(pass) === "typed-admin-pass")
+        })
+        await page.click("#bwCmtToggle")
+        await page.waitForFunction(() => document.body.classList.contains("bw-cmt-mode") && /评论中/.test((document.getElementById("bwCmtToggle") || {}).innerText || ""), { timeout: 8000 })
+        await page.click("#bwCmtOpenList")
+        await page.waitForSelector("#bwCmtDrawer:not([hidden]) #bwCmtSubmitGh", { timeout: 8000 })
+        const stillMode = await page.evaluate(() => ({
+          mode: document.body.classList.contains("bw-cmt-mode"),
+          pass: window.BWRole.getAdminPasscode(),
+          drawer: !document.getElementById("bwCmtDrawer").hidden,
+        }))
+        assert.equal(stillMode.mode, true)
+        assert.equal(stillMode.pass, "")
+        assert.equal(stillMode.drawer, true)
+        await page.click("#bwCmtSubmitGh")
+        await page.waitForSelector("#bwCmtPassModal.on #bwCmtPassInput", { timeout: 8000 })
+        await page.click("#bwCmtPassInput")
+        await page.type("#bwCmtPassInput", "typed-admin-pass")
+        await page.click("#bwCmtPassOk")
+        await page.waitForFunction(() => {
+          const banner = document.getElementById("bwCmtSubmitBanner")
+          return banner && !banner.hidden && /已自动提交到 GitHub：Issue #36/.test(banner.innerText || "")
+        }, { timeout: 8000 })
+        const success = await page.evaluate(() => {
+          const banner = document.getElementById("bwCmtSubmitBanner")
+          return {
+            mode: document.body.classList.contains("bw-cmt-mode"),
+            banner: banner ? banner.innerText : "",
+            pass: localStorage.getItem("bw-admin-passcode"),
+            helper: window.BWRole.getAdminPasscode(),
+            stored: JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]"),
+          }
+        })
+        assert.equal(posted.length, 1, viewport.name + " should POST once")
+        assert.equal(posted[0].url, "https://kp.renewshuttle.cn/api/badminton-feedback")
+        assert.equal(posted[0].method, "POST")
+        assert.equal(posted[0].headers["x-admin-auth"], "typed-admin-pass")
+        assert.equal(success.mode, true)
+        assert.equal(success.pass, "typed-admin-pass")
+        assert.equal(success.helper, "typed-admin-pass")
+        assert.match(success.banner, /已自动提交到 GitHub：Issue #36/)
+        assert.equal(success.stored.every((c) => c.status === "resolved" && c.issueNumber === 36), true)
+      } finally {
+        await page.close()
+      }
+    }
+  } finally {
+    await browser.close()
+    server.close()
+  }
+})
+
+test("admin login persists passcode, logout clears it, legacy modal and 502 detail work", { timeout: 90000 }, async (t) => {
+  if (!CHROME) {
+    t.skip("Chrome is required for feedback submission tests")
+    return
+  }
+  const { server, origin } = await startServer()
+  const browser = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: true,
+    args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
+  })
+  try {
+    const page = await browser.newPage()
+    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
+    const posted = []
+    await page.setRequestInterception(true)
+    page.on("request", (req) => {
+      if (req.url().indexOf("/api/badminton-feedback") >= 0) {
+        if (req.method() === "OPTIONS") {
+          req.respond({
+            status: 204,
+            headers: {
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Headers": "Content-Type, X-Admin-Auth",
+              "Access-Control-Allow-Methods": "POST, OPTIONS",
+            },
+            body: "",
+          })
+          return
+        }
+        posted.push({
+          url: req.url(),
+          method: req.method(),
+          headers: req.headers(),
+          body: req.postData() || "",
+        })
+        const mock = page.__feedbackMock || {
+          status: 201,
+          body: { ok: true, number: 37, html_url: "https://github.com/forgotsky/badminton-wiki/issues/37" },
+        }
+        req.respond({
+          status: mock.status,
+          contentType: "application/json",
+          headers: { "Access-Control-Allow-Origin": "*" },
+          body: JSON.stringify(mock.body || {}),
+        })
+        return
+      }
+      req.continue()
+    })
+
+    await page.goto(origin + "/hub/", { waitUntil: "networkidle0" })
+    await page.evaluate((rows) => {
+      localStorage.removeItem("bw-admin-role")
+      localStorage.removeItem("bw-admin-passcode")
+      sessionStorage.removeItem("bw-admin-passcode")
+      localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows))
+    }, sampleComments(1))
+    await page.reload({ waitUntil: "networkidle0" })
+    await page.waitForFunction(() => window.BWRole && document.getElementById("bwRoleBtn"), { timeout: 8000 })
+    await page.evaluate(() => {
+      const orig = crypto.subtle.digest.bind(crypto.subtle)
+      crypto.subtle.digest = async (algo, data) => {
+        const text = new TextDecoder().decode(data)
+        if (text === "login-admin-pass") {
+          const hex = "0d7cf35645cb32b2c862789dd2e999ffadcb1d510136dfb99e3641571e79f3fa"
+          return Uint8Array.from(hex.match(/../g).map((h) => parseInt(h, 16))).buffer
+        }
+        return orig(algo, data)
+      }
+    })
+    await page.click("#bwRoleBtn")
+    await page.waitForSelector("#bwAdminModal.on #bwAdminPass", { timeout: 8000 })
+    await page.type("#bwAdminPass", "login-admin-pass")
+    await page.click("#bwAdminOk")
+    await page.waitForFunction(() => localStorage.getItem("bw-admin-role") === "admin" && document.getElementById("bwCmtToggle"), { timeout: 8000 })
+    const loggedIn = await page.evaluate(() => ({
+      localPass: localStorage.getItem("bw-admin-passcode"),
+      sessionPass: sessionStorage.getItem("bw-admin-passcode"),
+      helper: window.BWRole.getAdminPasscode(),
+    }))
+    assert.equal(loggedIn.localPass, "login-admin-pass")
+    assert.equal(loggedIn.sessionPass, null)
+    assert.equal(loggedIn.helper, "login-admin-pass")
+
+    await page.evaluate(() => window.BWComments.openDrawer())
+    await page.waitForSelector("#bwCmtSubmitGh", { timeout: 8000 })
+    page.__feedbackMock = {
+      status: 201,
+      body: { ok: true, number: 37, html_url: "https://github.com/forgotsky/badminton-wiki/issues/37" },
+    }
+    await page.click("#bwCmtSubmitGh")
+    await page.waitForFunction(() => {
+      const banner = document.getElementById("bwCmtSubmitBanner")
+      return banner && !banner.hidden && /已自动提交到 GitHub：Issue #37/.test(banner.innerText || "")
+    }, { timeout: 8000 })
+    const noModal = await page.evaluate(() => ({
+      modal: document.getElementById("bwCmtPassModal").classList.contains("on"),
+      banner: (document.getElementById("bwCmtSubmitBanner") || {}).innerText || "",
+    }))
+    assert.equal(posted.length, 1)
+    assert.equal(posted[0].headers["x-admin-auth"], "login-admin-pass")
+    assert.equal(noModal.modal, false)
+    assert.match(noModal.banner, /Issue #37/)
+
+    await page.evaluate((rows) => {
+      localStorage.setItem("bw-admin-role", "admin")
+      localStorage.removeItem("bw-admin-passcode")
+      sessionStorage.removeItem("bw-admin-passcode")
+      localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows))
+    }, sampleComments(1))
+    await page.reload({ waitUntil: "networkidle0" })
+    await page.waitForFunction(() => window.BWComments && document.getElementById("bwCmtToggle"), { timeout: 8000 })
+    await page.evaluate(() => {
+      window.BWRole.verifyAdminPasscode = (pass) => Promise.resolve(String(pass) === "typed-admin-pass")
+    })
+    await page.click("#bwCmtToggle")
+    await page.waitForFunction(() => document.body.classList.contains("bw-cmt-mode"), { timeout: 8000 })
+    await page.click("#bwCmtOpenList")
+    await page.waitForSelector("#bwCmtDrawer:not([hidden]) #bwCmtSubmitGh", { timeout: 8000 })
+    await page.click("#bwCmtSubmitGh")
+    await page.waitForSelector("#bwCmtPassModal.on #bwCmtPassInput", { timeout: 8000 })
+    const upgradeCopy = await page.evaluate(() => document.getElementById("bwCmtPassModal").innerText || "")
+    assert.match(upgradeCopy, /确认后将记住在本机，退出管理员时自动清除。/)
+    await page.click("#bwCmtPassInput")
+    await page.type("#bwCmtPassInput", "typed-admin-pass")
+    await page.click("#bwCmtPassOk")
+    await page.waitForFunction(() => localStorage.getItem("bw-admin-passcode") === "typed-admin-pass", { timeout: 8000 })
+    const upgraded = await page.evaluate(() => ({
+      mode: document.body.classList.contains("bw-cmt-mode"),
+      localPass: localStorage.getItem("bw-admin-passcode"),
+      modal: document.getElementById("bwCmtPassModal").classList.contains("on"),
+    }))
+    assert.equal(upgraded.mode, true)
+    assert.equal(upgraded.localPass, "typed-admin-pass")
+    assert.equal(upgraded.modal, false)
+
+    await page.evaluate((rows) => {
+      localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows))
+    }, sampleComments(1))
+    await page.reload({ waitUntil: "networkidle0" })
+    await page.waitForFunction(() => window.BWComments && document.getElementById("bwCmtToggle"), { timeout: 8000 })
+    await page.evaluate(() => window.BWComments.openDrawer())
+    page.__feedbackMock = { status: 502, body: { ok: false, error: "github_upstream_timeout" } }
+    await page.click("#bwCmtSubmitGh")
+    await page.waitForFunction(() => {
+      const banner = document.getElementById("bwCmtSubmitBanner")
+      return banner && !banner.hidden && /服务端转发 GitHub 异常/.test(banner.innerText || "")
+    }, { timeout: 8000 })
+    const relayFail = await page.evaluate(() => ({
+      banner: (document.getElementById("bwCmtSubmitBanner") || {}).innerText || "",
+      stored: JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]"),
+    }))
+    assert.match(relayFail.banner, /提交失败（服务端转发 GitHub 异常：github_upstream_timeout）/)
+    assert.doesNotMatch(relayFail.banner, /请检查网络后重试/)
+    assert.equal(relayFail.stored.every((c) => c.status === "open"), true)
+
+    await page.click("#bwCmtDrawerClose")
+    await page.waitForFunction(() => document.getElementById("bwCmtDrawer").hidden, { timeout: 8000 })
+    await page.click("#bwRoleBtn")
+    await page.waitForFunction(() => localStorage.getItem("bw-admin-role") !== "admin", { timeout: 8000 })
+    const loggedOut = await page.evaluate(() => ({
+      role: localStorage.getItem("bw-admin-role"),
+      localPass: localStorage.getItem("bw-admin-passcode"),
+      sessionPass: sessionStorage.getItem("bw-admin-passcode"),
+      helper: window.BWRole.getAdminPasscode(),
+    }))
+    assert.equal(loggedOut.role, null)
+    assert.equal(loggedOut.localPass, null)
+    assert.equal(loggedOut.sessionPass, null)
+    assert.equal(loggedOut.helper, "")
+    await page.close()
   } finally {
     await browser.close()
     server.close()

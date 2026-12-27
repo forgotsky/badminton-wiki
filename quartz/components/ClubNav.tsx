@@ -4,8 +4,8 @@ import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } fro
 const ClubNav: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
   const baseDir = pathToRoot(fileData.slug!)
   const hub = `${baseDir}/hub/`
-  const theme = `${baseDir}/shared/badminton-theme.css?v=33`
-  const role = `${baseDir}/shared/badminton-role.js?v=33`
+  const theme = `${baseDir}/shared/badminton-theme.css?v=34`
+  const role = `${baseDir}/shared/badminton-role.js?v=34`
   const slug = fileData.slug ?? ""
   const onWikiHome = slug === "index" || slug === ""
 

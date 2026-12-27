@@ -348,7 +348,11 @@
     if (global.BWRole && typeof global.BWRole.getAdminPasscode === "function") {
       return global.BWRole.getAdminPasscode() || "";
     }
-    try { return sessionStorage.getItem("bw-admin-passcode") || ""; } catch (e) { return ""; }
+    try {
+      var fromLocal = localStorage.getItem("bw-admin-passcode");
+      if (fromLocal) return fromLocal;
+    } catch (e) {}
+    try { return sessionStorage.getItem("bw-admin-passcode") || ""; } catch (e2) { return ""; }
   }
 
   function setAdminPasscode(pass) {
@@ -356,10 +360,17 @@
       global.BWRole.setAdminPasscode(pass);
       return;
     }
+    var val = pass ? String(pass) : "";
     try {
-      if (pass) sessionStorage.setItem("bw-admin-passcode", String(pass));
-      else sessionStorage.removeItem("bw-admin-passcode");
+      if (val) localStorage.setItem("bw-admin-passcode", val);
+      else localStorage.removeItem("bw-admin-passcode");
+      try { sessionStorage.removeItem("bw-admin-passcode"); } catch (eSession) {}
+      return;
     } catch (e) {}
+    try {
+      if (val) sessionStorage.setItem("bw-admin-passcode", val);
+      else sessionStorage.removeItem("bw-admin-passcode");
+    } catch (e2) {}
   }
 
   function clearAdminPasscode() {
@@ -367,7 +378,8 @@
       global.BWRole.clearAdminPasscode();
       return;
     }
-    try { sessionStorage.removeItem("bw-admin-passcode"); } catch (e) {}
+    try { localStorage.removeItem("bw-admin-passcode"); } catch (e) {}
+    try { sessionStorage.removeItem("bw-admin-passcode"); } catch (e2) {}
   }
 
   function verifyAdminPasscode(pass) {
@@ -416,7 +428,7 @@
         '<div class="box" role="dialog" aria-modal="true" aria-labelledby="bwCmtPassTitle">' +
           '<button type="button" class="bw-modal-close" id="bwCmtPassClose" aria-label="关闭">✕</button>' +
           '<h2 id="bwCmtPassTitle">确认管理员口令</h2>' +
-          "<p>提交意见单需要管理员口令。口令只保存在本次浏览器会话中。</p>" +
+          "<p>提交意见单需要管理员口令。确认后将记住在本机，退出管理员时自动清除。</p>" +
           '<input type="password" id="bwCmtPassInput" autocomplete="current-password" placeholder="管理员口令">' +
           '<p class="err" id="bwCmtPassErr"></p>' +
           '<div class="row"><button type="button" class="bw-btn" id="bwCmtPassCancel">取消</button>' +
@@ -791,7 +803,7 @@
   function dropPin(ev, forcedTarget) {
     var target = forcedTarget || ev.target;
     if (!target) return false;
-    if (target.closest && target.closest("#bwCmtBanner, #bwCmtPop, #bwCmtDrawer, #bwCmtMask, .bw-cmt-pin, #bwCmtToggle, .bw-topbar-actions")) {
+    if (target.closest && target.closest("#bwCmtBanner, #bwCmtPop, #bwCmtDrawer, #bwCmtMask, .bw-cmt-pin, #bwCmtToggle, .bw-topbar-actions, #bwCmtPassModal, .bw-modal")) {
       return false;
     }
     var size = docSize();
@@ -822,6 +834,8 @@
 
   function onOverlayClick(ev) {
     if (!isAdmin() || !MODE) return;
+    if (passModalOpen()) return;
+    if (ev.target && ev.target.closest && ev.target.closest("#bwCmtPassModal, .bw-modal")) return;
     if (ev._bwCmtHandled) return;
     ev._bwCmtHandled = true;
     ev.preventDefault();
@@ -992,11 +1006,20 @@
   }
 
   function friendlySubmitError(status, data) {
+    var detail = data && data.error != null && String(data.error) !== "" ? String(data.error) : "";
     if (status === 429) return "提交过于频繁，请稍后再试";
     if (status === 503) {
-      if (data && data.error === "server_token_not_configured") return "服务器暂未配置 Token，请稍后再试";
+      if (detail === "server_token_not_configured") return "服务器暂未配置 Token，请稍后再试";
+      if (detail) return "服务器暂时不可用：" + detail;
       return "服务器暂时不可用，请稍后再试";
     }
+    if (status === 502) {
+      return detail
+        ? "提交失败（服务端转发 GitHub 异常：" + detail + "）"
+        : "提交失败（服务端转发 GitHub 异常）";
+    }
+    if (detail) return "提交失败（" + detail + "）";
+    if (status) return "提交失败（HTTP " + status + "）";
     return "提交失败，请检查网络后重试";
   }
 
@@ -1090,7 +1113,7 @@
 
   function onDocClick(ev) {
     if (!isAdmin() || !MODE) return;
-    if (ev.target.closest && ev.target.closest("#bwCmtBanner, #bwCmtPop, #bwCmtDrawer, #bwCmtMask, .bw-cmt-pin, #bwCmtToggle, .bw-topbar-actions, #bwCmtOverlay")) return;
+    if (ev.target.closest && ev.target.closest("#bwCmtBanner, #bwCmtPop, #bwCmtDrawer, #bwCmtMask, .bw-cmt-pin, #bwCmtToggle, .bw-topbar-actions, #bwCmtOverlay, #bwCmtPassModal, .bw-modal")) return;
     ev.preventDefault();
     ev.stopPropagation();
   }
