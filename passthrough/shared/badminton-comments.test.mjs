@@ -205,10 +205,17 @@ test("GitHub submit POSTs JSON with the raw admin passcode header", () => {
   assert.match(code, /target="_blank" rel="noopener"/)
 })
 
-test("comments script cache-buster is v=33", () => {
-  assert.match(roleCode, /abs\.search = "v=33"/)
-  assert.match(roleCode, /\?v=33|"v=33"/)
+test("comments script cache-buster is v=34", () => {
+  assert.match(roleCode, /abs\.search = "v=34"/)
+  assert.match(roleCode, /\?v=34|"v=34"/)
   assert.match(roleCode, /withCommentsVersion/)
+})
+
+test("comment mode click whitelist includes the passcode modal", () => {
+  assert.match(code, /function onDocClick\(ev\) \{[\s\S]*#bwCmtPassModal, \.bw-modal/)
+  assert.match(code, /function dropPin\(ev, forcedTarget\) \{[\s\S]*#bwCmtPassModal, \.bw-modal/)
+  assert.match(code, /function onOverlayClick\(ev\) \{[\s\S]*passModalOpen\(\)/)
+  assert.match(code, /function onOverlayClick\(ev\) \{[\s\S]*#bwCmtPassModal, \.bw-modal/)
 })
 
 test("archive tab label is 赛事战绩", () => {

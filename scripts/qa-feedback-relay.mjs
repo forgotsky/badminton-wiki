@@ -220,6 +220,65 @@ async function main() {
     check("desktop 201 shows issue banner", desktopOk.resolved && /Issue #35/.test(desktopOk.banner), JSON.stringify(desktopOk))
     await desktop.screenshot({ path: path.join(ARTIFACTS, "comment_desktop_issue_success.png"), fullPage: false })
     await desktop.close()
+
+    async function submitFromActiveCommentMode(page, origin, state, viewportName) {
+      await page.goto(origin + "/hub/#tab=novice", { waitUntil: "load" })
+      await page.evaluate((rows) => {
+        localStorage.setItem("bw-admin-role", "admin")
+        sessionStorage.removeItem("bw-admin-passcode")
+        localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows))
+      }, comments(2))
+      await page.reload({ waitUntil: "load" })
+      await page.waitForFunction(() => window.BWComments && window.BWRole && document.getElementById("bwCmtToggle"))
+      await page.evaluate(() => {
+        window.BWRole.verifyAdminPasscode = (pass) => Promise.resolve(String(pass) === "typed-admin-pass")
+      })
+      await page.click("#bwCmtToggle")
+      await page.waitForFunction(() => document.body.classList.contains("bw-cmt-mode") && /评论中/.test((document.getElementById("bwCmtToggle") || {}).innerText || ""))
+      await page.click("#bwCmtOpenList")
+      await page.waitForSelector("#bwCmtDrawer:not([hidden]) #bwCmtSubmitGh")
+      const before = await page.evaluate(() => ({
+        mode: document.body.classList.contains("bw-cmt-mode"),
+        pass: sessionStorage.getItem("bw-admin-passcode"),
+        drawer: !document.getElementById("bwCmtDrawer").hidden,
+      }))
+      check(viewportName + " stays in comment mode before submit", before.mode && before.drawer && !before.pass, JSON.stringify(before))
+      await page.click("#bwCmtSubmitGh")
+      await page.waitForSelector("#bwCmtPassModal.on #bwCmtPassInput")
+      await page.click("#bwCmtPassInput")
+      await page.fill("#bwCmtPassInput", "typed-admin-pass")
+      await page.click("#bwCmtPassOk")
+      await page.waitForFunction(() => /已自动提交到 GitHub：Issue #36/.test((document.getElementById("bwCmtSubmitBanner") || {}).innerText || ""))
+      const after = await page.evaluate(() => {
+        const banner = document.getElementById("bwCmtSubmitBanner")
+        return {
+          mode: document.body.classList.contains("bw-cmt-mode"),
+          banner: banner ? banner.innerText : "",
+          pass: sessionStorage.getItem("bw-admin-passcode"),
+          resolved: JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]").every((c) => c.status === "resolved" && c.issueNumber === 36),
+        }
+      })
+      const posted = state.last || {}
+      check(
+        viewportName + " comment-mode confirm click POSTs feedback",
+        after.mode && after.resolved && after.pass === "typed-admin-pass" && /Issue #36/.test(after.banner) && posted.method === "POST" && /typed-admin-pass/.test(JSON.stringify(posted.headers || {})),
+        JSON.stringify({ after, posted }),
+      )
+    }
+
+    const mobileMode = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    const mobileModeState = { mock: { status: 201, body: { ok: true, number: 36, html_url: "https://github.com/forgotsky/badminton-wiki/issues/36" } }, last: null }
+    await mockRelay(mobileMode, mobileModeState)
+    await submitFromActiveCommentMode(mobileMode, origin, mobileModeState, "mobile")
+    await mobileMode.screenshot({ path: path.join(ARTIFACTS, "comment_mobile_mode_pass_submit_success.png"), fullPage: false })
+    await mobileMode.close()
+
+    const desktopMode = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    const desktopModeState = { mock: { status: 201, body: { ok: true, number: 36, html_url: "https://github.com/forgotsky/badminton-wiki/issues/36" } }, last: null }
+    await mockRelay(desktopMode, desktopModeState)
+    await submitFromActiveCommentMode(desktopMode, origin, desktopModeState, "desktop")
+    await desktopMode.screenshot({ path: path.join(ARTIFACTS, "comment_desktop_mode_pass_submit_success.png"), fullPage: false })
+    await desktopMode.close()
   } finally {
     await browser.close()
     server.close()

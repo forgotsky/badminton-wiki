@@ -791,7 +791,7 @@
   function dropPin(ev, forcedTarget) {
     var target = forcedTarget || ev.target;
     if (!target) return false;
-    if (target.closest && target.closest("#bwCmtBanner, #bwCmtPop, #bwCmtDrawer, #bwCmtMask, .bw-cmt-pin, #bwCmtToggle, .bw-topbar-actions")) {
+    if (target.closest && target.closest("#bwCmtBanner, #bwCmtPop, #bwCmtDrawer, #bwCmtMask, .bw-cmt-pin, #bwCmtToggle, .bw-topbar-actions, #bwCmtPassModal, .bw-modal")) {
       return false;
     }
     var size = docSize();
@@ -822,6 +822,8 @@
 
   function onOverlayClick(ev) {
     if (!isAdmin() || !MODE) return;
+    if (passModalOpen()) return;
+    if (ev.target && ev.target.closest && ev.target.closest("#bwCmtPassModal, .bw-modal")) return;
     if (ev._bwCmtHandled) return;
     ev._bwCmtHandled = true;
     ev.preventDefault();
@@ -1090,7 +1092,7 @@
 
   function onDocClick(ev) {
     if (!isAdmin() || !MODE) return;
-    if (ev.target.closest && ev.target.closest("#bwCmtBanner, #bwCmtPop, #bwCmtDrawer, #bwCmtMask, .bw-cmt-pin, #bwCmtToggle, .bw-topbar-actions, #bwCmtOverlay")) return;
+    if (ev.target.closest && ev.target.closest("#bwCmtBanner, #bwCmtPop, #bwCmtDrawer, #bwCmtMask, .bw-cmt-pin, #bwCmtToggle, .bw-topbar-actions, #bwCmtOverlay, #bwCmtPassModal, .bw-modal")) return;
     ev.preventDefault();
     ev.stopPropagation();
   }

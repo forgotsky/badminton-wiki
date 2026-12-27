@@ -26,10 +26,10 @@ const FIXTURE = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>feedback fixture</title>
-<link rel="stylesheet" href="/shared/badminton-theme.css?v=33">
+<link rel="stylesheet" href="/shared/badminton-theme.css?v=34">
 </head>
 <body>
-<script src="/shared/badminton-role.js?v=33"></script>
+<script src="/shared/badminton-role.js?v=34"></script>
 </body>
 </html>`
 
@@ -294,6 +294,117 @@ test("direct POST submission covers 201 / 401 / 503 and session passcode", { tim
       assert.equal(loggedOut.role, null)
       assert.equal(loggedOut.pass, null)
     })
+  } finally {
+    await browser.close()
+    server.close()
+  }
+})
+
+test("comment mode passcode confirm button click submits mocked feedback", { timeout: 90000 }, async (t) => {
+  if (!CHROME) {
+    t.skip("Chrome is required for feedback submission tests")
+    return
+  }
+  const { server, origin } = await startServer()
+  const browser = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: true,
+    args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
+  })
+  const viewports = [
+    { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
+    { name: "desktop", width: 1280, height: 800, isMobile: false, hasTouch: false },
+  ]
+  try {
+    for (const viewport of viewports) {
+      const page = await browser.newPage()
+      await page.setViewport(viewport)
+      const posted = []
+      await page.setRequestInterception(true)
+      page.on("request", (req) => {
+        if (req.url().indexOf("/api/badminton-feedback") >= 0) {
+          if (req.method() === "OPTIONS") {
+            req.respond({
+              status: 204,
+              headers: {
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Content-Type, X-Admin-Auth",
+                "Access-Control-Allow-Methods": "POST, OPTIONS",
+              },
+              body: "",
+            })
+            return
+          }
+          posted.push({
+            url: req.url(),
+            method: req.method(),
+            headers: req.headers(),
+            body: req.postData() || "",
+          })
+          req.respond({
+            status: 201,
+            contentType: "application/json",
+            headers: { "Access-Control-Allow-Origin": "*" },
+            body: JSON.stringify({ ok: true, number: 36, html_url: "https://github.com/forgotsky/badminton-wiki/issues/36" }),
+          })
+          return
+        }
+        req.continue()
+      })
+      try {
+        await page.goto(origin + "/hub/", { waitUntil: "networkidle0" })
+        await page.evaluate((rows) => {
+          localStorage.setItem("bw-admin-role", "admin")
+          sessionStorage.removeItem("bw-admin-passcode")
+          localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows))
+        }, sampleComments(2))
+        await page.reload({ waitUntil: "networkidle0" })
+        await page.waitForFunction(() => window.BWComments && window.BWRole && document.getElementById("bwCmtToggle"), { timeout: 8000 })
+        await page.evaluate(() => {
+          window.BWRole.verifyAdminPasscode = (pass) => Promise.resolve(String(pass) === "typed-admin-pass")
+        })
+        await page.click("#bwCmtToggle")
+        await page.waitForFunction(() => document.body.classList.contains("bw-cmt-mode") && /评论中/.test((document.getElementById("bwCmtToggle") || {}).innerText || ""), { timeout: 8000 })
+        await page.click("#bwCmtOpenList")
+        await page.waitForSelector("#bwCmtDrawer:not([hidden]) #bwCmtSubmitGh", { timeout: 8000 })
+        const stillMode = await page.evaluate(() => ({
+          mode: document.body.classList.contains("bw-cmt-mode"),
+          pass: sessionStorage.getItem("bw-admin-passcode"),
+          drawer: !document.getElementById("bwCmtDrawer").hidden,
+        }))
+        assert.equal(stillMode.mode, true)
+        assert.equal(stillMode.pass, null)
+        assert.equal(stillMode.drawer, true)
+        await page.click("#bwCmtSubmitGh")
+        await page.waitForSelector("#bwCmtPassModal.on #bwCmtPassInput", { timeout: 8000 })
+        await page.click("#bwCmtPassInput")
+        await page.type("#bwCmtPassInput", "typed-admin-pass")
+        await page.click("#bwCmtPassOk")
+        await page.waitForFunction(() => {
+          const banner = document.getElementById("bwCmtSubmitBanner")
+          return banner && !banner.hidden && /已自动提交到 GitHub：Issue #36/.test(banner.innerText || "")
+        }, { timeout: 8000 })
+        const success = await page.evaluate(() => {
+          const banner = document.getElementById("bwCmtSubmitBanner")
+          return {
+            mode: document.body.classList.contains("bw-cmt-mode"),
+            banner: banner ? banner.innerText : "",
+            pass: sessionStorage.getItem("bw-admin-passcode"),
+            stored: JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]"),
+          }
+        })
+        assert.equal(posted.length, 1, viewport.name + " should POST once")
+        assert.equal(posted[0].url, "https://kp.renewshuttle.cn/api/badminton-feedback")
+        assert.equal(posted[0].method, "POST")
+        assert.equal(posted[0].headers["x-admin-auth"], "typed-admin-pass")
+        assert.equal(success.mode, true)
+        assert.equal(success.pass, "typed-admin-pass")
+        assert.match(success.banner, /已自动提交到 GitHub：Issue #36/)
+        assert.equal(success.stored.every((c) => c.status === "resolved" && c.issueNumber === 36), true)
+      } finally {
+        await page.close()
+      }
+    }
   } finally {
     await browser.close()
     server.close()
