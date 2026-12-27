@@ -19,14 +19,14 @@ const ClubNav: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
         <span class="bw-topbar-sub">百科</span>
       </header>
       <nav class="bw-seg-tabs" aria-label="主菜单">
-        <a href={`${hub}#tab=archive`}>历史档案</a>
+        <a href={`${hub}#tab=archive`}>赛事战绩</a>
         <a href={`${hub}#tab=modes`}>玩法</a>
         <a href={`${hub}#tab=novice`} aria-current={onWikiHome ? "page" : undefined}>
           新手资料
         </a>
       </nav>
       <nav class="bw-tabbar" aria-label="底部菜单">
-        <a href={`${hub}#tab=archive`}>历史档案</a>
+        <a href={`${hub}#tab=archive`}>赛事战绩</a>
         <a href={`${hub}#tab=modes`}>玩法</a>
         <a href={`${hub}#tab=novice`} aria-current={onWikiHome ? "page" : undefined}>
           新手资料

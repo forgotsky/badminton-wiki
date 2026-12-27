@@ -365,135 +365,10 @@
     return url;
   }
 
-  function syncCopyFromTextarea(ta) {
-    if (!ta) return false;
-    try {
-      ta.focus({ preventScroll: true });
-    } catch (e) {
-      try { ta.focus(); } catch (e2) {}
-    }
-    try { ta.select(); } catch (e3) {}
-    try { ta.setSelectionRange(0, (ta.value || "").length); } catch (e4) {}
-    var ok = false;
-    try { ok = !!document.execCommand("copy"); } catch (e5) { ok = false; }
-    return ok;
-  }
-
-  function setExportStatus(msg) {
-    var el = $("bwCmtExportStatus");
-    if (el) {
-      el.hidden = !msg;
-      el.textContent = msg || "";
-    }
-    if (msg) toast(msg);
-  }
-
-  function syncShareButton() {
-    var btn = $("bwCmtExportShare");
-    if (!btn) return;
-    var canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
-    btn.hidden = !canShare;
-  }
-
-  function setGhDirectLink(url) {
-    var link = $("bwCmtGhDirectLink");
-    if (!link) return;
-    var href = url || LAST_ISSUE_URL || "";
-    if (!href && typeof document !== "undefined") {
-      try { href = buildIssueUrl(readStore()); } catch (e) { href = ""; }
-    }
-    if (href) {
-      link.setAttribute("href", href);
-      LAST_ISSUE_URL = href;
-      if (global.BWComments) global.BWComments.lastIssueUrl = href;
-    }
-  }
-
-  function restoreExportText() {
-    var ta = $("bwCmtExportText");
-    if (!ta) return;
-    var keep = LAST_MARKDOWN || "";
-    if (ta.value !== keep) ta.value = keep;
-  }
-
-  function showExportBox(text, selectNow) {
-    var box = $("bwCmtExportBox");
-    var ta = $("bwCmtExportText");
-    if (!box || !ta) return;
-    LAST_MARKDOWN = text || "";
-    ta.removeAttribute("readonly");
-    ta.setAttribute("inputmode", "none");
-    ta.value = text || "";
-    box.hidden = false;
-    syncShareButton();
-    setGhDirectLink(LAST_ISSUE_URL);
-    if (selectNow) {
-      try { ta.focus({ preventScroll: true }); } catch (e) { try { ta.focus(); } catch (e2) {} }
-      ta.select();
-      try { ta.setSelectionRange(0, ta.value.length); } catch (e3) {}
-    }
-  }
-
-  function hideExportBox() {
-    var box = $("bwCmtExportBox");
-    if (box) box.hidden = true;
-  }
-
-  function copyMarkdownNow(md, successMsg, failMsg) {
-    showExportBox(md, false);
-    var ta = $("bwCmtExportText");
-    var ok = syncCopyFromTextarea(ta);
-    if (ok) {
-      setExportStatus(successMsg);
-      return true;
-    }
+  function copyTextNow(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(md).then(function () {
-        setExportStatus(successMsg);
-      }).catch(function () {
-        setExportStatus(failMsg);
-      });
-      return false;
+      navigator.clipboard.writeText(text).catch(function () {});
     }
-    setExportStatus(failMsg);
-    return false;
-  }
-
-  function downloadStamp() {
-    var d = new Date();
-    var m = String(d.getMonth() + 1);
-    var day = String(d.getDate());
-    if (m.length < 2) m = "0" + m;
-    if (day.length < 2) day = "0" + day;
-    return String(d.getFullYear()) + m + day;
-  }
-
-  function downloadMarkdown(md) {
-    var text = md || LAST_MARKDOWN || (($("bwCmtExportText") && $("bwCmtExportText").value) || "");
-    var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = "yyjf-comments-" + downloadStamp() + ".txt";
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-    setExportStatus("已开始下载意见文本");
-  }
-
-  function shareMarkdown(md) {
-    var text = md || LAST_MARKDOWN || "";
-    if (!(typeof navigator.share === "function")) {
-      setExportStatus("当前浏览器不支持系统分享，请改用复制或下载");
-      return;
-    }
-    navigator.share({ title: "羽翼渐丰页面意见", text: text }).then(function () {
-      setExportStatus("已打开系统分享，可发给 贲");
-    }).catch(function () {
-      setExportStatus("分享已取消，可改用复制全部或下载文本");
-    });
   }
 
   function ensureRoot() {
@@ -527,19 +402,7 @@
         '<div class="bw-cmt-list" id="bwCmtList"></div>' +
         '<div class="bw-cmt-drawer-actions">' +
           '<button type="button" class="bw-btn pri" id="bwCmtSubmitGh">提交到 GitHub 意见单</button>' +
-          '<button type="button" class="bw-btn" id="bwCmtCopy">一键复制给 贲</button>' +
           '<button type="button" class="bw-btn" id="bwCmtClearResolved">清空已解决</button>' +
-        "</div>" +
-        '<div class="bw-cmt-export" id="bwCmtExportBox" hidden>' +
-          '<textarea id="bwCmtExportText" inputmode="none" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>' +
-          '<p class="bw-cmt-export-status" id="bwCmtExportStatus" hidden></p>' +
-          '<div class="bw-cmt-export-actions">' +
-            '<button type="button" class="bw-btn" id="bwCmtExportSelect">复制全部</button>' +
-            '<button type="button" class="bw-btn" id="bwCmtExportShare" hidden>分享给 贲</button>' +
-            '<button type="button" class="bw-btn" id="bwCmtExportDownload">下载文本</button>' +
-            '<a class="bw-btn" id="bwCmtGhDirectLink" href="#" target="_blank" rel="noopener noreferrer">直接打开 GitHub 意见单</a>' +
-            '<button type="button" class="bw-btn" id="bwCmtExportHide">收起</button>' +
-          "</div>" +
         "</div>" +
       "</aside>";
     document.body.appendChild(root);
@@ -549,26 +412,7 @@
     $("bwCmtDrawerClose").onclick = closeDrawer;
     $("bwCmtMask").onclick = closeDrawer;
     $("bwCmtSubmitGh").onclick = submitGithub;
-    $("bwCmtCopy").onclick = copyForBen;
     $("bwCmtClearResolved").onclick = clearResolved;
-    $("bwCmtExportText").addEventListener("input", restoreExportText);
-    $("bwCmtExportSelect").onclick = function () {
-      var md = LAST_MARKDOWN || (($("bwCmtExportText") && $("bwCmtExportText").value) || "");
-      var n = openComments(readStore()).length;
-      copyMarkdownNow(
-        md,
-        "已复制 " + n + " 条意见，直接粘贴发给 贲 即可",
-        "未能自动复制，请长按文本后点系统「拷贝」"
-      );
-    };
-    $("bwCmtExportShare").onclick = function () {
-      shareMarkdown(LAST_MARKDOWN || (($("bwCmtExportText") && $("bwCmtExportText").value) || ""));
-    };
-    $("bwCmtExportDownload").onclick = function () {
-      downloadMarkdown(LAST_MARKDOWN || (($("bwCmtExportText") && $("bwCmtExportText").value) || ""));
-    };
-    $("bwCmtExportHide").onclick = hideExportBox;
-    syncShareButton();
     qs(".bw-cmt-filters", root).addEventListener("click", function (e) {
       var btn = e.target.closest("button");
       if (!btn) return;
@@ -598,7 +442,7 @@
 
   function pageLabel(comment) {
     var tab = (comment && comment.tab) || "";
-    if (tab === "archive") return "历史档案";
+    if (tab === "archive") return "赛事战绩";
     if (tab === "modes") return "玩法";
     if (tab === "novice") return "新手资料";
     if (tab === "admin") return "管理员";
@@ -1056,14 +900,9 @@
     LAST_ISSUE_URL = url;
     global.BWComments.lastIssueUrl = url;
     global.BWComments.lastMarkdown = md;
-    showExportBox(md, false);
-    setGhDirectLink(url);
     if (truncated) {
-      copyMarkdownNow(
-        md,
-        "意见单链接过长，完整内容已复制，请粘贴到 Issue 正文",
-        "意见单链接过长，完整内容已放到下方文本框，请点「复制全部」后粘贴"
-      );
+      copyTextNow(fullIssue);
+      toast("意见单链接过长，完整内容已复制，请粘贴到 Issue 正文");
     }
     var win = null;
     try {
@@ -1077,19 +916,6 @@
       location.href = url;
     }
     if (!truncated) toast("已打开 GitHub 意见单");
-  }
-
-  function copyForBen() {
-    var list = readStore();
-    var open = openComments(list);
-    var md = buildMarkdown(list);
-    LAST_MARKDOWN = md;
-    global.BWComments.lastMarkdown = md;
-    copyMarkdownNow(
-      md,
-      "已复制 " + open.length + " 条意见，直接粘贴发给 贲 即可",
-      "未能自动复制，请点「复制全部」或长按文本手动拷贝"
-    );
   }
 
   function clearResolved() {
