@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>羽翼渐丰羽毛球俱乐部 · 总览</title>
-<link rel="stylesheet" href="../shared/badminton-theme.css">
+<link rel="stylesheet" href="../shared/badminton-theme.css?v=33">
 </head>
 <body>
 <nav class="bw-algo-nav" aria-label="羽翼渐丰站点导航">
@@ -290,6 +290,7 @@
                   <li><span class="st done">已完成</span> 修复手机评论「复制全部 / 分享 / 下载」与 GitHub 意见单提交，意见单链接限制在 1500 字符内</li>
                   <li><span class="st done">已完成</span> 提升 GitHub 意见单链接容量到 7000 字符，并压缩意见单正文，使 7–20 条中文意见一次提交不被截断</li>
                   <li><span class="st done">已完成</span> 完成 Issue #33 的 7 项界面收口，并清理评论抽屉里多余的复制 / 分享 / 下载按钮</li>
+                  <li><span class="st done">已完成</span> 评论抽屉一键直连自有服务器自动建 GitHub Issue，告别手机端跳转 500 报错与字数截断</li>
                   <li><span class="st wait">待确认</span> 微信小程序主体注册（个体户/企业）与工信部小程序备案（预计 1–3 周，建议尽早提交）</li>
                   <li><span class="st wait">待确认</span> 核实 <code>renewshuttle.cn</code> 国内 ICP 备案状态，为 <code>bm.renewshuttle.cn</code> 自建后端做准备</li>
                 </ul>
@@ -388,6 +389,10 @@
                 <b>2026-12-27 · Issue #33 界面收口与评论抽屉精简</b>
                 <span>完成 Issue #33 的 7 项界面修改：新手 PDF 按钮缩短为「下载新手百科 PDF」，去掉外部资料包与俱乐部信息卡，总览「历史档案」更名为「赛事战绩」（#tab=archive 仍可用），实力榜第 4 名徽章与 1–3 名对齐，管理员原始数据与性别补录按钮改为短文案。评论抽屉只保留「提交到 GitHub 意见单」和「清空已解决」，意见单上限仍为 7000 字符，本机存储仍为 <code>yyjf_admin_comments_v1</code>。</span>
               </li>
+              <li>
+                <b>2026-12-27 · 意见单一键直连自有服务器</b>
+                <span>一键直连自有服务器自动建 GitHub Issue，告别手机端跳转 500 报错与字数截断。管理员口令缓存在本次会话，提交成功后意见标记为已解决，抽屉内可打开对应 Issue 链接。本机评论仍保存在 <code>yyjf_admin_comments_v1</code>。</span>
+              </li>
             </ol>
           </section>
         </div>
@@ -395,7 +400,7 @@
     </article>
   </section>
 </main>
-<script src="../shared/badminton-role.js"></script>
+<script src="../shared/badminton-role.js?v=33"></script>
 <script src="../shared/hub-home.js"></script>
 <script src="../shared/hub-admin.js"></script>
 </body>

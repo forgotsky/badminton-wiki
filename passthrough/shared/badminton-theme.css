@@ -1590,6 +1590,40 @@ body.bw-cmt-mode .bw-toast { z-index: 9999; }
   gap: 8px;
   padding-top: 8px;
 }
+.bw-cmt-submit-banner {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  border: 1px solid var(--bw-line);
+  background: var(--bw-green-50);
+  color: var(--bw-green-900);
+}
+.bw-cmt-submit-banner[hidden] { display: none !important; }
+.bw-cmt-submit-banner.ok {
+  background: var(--bw-okbg);
+  border-color: #86efac;
+  color: var(--bw-green-900);
+}
+.bw-cmt-submit-banner.err {
+  background: var(--bw-warnbg);
+  border-color: #fecaca;
+  color: var(--bw-warn);
+}
+.bw-cmt-submit-banner a {
+  color: var(--bw-green-800);
+  font-weight: 700;
+  word-break: break-all;
+}
+.bw-cmt-pass-modal {
+  z-index: 10020;
+  padding: 8vh 5vw;
+}
+.bw-cmt-drawer-actions .bw-btn:disabled {
+  opacity: .7;
+  cursor: wait;
+}
 @media (max-width: 768px) {
   .bw-cmt-drawer {
     top: auto;
