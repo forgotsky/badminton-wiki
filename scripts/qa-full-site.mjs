@@ -307,7 +307,8 @@ async function enableAdmin(page, origin) {
   }
   await page.evaluate(() => {
     localStorage.setItem("bw-admin-role", "admin")
-    sessionStorage.setItem("bw-admin-passcode", "qa-admin-pass")
+    localStorage.setItem("bw-admin-passcode", "qa-admin-pass")
+    sessionStorage.removeItem("bw-admin-passcode")
   })
 }
 
@@ -1441,6 +1442,7 @@ async function runViewport(browser, origin, viewport) {
     await enableAdmin(page, origin)
     await page.evaluate(() => {
       sessionStorage.removeItem("bw-admin-passcode")
+      localStorage.removeItem("bw-admin-passcode")
       localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify([{
         id: "mode-pass-1",
         num: 1,
@@ -1473,7 +1475,7 @@ async function runViewport(browser, origin, viewport) {
     const beforeSubmit = await page.evaluate(() => ({
       mode: document.body.classList.contains("bw-cmt-mode"),
       label: (document.getElementById("bwCmtToggle") || {}).innerText || "",
-      pass: sessionStorage.getItem("bw-admin-passcode"),
+      pass: window.BWRole.getAdminPasscode(),
       drawer: !document.getElementById("bwCmtDrawer").hidden,
     }))
     await page.click("#bwCmtSubmitGh")
@@ -1494,7 +1496,7 @@ async function runViewport(browser, origin, viewport) {
         method: last.method || "",
         auth: (last.headers && (last.headers["X-Admin-Auth"] || last.headers["x-admin-auth"])) || "",
         banner: banner ? banner.innerText : "",
-        pass: sessionStorage.getItem("bw-admin-passcode"),
+        pass: localStorage.getItem("bw-admin-passcode"),
         stored: JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]"),
       }
     })

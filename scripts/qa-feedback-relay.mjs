@@ -117,8 +117,9 @@ async function openAdminDrawer(page, origin, { passcode, rows }) {
   await page.goto(origin + "/hub/#tab=novice", { waitUntil: "load" })
   await page.evaluate(({ passcode, rows }) => {
     localStorage.setItem("bw-admin-role", "admin")
-    if (passcode) sessionStorage.setItem("bw-admin-passcode", passcode)
-    else sessionStorage.removeItem("bw-admin-passcode")
+    localStorage.removeItem("bw-admin-passcode")
+    sessionStorage.removeItem("bw-admin-passcode")
+    if (passcode) localStorage.setItem("bw-admin-passcode", passcode)
     localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows))
   }, { passcode, rows })
   await page.reload({ waitUntil: "load" })
@@ -185,11 +186,12 @@ async function main() {
     await mobile.click("#bwCmtSubmitGh")
     await mobile.waitForSelector("#bwCmtPassModal.on")
     const denied = await mobile.evaluate(() => ({
-      pass: sessionStorage.getItem("bw-admin-passcode"),
+      pass: localStorage.getItem("bw-admin-passcode") || sessionStorage.getItem("bw-admin-passcode"),
+      helper: window.BWRole.getAdminPasscode(),
       banner: (document.getElementById("bwCmtSubmitBanner") || {}).innerText || "",
       open: JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]").every((c) => c.status === "open"),
     }))
-    check("mobile 401 clears passcode and opens modal", !denied.pass && denied.open && /管理员口令验证失败/.test(denied.banner), JSON.stringify(denied))
+    check("mobile 401 clears passcode and opens modal", !denied.pass && !denied.helper && denied.open && /管理员口令验证失败/.test(denied.banner), JSON.stringify(denied))
 
     await openAdminDrawer(mobile, origin, { passcode: "pw-admin-pass", rows: comments(2) })
     mobileState.mock = { status: 503, body: { ok: false, error: "server_token_not_configured" } }
@@ -226,6 +228,7 @@ async function main() {
       await page.evaluate((rows) => {
         localStorage.setItem("bw-admin-role", "admin")
         sessionStorage.removeItem("bw-admin-passcode")
+        localStorage.removeItem("bw-admin-passcode")
         localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows))
       }, comments(2))
       await page.reload({ waitUntil: "load" })
@@ -239,7 +242,7 @@ async function main() {
       await page.waitForSelector("#bwCmtDrawer:not([hidden]) #bwCmtSubmitGh")
       const before = await page.evaluate(() => ({
         mode: document.body.classList.contains("bw-cmt-mode"),
-        pass: sessionStorage.getItem("bw-admin-passcode"),
+        pass: window.BWRole.getAdminPasscode(),
         drawer: !document.getElementById("bwCmtDrawer").hidden,
       }))
       check(viewportName + " stays in comment mode before submit", before.mode && before.drawer && !before.pass, JSON.stringify(before))
@@ -254,7 +257,7 @@ async function main() {
         return {
           mode: document.body.classList.contains("bw-cmt-mode"),
           banner: banner ? banner.innerText : "",
-          pass: sessionStorage.getItem("bw-admin-passcode"),
+          pass: localStorage.getItem("bw-admin-passcode"),
           resolved: JSON.parse(localStorage.getItem("yyjf_admin_comments_v1") || "[]").every((c) => c.status === "resolved" && c.issueNumber === 36),
         }
       })
@@ -279,6 +282,112 @@ async function main() {
     await submitFromActiveCommentMode(desktopMode, origin, desktopModeState, "desktop")
     await desktopMode.screenshot({ path: path.join(ARTIFACTS, "comment_desktop_mode_pass_submit_success.png"), fullPage: false })
     await desktopMode.close()
+
+    async function loginPersistAndErrors(page, origin, state, viewportName) {
+      await page.goto(origin + "/hub/#tab=novice", { waitUntil: "load" })
+      await page.evaluate((rows) => {
+        localStorage.removeItem("bw-admin-role")
+        localStorage.removeItem("bw-admin-passcode")
+        sessionStorage.removeItem("bw-admin-passcode")
+        localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows))
+      }, comments(1))
+      await page.reload({ waitUntil: "load" })
+      await page.waitForFunction(() => window.BWRole && document.getElementById("bwRoleBtn"))
+      await page.evaluate(() => {
+        const orig = crypto.subtle.digest.bind(crypto.subtle)
+        crypto.subtle.digest = async (algo, data) => {
+          const text = new TextDecoder().decode(data)
+          if (text === "login-admin-pass") {
+            const hex = "0d7cf35645cb32b2c862789dd2e999ffadcb1d510136dfb99e3641571e79f3fa"
+            return Uint8Array.from(hex.match(/../g).map((h) => parseInt(h, 16))).buffer
+          }
+          return orig(algo, data)
+        }
+      })
+      await page.click("#bwRoleBtn")
+      await page.waitForSelector("#bwAdminModal.on #bwAdminPass")
+      await page.fill("#bwAdminPass", "login-admin-pass")
+      await page.click("#bwAdminOk")
+      await page.waitForFunction(() => localStorage.getItem("bw-admin-role") === "admin" && document.getElementById("bwCmtToggle"))
+      const loggedIn = await page.evaluate(() => ({
+        localPass: localStorage.getItem("bw-admin-passcode"),
+        sessionPass: sessionStorage.getItem("bw-admin-passcode"),
+        helper: window.BWRole.getAdminPasscode(),
+      }))
+      check(viewportName + " admin login saves passcode in localStorage", loggedIn.localPass === "login-admin-pass" && !loggedIn.sessionPass && loggedIn.helper === "login-admin-pass", JSON.stringify(loggedIn))
+
+      await page.evaluate(() => window.BWComments.openDrawer())
+      await page.waitForSelector("#bwCmtSubmitGh")
+      state.mock = { status: 201, body: { ok: true, number: 37, html_url: "https://github.com/forgotsky/badminton-wiki/issues/37" } }
+      await page.click("#bwCmtSubmitGh")
+      await page.waitForFunction(() => /已自动提交到 GitHub：Issue #37/.test((document.getElementById("bwCmtSubmitBanner") || {}).innerText || ""))
+      const noModal = await page.evaluate(() => ({
+        modal: document.getElementById("bwCmtPassModal").classList.contains("on"),
+        banner: (document.getElementById("bwCmtSubmitBanner") || {}).innerText || "",
+      }))
+      check(viewportName + " subsequent submit needs no passcode modal", !noModal.modal && /Issue #37/.test(noModal.banner) && state.last && state.last.headers["x-admin-auth"] === "login-admin-pass", JSON.stringify(noModal))
+
+      await page.evaluate((rows) => {
+        localStorage.setItem("bw-admin-role", "admin")
+        localStorage.removeItem("bw-admin-passcode")
+        sessionStorage.removeItem("bw-admin-passcode")
+        localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows))
+      }, comments(1))
+      await page.reload({ waitUntil: "load" })
+      await page.waitForFunction(() => window.BWComments && document.getElementById("bwCmtToggle"))
+      await page.evaluate(() => {
+        window.BWRole.verifyAdminPasscode = (pass) => Promise.resolve(String(pass) === "typed-admin-pass")
+      })
+      await page.click("#bwCmtToggle")
+      await page.waitForFunction(() => document.body.classList.contains("bw-cmt-mode"))
+      await page.click("#bwCmtOpenList")
+      await page.click("#bwCmtSubmitGh")
+      await page.waitForSelector("#bwCmtPassModal.on #bwCmtPassInput")
+      const upgrade = await page.evaluate(() => ({
+        mode: document.body.classList.contains("bw-cmt-mode"),
+        copy: document.getElementById("bwCmtPassModal").innerText || "",
+      }))
+      check(viewportName + " legacy upgrade modal works in comment mode", upgrade.mode && /确认后将记住在本机，退出管理员时自动清除。/.test(upgrade.copy), JSON.stringify(upgrade))
+      await page.fill("#bwCmtPassInput", "typed-admin-pass")
+      await page.click("#bwCmtPassOk")
+      await page.waitForFunction(() => localStorage.getItem("bw-admin-passcode") === "typed-admin-pass")
+
+      await page.evaluate((rows) => {
+        localStorage.setItem("yyjf_admin_comments_v1", JSON.stringify(rows))
+      }, comments(1))
+      await page.reload({ waitUntil: "load" })
+      await page.waitForFunction(() => window.BWComments && document.getElementById("bwCmtToggle"))
+      await page.evaluate(() => window.BWComments.openDrawer())
+      state.mock = { status: 502, body: { ok: false, error: "github_upstream_timeout" } }
+      await page.click("#bwCmtSubmitGh")
+      await page.waitForFunction(() => /服务端转发 GitHub 异常/.test((document.getElementById("bwCmtSubmitBanner") || {}).innerText || ""))
+      const relayFail = await page.evaluate(() => (document.getElementById("bwCmtSubmitBanner") || {}).innerText || "")
+      check(viewportName + " 502 shows server error detail", /提交失败（服务端转发 GitHub 异常：github_upstream_timeout）/.test(relayFail) && !/请检查网络后重试/.test(relayFail), relayFail)
+
+      await page.click("#bwCmtDrawerClose")
+      await page.waitForFunction(() => document.getElementById("bwCmtDrawer").hidden)
+      await page.click("#bwRoleBtn")
+      await page.waitForFunction(() => localStorage.getItem("bw-admin-role") !== "admin")
+      const loggedOut = await page.evaluate(() => ({
+        role: localStorage.getItem("bw-admin-role"),
+        localPass: localStorage.getItem("bw-admin-passcode"),
+        sessionPass: sessionStorage.getItem("bw-admin-passcode"),
+        helper: window.BWRole.getAdminPasscode(),
+      }))
+      check(viewportName + " logout clears bw-admin-passcode", !loggedOut.role && !loggedOut.localPass && !loggedOut.sessionPass && !loggedOut.helper, JSON.stringify(loggedOut))
+    }
+
+    const mobilePersist = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    const mobilePersistState = { mock: { status: 201, body: { ok: true, number: 37, html_url: "https://github.com/forgotsky/badminton-wiki/issues/37" } }, last: null }
+    await mockRelay(mobilePersist, mobilePersistState)
+    await loginPersistAndErrors(mobilePersist, origin, mobilePersistState, "mobile")
+    await mobilePersist.close()
+
+    const desktopPersist = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    const desktopPersistState = { mock: { status: 201, body: { ok: true, number: 37, html_url: "https://github.com/forgotsky/badminton-wiki/issues/37" } }, last: null }
+    await mockRelay(desktopPersist, desktopPersistState)
+    await loginPersistAndErrors(desktopPersist, origin, desktopPersistState, "desktop")
+    await desktopPersist.close()
   } finally {
     await browser.close()
     server.close()
